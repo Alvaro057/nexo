@@ -766,3 +766,39 @@ body[data-playing="done"] #hud{z-index:90}
 .hub #hero .vfig{object-position:bottom center;-webkit-mask-image:none;mask-image:none;filter:brightness(1.05) contrast(1.05) drop-shadow(-6px -4px 14px rgba(99,226,212,.25)) drop-shadow(0 16px 20px rgba(0,0,0,.6))}
 .hub #hero .backlight{top:36%;width:130%}
 .dress .stage .vfig{-webkit-mask-image:none;mask-image:none}
+/* ===== intro del título: negro → escena → Vesper emerge → logotipo → «pulsa» ===== */
+#v-title .tt-veil{position:absolute;inset:0;z-index:4;background:#07050b;pointer-events:none}
+#v-title .tt-flare{position:absolute;z-index:3;right:22%;top:40%;width:60vmin;aspect-ratio:1;transform:translate(50%,-50%) scale(.2);border-radius:50%;background:radial-gradient(circle,rgba(160,255,240,.55),rgba(99,226,212,.15) 40%,transparent 70%);opacity:0;pointer-events:none;mix-blend-mode:screen}
+#v-title .tt-bg img{opacity:0;filter:brightness(.2) blur(10px);transform:scale(1.12)}
+#v-title .tt-logo,#v-title .tt-press,#v-title .tt-sub,#v-title .tt-foot{opacity:0;animation:none}
+#v-title.ready .tt-veil{animation:veilOut 1.4s ease forwards}
+#v-title.ready .tt-bg img{animation:ttEmerge 2.6s cubic-bezier(.2,.7,.2,1) .2s forwards,kb 24s ease-in-out 2.8s infinite alternate}
+#v-title.ready .tt-flare{animation:ttFlare 2s ease-out .9s forwards}
+#v-title.ready .tt-logo{animation:logoIn 1.4s cubic-bezier(.2,.8,.2,1) 1.3s both}
+#v-title.ready .tt-sub{animation:fadeUp .9s ease 2.1s both}
+#v-title.ready .tt-foot{animation:fadeUp .9s ease 2.4s both}
+#v-title.ready .tt-press{animation:fadeUp .7s ease 2.5s both,blink 1.8s ease-in-out 3.2s infinite}
+#v-title.done .tt-veil{animation:none;opacity:0}
+#v-title.done .tt-bg img{animation:kb 24s ease-in-out infinite alternate;opacity:1;filter:none;transform:scale(1.02)}
+#v-title.done .tt-logo,#v-title.done .tt-sub,#v-title.done .tt-foot{animation:none;opacity:1}
+#v-title.done .tt-press{animation:blink 1.8s ease-in-out infinite;opacity:1}
+#v-title.done .tt-flare{animation:none;opacity:0}
+@keyframes veilOut{to{opacity:0}}
+@keyframes ttEmerge{0%{opacity:0;filter:brightness(.15) blur(12px);transform:scale(1.14)}45%{opacity:1;filter:brightness(.55) blur(4px)}100%{opacity:1;filter:none;transform:scale(1.02)}}
+@keyframes ttFlare{0%{opacity:0;transform:translate(50%,-50%) scale(.2)}25%{opacity:1}100%{opacity:0;transform:translate(50%,-50%) scale(1.8)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+/* ===== menú: Vesper se materializa desde el portal ===== */
+.hub #hero,.screen.enter .hub #hero{animation:none!important}
+.hub #hero .vfig{opacity:0}
+.hub #hero .backlight{opacity:0}
+.hub #hero .ground{opacity:0}
+.hub #hero.in .backlight{animation:heroGlow 1.6s ease-out forwards}
+.hub #hero.in .vfig{animation:heroMat 1.5s cubic-bezier(.2,.75,.25,1) .25s forwards}
+.hub #hero.in .ground{animation:fadeIn 1s ease .9s forwards}
+.hub #hero.in::after{content:"";position:absolute;z-index:3;left:50%;top:40%;width:110%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(180,255,245,.5),rgba(99,226,212,.12) 35%,transparent 65%);mix-blend-mode:screen;pointer-events:none;animation:heroFlash 1.4s ease-out .15s both}
+@keyframes heroGlow{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}40%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes heroMat{0%{opacity:0;transform:translateY(-2%) scale(.94);clip-path:inset(0 0 100% 0);filter:brightness(3) saturate(0) blur(8px)}55%{opacity:1;clip-path:inset(0 0 0 0);filter:brightness(1.6) saturate(.6) blur(1px)}100%{opacity:1;transform:none;clip-path:inset(0 0 0 0)}}
+@keyframes heroFlash{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}30%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}
+@keyframes fadeIn{to{opacity:1}}
+.hub #hero.in .vfig{will-change:transform,filter}
+@media (prefers-reduced-motion:reduce){#v-title .tt-veil{display:none}#v-title .tt-bg img,#v-title .tt-logo,#v-title .tt-press,#v-title .tt-sub,#v-title .tt-foot{animation:none!important;opacity:1!important;filter:none!important}.hub #hero .vfig,.hub #hero .backlight,.hub #hero .ground{animation:none!important;opacity:1!important}.hub #hero.in::after{display:none}}

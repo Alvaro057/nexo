@@ -158,14 +158,22 @@
         <button class="tt-press" id="ttGo">${esc(L({ es: 'Pulsa cualquier tecla para empezar', en: 'Press any key to start' }))}</button>
         <p class="tt-sub">${esc(L({ es: 'Un multiverso roto. Millones de piezas. Un solo Restaurador.', en: 'A broken multiverse. Millions of pieces. One Restorer.' }))}</p></div>
         <div class="tt-foot">© NEXO · ${esc(L({ es: 'Obras y fotografías reales de dominio público', en: 'Real public-domain artworks and photographs' }))}</div>`;
+      el.insertAdjacentHTML('afterbegin', '<div class="tt-veil"></div><div class="tt-flare"></div>');
+      // la secuencia de entrada empieza cuando la ilustración está decodificada (nunca aparece «de golpe»)
+      const im = el.querySelector('.tt-bg img'); let started = false;
+      const start = () => { if (started) return; started = true; el.classList.add('ready'); };
+      (im.decode ? im.decode() : Promise.resolve()).then(start, start); setTimeout(start, 1800);
       let gone = false;
       const go = (e) => {
         if (gone || (e && e.key && ['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key))) return;
+        // primera pulsación durante la intro: la completa al instante; la siguiente entra al menú
+        if (!el.classList.contains('done') && (Date.now() - t0) < 2600) { start(); el.classList.add('done'); return; }
         gone = true; window.removeEventListener('keydown', go); el.removeEventListener('pointerdown', go);
         NX.audio.unlock(); NX.audio.play('start');
         el.classList.add('leaving');
         setTimeout(() => ui.go('menu'), 550);
       };
+      const t0 = Date.now(); setTimeout(() => el.classList.add('done'), 3400);
       setTimeout(() => { window.addEventListener('keydown', go); el.addEventListener('pointerdown', go); }, 300);
       sh._titleGo = go;
     },

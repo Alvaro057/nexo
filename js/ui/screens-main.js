@@ -48,6 +48,9 @@
       el.querySelector('#langBtn').onclick = () => { NX.profile.setting('lang', NX.i18n.lang === 'es' ? 'en' : 'es'); NX.i18n.set(NX.profile.get().settings.lang); ui.go('menu', null, { instant: true }); };
       el.querySelector('#credBtn').onclick = credits;
       paintTiles(el);
+      // Vesper se materializa desde el portal cuando su imagen ya está lista
+      const heroEl = el.querySelector('#hero'), him = heroEl && heroEl.querySelector('img');
+      if (heroEl) { const show = () => heroEl.classList.add('in'); if (him && him.decode) him.decode().then(show, show); else show(); setTimeout(show, 1500); }
     },
   });
   async function paintTiles(el) {
@@ -139,19 +142,22 @@
     if (!mapImg) mapImg = await new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'assets/art/ui-mapa-multiverso.jpg'; });
     if (!mapImg) return;
     const c = cv.getContext('2d');
-    c.drawImage(mapImg, 0, 0, VW, VH);
-    // mundos sin restaurar: zona en gris con borde suave
+    // todo el multiverso empieza apagado; solo recuperan el color los mundos restaurados
+    // (el mundo en curso, a medias, según su progreso)
+    c.filter = 'grayscale(1) brightness(.66) contrast(.96)'; c.drawImage(mapImg, 0, 0, VW, VH); c.filter = 'none';
     const mask = NX.canvas(VW, VH), m = mask.getContext('2d');
+    let any = false;
     for (const w of NX.WORLDS) {
-      if ((P.campaign[w.id] || {}).restored) continue;
-      const [x, y, r] = ISLE[w.id], g = m.createRadialGradient(x, y, r * 0.55, x, y, r * 1.25);
-      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      const cw = P.campaign[w.id] || {}, a = cw.restored ? 1 : NX.profile.worldUnlocked(w.index) ? 0.12 + 0.12 * (cw.done || []).length : 0;
+      if (!a) continue; any = true;
+      const [x, y, r] = ISLE[w.id], g = m.createRadialGradient(x, y, r * 0.5, x, y, r * 1.25);
+      g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)');
       m.fillStyle = g; m.fillRect(x - r * 1.3, y - r * 1.3, r * 2.6, r * 2.6);
     }
-    const gray = NX.canvas(VW, VH), gc = gray.getContext('2d');
-    gc.filter = 'grayscale(1) brightness(.62) contrast(.95)'; gc.drawImage(mapImg, 0, 0, VW, VH); gc.filter = 'none';
-    gc.globalCompositeOperation = 'destination-in'; gc.drawImage(mask, 0, 0);
-    c.drawImage(gray, 0, 0);
+    if (!any) return;
+    const col = NX.canvas(VW, VH), cc = col.getContext('2d');
+    cc.drawImage(mapImg, 0, 0, VW, VH); cc.globalCompositeOperation = 'destination-in'; cc.drawImage(mask, 0, 0);
+    c.drawImage(col, 0, 0);
   }
   let mapT = { k: 1, x: 0, y: 0 };
   function layoutMap(el) {
