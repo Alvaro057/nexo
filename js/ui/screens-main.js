@@ -26,7 +26,7 @@
         ['free', 'a:tile-libre.jpg', ''],
         ['multi', 'a:tile-multijugador.jpg', NX.mp.available() ? L({ es: 'En línea', en: 'Online' }) : ''],
         ['challenges', 'a:tile-desafios.jpg', dailyDone ? '✓' : L({ es: 'Diario', en: 'Daily' })],
-        ['museum', 'a:ui-museo-sala.jpg#250,120,1050,720', `${Object.values(P.cards).filter((c) => c.restored).length}`],
+        ['museum', 'a:tile-museo.jpg#0,60,1000,880', `${Object.values(P.cards).filter((c) => c.restored).length}`],
       ];
       const dock = [['album', `${owned}/${NX.catalog.cards.length}`], ['packs', packsN ? String(packsN) : ''], ['custom', '']];
       el.innerHTML = `<div class="hub">
