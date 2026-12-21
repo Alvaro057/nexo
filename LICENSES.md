@@ -23,7 +23,7 @@ Generadas por el autor con ChatGPT (OpenAI) a partir de los prompts del proyecto
 | `assets/art/ui-sala-sobres.jpg` | Fondo de la Tienda y altar de apertura de sobres |
 | `assets/art/ui-museo-sala.jpg` | Pared de las salas del museo |
 | `assets/art/cine-prologo-1.jpg` … `cine-prologo-4.jpg` | Cinemática del prólogo |
-| `assets/art/cine-final-1.jpg` … `cine-final-3.jpg` | Cinemática del final |
+| `assets/art/cine-final-1.jpg` … `cine-final-4.jpg` | Cinemática del final |
 | `assets/art/mundo-santuario-fondo.jpg` | Fondo y cinemáticas del Santuario |
 | `assets/art/mundo-santuario-1.jpg` … `mundo-santuario-5.jpg` | Los 5 puzles de campaña del Santuario |
 | `assets/art/mundo-frostheim-fondo.jpg` | Fondo y cinemáticas de Frostheim |

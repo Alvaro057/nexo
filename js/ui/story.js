@@ -5,7 +5,7 @@
   const { $ } = NX;
   const S = (NX.story = {});
   const PRO_IMG = ['a:cine-prologo-1.jpg', 'a:cine-prologo-2.jpg', 'a:cine-prologo-3.jpg', 'a:cine-prologo-4.jpg'];
-  const EPI_IMG = ['a:cine-final-1.jpg', 'a:cine-final-2.jpg', 'a:cine-final-3.jpg', 'a:ui-mapa-multiverso.jpg'];
+  const EPI_IMG = ['a:cine-final-1.jpg', 'a:cine-final-2.jpg', 'a:cine-final-3.jpg', 'a:cine-final-4.jpg'];
   S.prologue = () => S.cine(NX.PROLOGUE.map((p, i) => ({ ref: PRO_IMG[i], t: p.t })), { music: 'menu' });
   S.epilogue = () => S.cine(NX.EPILOGUE.map((p, i) => ({ ref: EPI_IMG[i], t: p.t })), { music: 'galeria' });
   S.worldIntro = (w) => S.cine([{ ref: NX.catalog.HERO[w.id], t: w.intro }], { music: w.music });
