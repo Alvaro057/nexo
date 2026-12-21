@@ -39,7 +39,7 @@
             <span class="ti-body"><b>${t('menu.' + k)}</b><em>${t('menu.' + k + '.sub')}</em></span></button>`).join('')}</div>
           <div class="dock">${dock.map(([k, badge]) => `<button class="dk" data-mi="${k}"><span class="dk-ic">${I(k)}</span><span class="dk-t"><b>${t('menu.' + k)}</b><em>${t('menu.' + k + '.sub')}</em></span>${badge ? `<span class="ti-badge ${k === 'packs' ? 'hot' : ''}">${esc(badge)}</span>` : ''}</button>`).join('')}</div>
         </div>
-        <div id="hero"><span class="backlight"></span><span class="ground"></span>${NX.shell.vesperFigure(P)}</div>
+        <div id="hero"><span class="backlight"></span><span class="pflare"></span><span class="ground"></span><span class="vbody">${NX.shell.vesperFigure(P)}<span class="orb"><i></i><i></i><i></i><i></i></span></span></div>
       </div>
       <div id="menuFoot"><span id="svcState"></span><span>·</span><button class="link" id="langBtn">${NX.i18n.lang === 'es' ? 'English' : 'Español'}</button><span>·</span><button class="link" id="credBtn">${L({ es: 'Créditos y licencias', en: 'Credits & licences' })}</button></div>
       <div class="hints"><span><kbd>←↑→↓</kbd> ${L({ es: 'Navegar', en: 'Navigate' })}</span><span><kbd>↵</kbd> ${L({ es: 'Elegir', en: 'Select' })}</span><span class="padonly"><kbd>A</kbd>/<kbd>B</kbd> ${L({ es: 'Mando', en: 'Controller' })}</span></div>`;

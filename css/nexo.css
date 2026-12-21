@@ -802,3 +802,37 @@ body[data-playing="done"] #hud{z-index:90}
 @keyframes fadeIn{to{opacity:1}}
 .hub #hero.in .vfig{will-change:transform,filter}
 @media (prefers-reduced-motion:reduce){#v-title .tt-veil{display:none}#v-title .tt-bg img,#v-title .tt-logo,#v-title .tt-press,#v-title .tt-sub,#v-title .tt-foot{animation:none!important;opacity:1!important;filter:none!important}.hub #hero .vfig,.hub #hero .backlight,.hub #hero .ground{animation:none!important;opacity:1!important}.hub #hero.in::after{display:none}}
+/* ===== menú v2: Vesper sale caminando del portal y luego «vive» (respira, el orbe late) ===== */
+.hub #hero{height:78vh;width:auto;aspect-ratio:2/3;justify-self:center}
+.hub #hero.in::after{display:none}
+.hub #hero .vbody{position:absolute;inset:0;z-index:2;transform-origin:50% 100%}
+.hub #hero .vbody .vfig{position:absolute;inset:0;opacity:1;animation:none!important}
+.hub #hero .vbody{opacity:0}
+.hub #hero .pflare{position:absolute;z-index:1;left:50%;top:34%;width:150%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(200,255,250,.75),rgba(99,226,212,.25) 30%,transparent 62%);mix-blend-mode:screen;opacity:0;pointer-events:none}
+.hub #hero.in .pflare{animation:pFlare 2.4s ease-out forwards}
+.hub #hero.in .vbody{animation:walkOut 2.3s cubic-bezier(.25,.6,.2,1) .2s forwards,breathe 5.5s ease-in-out 2.6s infinite}
+.hub #hero.in .ground{animation:fadeIn 1.2s ease 1.4s forwards}
+@keyframes pFlare{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}25%{opacity:.9}55%{opacity:.55}100%{opacity:0;transform:translate(-50%,-50%) scale(1.2)}}
+/* desde el fondo del portal (pequeño, a contraluz) hasta el suelo del santuario, con un leve vaivén de pasos */
+@keyframes walkOut{
+  0%{opacity:0;transform:translate(-14%,-36%) scale(.3);filter:brightness(0) blur(5px)}
+  18%{opacity:1;transform:translate(-12%,-31%) scale(.36);filter:brightness(0) blur(3px)}
+  40%{transform:translate(-8%,-15%) scale(.58);filter:brightness(.15) blur(1.5px)}
+  52%{transform:translate(-5%,-10.5%) scale(.7)}
+  64%{transform:translate(-3%,-6%) scale(.82);filter:brightness(.55) blur(.5px)}
+  76%{transform:translate(-1%,-2.5%) scale(.92)}
+  88%{transform:translate(0,-.4%) scale(.985);filter:brightness(.95)}
+  100%{opacity:1;transform:none;filter:none}}
+@keyframes breathe{0%,100%{transform:none}50%{transform:scale(1.004,1.009)}}
+/* el orbe de la mano late y suelta chispas */
+.hub #hero .orb{position:absolute;left:22.8%;top:13.8%;width:20%;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;mix-blend-mode:screen;opacity:0}
+.hub #hero.in .orb{animation:fadeIn 1s ease 2.4s forwards}
+.hub #hero .orb::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(190,255,248,.8),rgba(99,226,212,.3) 32%,transparent 66%);animation:orbPulse 2.8s ease-in-out infinite}
+.hub #hero .orb i{position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#c8fff7;box-shadow:0 0 8px #63e2d4;opacity:0;animation:spark 3.2s linear infinite}
+.hub #hero .orb i:nth-child(2){animation-delay:.8s;margin-left:-14px}
+.hub #hero .orb i:nth-child(3){animation-delay:1.6s;margin-left:12px}
+.hub #hero .orb i:nth-child(4){animation-delay:2.4s;margin-left:-4px}
+@keyframes orbPulse{0%,100%{transform:scale(.8);opacity:.55}50%{transform:scale(1.1);opacity:1}}
+@keyframes spark{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(10px,-90px)}}
+@media (prefers-reduced-motion:reduce){.hub #hero .vbody,.hub #hero .orb{animation:none!important;opacity:1!important}.hub #hero .pflare{display:none}}
+.hub #hero .vbody:has(svg) .orb{display:none}
