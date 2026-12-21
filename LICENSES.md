@@ -28,6 +28,8 @@ Generadas por el autor con ChatGPT (OpenAI) a partir de los prompts del proyecto
 | `assets/art/mundo-santuario-1.jpg` … `mundo-santuario-5.jpg` | Los 5 puzles de campaña del Santuario |
 | `assets/art/mundo-frostheim-fondo.jpg` | Fondo y cinemáticas de Frostheim |
 | `assets/art/mundo-frostheim-1.jpg` … `mundo-frostheim-5.jpg` | Los 5 puzles de campaña de Frostheim |
+| `assets/art/mundo-nocturnia-fondo.jpg` | Fondo y cinemáticas de Nocturnia |
+| `assets/art/mundo-nocturnia-1.jpg` … `mundo-nocturnia-5.jpg` | Los 5 puzles de campaña de Nocturnia |
 
 ## Tipografías
 
