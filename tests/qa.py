@@ -1,0 +1,325 @@
+"""NEXO · The Multiverse Restorer — pruebas automáticas de extremo a extremo (Playwright + Chrome).
+Uso:  python3 -m http.server 8770 (en la raíz del proyecto)  y  python3 tests/qa.py [grupo ...]
+Grupos: boot screens campaign save world packs museum mods daily settings multi perf mobile"""
+import sys, asyncio, json, time, os
+from playwright.async_api import async_playwright
+URL = os.environ.get('NEXO_URL', 'http://localhost:8770/index.html')
+HERE = os.path.dirname(os.path.abspath(__file__))
+MOCK = open(os.path.join(HERE, 'mock-platform.js')).read()
+OUT = os.path.join(HERE, 'out'); os.makedirs(OUT, exist_ok=True)
+HELP = """window.T={E:()=>NX.game.eng,
+ solve(){const E=this.E(); for(const g of [...E.groups.values()]){ if(!E.groups.has(g.id)||g.locked) continue; if(g.tray>=0) E._fromTray(g); g.rot=0; g.x=0; g.y=0; const r=E._snap(g); E._emit({type:'move', ids:[E.pieces[g.ids[0]].g], merges:r.merges, joined:r.joined}); } },
+ loose(){const E=this.E(); return [...E.groups.values()].filter(g=>g.tray<0&&!g.locked&&g.ids.length===1)},
+ screenOf(g){const E=this.E(); const [cx,cy]=E._center(g); const r=E.cv.getBoundingClientRect(); return [r.left+E.w/2+(cx-E.cam.x)*E.cam.z, r.top+E.h/2+(cy-E.cam.y)*E.cam.z];}};"""
+RES = []
+def check(name, ok, info=''):
+    RES.append((name, bool(ok), str(info)[:200])); print(('PASS ' if ok else 'FAIL ') + name + (('  ' + str(info)[:200]) if info != '' else ''), flush=True)
+
+async def page(b, mock=False, w=1440, h=900, locale='es-ES', fresh=True, ctx=None):
+    ctx = ctx or await b.new_context(viewport={'width': w, 'height': h}, locale=locale)
+    if mock: await ctx.add_init_script(MOCK)
+    pg = await ctx.new_page(); pg.errs = []
+    pg.on('pageerror', lambda e: pg.errs.append('PE ' + str(e)))
+    pg.on('console', lambda m: pg.errs.append(m.text) if m.type == 'error' and 'favicon' not in m.text else None)
+    await pg.goto(URL); await pg.wait_for_function('window.NEXO_READY', timeout=30000)
+    await pg.evaluate(HELP)
+    return pg
+async def skip_intros(pg):
+    await pg.evaluate("(()=>{for(const w of NX.WORLDS) NX.profile.world(w.id).seenIntro=1; NX.profile.save()})()")
+async def ready(pg):
+    await pg.wait_for_function('NX.game.active && document.querySelector("#loading").classList.contains("hide")', timeout=60000); await pg.evaluate(HELP); await pg.wait_for_timeout(300)
+async def drag(pg, a, b):
+    await pg.mouse.move(*a); await pg.mouse.down(); await pg.mouse.move(b[0], b[1], steps=12); await pg.mouse.up(); await pg.wait_for_timeout(150)
+async def dismiss_dialogue(pg):
+    for _ in range(20):
+        if not await pg.evaluate("document.querySelector('#dlg').classList.contains('on')"): return
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
+
+async def t_boot(b):
+    for loc, word in (('es-ES', 'Campaña'), ('en-US', 'Campaign')):
+        pg = await page(b, locale=loc)
+        txt = await pg.inner_text('#menuNav')
+        check(f'Arranque sin errores ({loc})', not pg.errs, pg.errs)
+        check(f'Menú en el idioma del navegador ({loc})', word in txt)
+        n = await pg.evaluate('NX.catalog.cards.length')
+        check('Catálogo de ilustraciones cargado (>150 cartas)', n > 150, n)
+        bad = await pg.evaluate("NX.catalog.cards.filter(c=>!c.source||!c.license).map(c=>c.id)")
+        check('Toda carta tiene fuente y licencia', not bad, bad[:5])
+        await pg.screenshot(path=f'{OUT}/menu_{loc}.png'); await pg.context.close()
+
+async def t_screens(b):
+    pg = await page(b); await skip_intros(pg)
+    for s in ['map', 'world:santuario', 'free', 'album', 'packs', 'museum', 'custom', 'chal', 'multi']:
+        n, a = (s.split(':') + [''])[:2]
+        await pg.evaluate(f"NX.ui.go('{n}', {json.dumps(a) if a else 'undefined'}, {{instant:true}})"); await pg.wait_for_timeout(1200)
+        vis = await pg.evaluate(f"document.querySelector('#v-{n}').classList.contains('on') && document.querySelector('#v-{n}').innerText.length>20")
+        check(f'Pantalla «{s}» se muestra', vis)
+        await pg.screenshot(path=f'{OUT}/screen_{n}.png')
+    # cada botón visible de la pantalla tiene una acción (sin botones decorativos)
+    dead = await pg.evaluate("""(async()=>{const out=[];for(const s of ['menu','map','free','album','packs','museum','custom','chal','multi']){await NX.ui.go(s,undefined,{instant:true});await new Promise(r=>setTimeout(r,500));for(const b of document.querySelectorAll('#v-'+s+' button')){if(b.disabled||b.closest('[data-go]')||b.dataset.go)continue;if(!b.onclick&&!Object.keys(b.dataset).length&&b.type!=='submit')out.push(s+':'+b.textContent.trim().slice(0,30))}}return out})()""")
+    check('Ningún botón visible sin acción', not dead, dead)
+    check('Pantallas sin errores de consola', not pg.errs, pg.errs)
+    await pg.context.close()
+
+async def t_campaign(b):
+    pg = await page(b); await skip_intros(pg)
+    await pg.evaluate("NX.ui.go('world','santuario',{instant:true})"); await pg.wait_for_timeout(1200)
+    await pg.click('[data-play="0"]'); await pg.wait_for_timeout(500)
+    dl = await pg.evaluate("document.querySelector('#dlg').classList.contains('on')")
+    check('Diálogo previo al puzle de campaña', dl)
+    await dismiss_dialogue(pg); await ready(pg)
+    cfg = await pg.evaluate('({n:NX.game.cfg.n, mode:NX.game.cfg.mode, src:NX.game.cfg.src, card:NX.game.cfg.card})')
+    check('Puzle de campaña cargado con imagen real', cfg['mode'] == 'campaign' and cfg['src']['t'] == 'lib', cfg)
+    # las piezas se quedan donde se sueltan
+    g = await pg.evaluate("(()=>{const g=T.loose()[0]; return {id:g.id, s:T.screenOf(g)}})()")
+    tgt = [700, 420]
+    await drag(pg, g['s'], tgt)
+    after = await pg.evaluate(f"(()=>{{const E=T.E(); const g=E.groups.get({g['id']})||[...E.groups.values()].find(x=>x.ids.includes({g['id']})); return {{tray:g.tray, s:T.screenOf(g)}}}})()")
+    dist = ((after['s'][0] - tgt[0]) ** 2 + (after['s'][1] - tgt[1]) ** 2) ** 0.5
+    check('La pieza se queda donde se suelta (no vuelve a la bandeja)', after['tray'] < 0 and dist < 40, (after, dist))
+    await pg.wait_for_timeout(1500)
+    check('Pieza sigue en su sitio tras 1,5 s', await pg.evaluate(f"(()=>{{const E=T.E(); const g=[...E.groups.values()].find(x=>x.ids.includes({g['id']})); return g.tray<0}})()"))
+    await pg.screenshot(path=f'{OUT}/game_campaign.png')
+    xp0 = await pg.evaluate('NX.profile.get().xp')
+    await pg.evaluate('T.solve()'); await pg.wait_for_timeout(3500)
+    done = await pg.evaluate("!document.querySelector('#modal').classList.contains('hide') && document.querySelector('#modal').innerText")
+    check('Ventana de fragmento restaurado', bool(done), (done or '')[:80])
+    st = await pg.evaluate(f"({{xp:NX.profile.get().xp, card:!!NX.profile.get().cards['{cfg['card']}'], done:NX.profile.get().campaign.santuario.done}})")
+    check('Recompensa: experiencia, carta al álbum y progreso de campaña', st['xp'] > xp0 and st['card'] and 0 in st['done'], st)
+    await pg.screenshot(path=f'{OUT}/game_done.png')
+    await pg.click('#dNext'); await pg.wait_for_timeout(600); await dismiss_dialogue(pg); await pg.wait_for_timeout(1500)
+    check('Vuelve a la pantalla del mundo', await pg.evaluate("NX.ui.cur==='world' && !NX.game.active"))
+    check('El siguiente puzle queda desbloqueado', await pg.evaluate("!!document.querySelector('[data-play=\"1\"]')"))
+    check('Campaña sin errores', not pg.errs, pg.errs)
+    await pg.context.close()
+
+async def t_save(b):
+    pg = await page(b); await skip_intros(pg)
+    await pg.evaluate("(async()=>{const c=NX.catalog.cards[3];const cfg=await NX.game.make({mode:'free',n:25,src:c.src,title:c.title,card:c.id});NX.game.start(cfg)})()")
+    await ready(pg)
+    g = await pg.evaluate("(()=>{const g=T.loose()[0]; return {id:g.id, s:T.screenOf(g)}})()")
+    await drag(pg, g['s'], [640, 400])
+    before = await pg.evaluate(f"(()=>{{const g=[...T.E().groups.values()].find(x=>x.ids.includes({g['id']})); return [Math.round(g.x),Math.round(g.y)]}})()")
+    await pg.evaluate("NX.game.exit()"); await pg.wait_for_timeout(800)
+    saves = await pg.evaluate("NX.game.listSaves().length")
+    check('Guardado automático al salir', saves >= 1, saves)
+    await pg.reload(); await pg.wait_for_function('window.NEXO_READY')
+    await pg.evaluate("NX.ui.go('menu',undefined,{instant:true})"); await pg.wait_for_timeout(500)
+    await pg.click('[data-mi="continue"]'); await ready(pg)
+    after = await pg.evaluate(f"(()=>{{const g=[...T.E().groups.values()].find(x=>x.ids.includes({g['id']})); return [Math.round(g.x),Math.round(g.y)]}})()")
+    check('«Continuar aventura» reanuda con las piezas en el mismo sitio', before == after, (before, after))
+    await pg.context.close()
+
+async def t_world(b):
+    pg = await page(b); await skip_intros(pg)
+    for k in range(5):
+        await pg.evaluate("NX.ui.go('world','santuario',{instant:true})"); await pg.wait_for_timeout(700)
+        await pg.click(f'[data-play="{k}"]'); await pg.wait_for_timeout(300); await dismiss_dialogue(pg); await ready(pg)
+        await pg.evaluate("NX.profile.get().settings.campaignDiff='relaxed'")
+        await pg.evaluate('T.solve()'); await pg.wait_for_timeout(2600)
+        await pg.click('#dNext'); await pg.wait_for_timeout(500); await dismiss_dialogue(pg); await pg.wait_for_timeout(900)
+    await pg.wait_for_timeout(2500)
+    await pg.screenshot(path=f'{OUT}/world_restoring.png')
+    for _ in range(40):
+        if await pg.evaluate("document.querySelector('#cine').classList.contains('on')"): await pg.keyboard.press('Escape')
+        await pg.wait_for_timeout(250)
+    r = await pg.evaluate("({restored:!!NX.profile.get().campaign.santuario.restored, next:NX.profile.worldUnlocked(1), stage:NX.profile.stage()})")
+    check('Mundo restaurado al completar sus 5 puzles y se abre el siguiente', r['restored'] and r['next'], r)
+    await pg.evaluate("NX.ui.go('world','santuario',{instant:true})"); await pg.wait_for_timeout(1500)
+    check('Aparece el secreto del mundo restaurado', await pg.evaluate("[...document.querySelectorAll('#v-world > button')].length===1"))
+    await pg.screenshot(path=f'{OUT}/world_restored.png')
+    await pg.click('#v-world > button', force=True); await pg.wait_for_timeout(800)
+    for _ in range(20):
+        if await pg.evaluate("document.querySelector('#cine').classList.contains('on')"): await pg.keyboard.press('Escape')
+        await pg.wait_for_timeout(200)
+    check('Secreto encontrado y título obtenido', await pg.evaluate("!!NX.profile.get().campaign.santuario.secret && NX.profile.get().titles.includes('title:archivista')"))
+    check('Mundo completo sin errores', not pg.errs, pg.errs)
+    await pg.context.close()
+
+async def t_packs(b):
+    pg = await page(b)
+    r = await pg.evaluate("""(()=>{const out={};for(const [k,T] of Object.entries(NX.packs.TYPES)){out[k]=Math.abs(T.odds.reduce((a,b)=>a+b,0)-100)<0.01}return out})()""")
+    check('Las probabilidades de cada sobre suman 100 %', all(r.values()), r)
+    # simulación estadística (sin tocar el perfil real)
+    sim = await pg.evaluate("""(()=>{const P=NX.profile.get(); const save=JSON.stringify(P); const cnt=[0,0,0,0,0,0]; let worstEpic=0, since=0;
+      for(let i=0;i<4000;i++){ const {cards}=NX.packs._draw('restaurador'); for(const c of cards) cnt[c.rar]++; const best=Math.max(...cards.map(c=>c.rar)); if(best>=3) since=0; else since++; worstEpic=Math.max(worstEpic,since);} 
+      Object.assign(P, JSON.parse(save)); const tot=cnt.reduce((a,b)=>a+b,0); return {pct:cnt.map(c=>+(100*c/tot).toFixed(1)), worstEpic}})()""")
+    check('Distribución real de rarezas cercana a la publicada (común 50-62 %)', 48 < sim['pct'][0] < 64, sim)
+    check('Garantía: nunca más de 10 sobres seguidos sin épica', sim['worstEpic'] < 10, sim)
+    await pg.evaluate("NX.ui.go('packs',undefined,{instant:true})"); await pg.wait_for_timeout(600)
+    n0 = await pg.evaluate('Object.keys(NX.profile.get().cards).length')
+    await pg.click('[data-open="restaurador"]'); await pg.wait_for_timeout(600)
+    await pg.screenshot(path=f'{OUT}/pack_closed.png')
+    await pg.click('#opEnv', force=True); await pg.wait_for_timeout(1400)
+    for f in await pg.query_selector_all('.flip'): await f.click(); await pg.wait_for_timeout(250)
+    await pg.wait_for_timeout(900); await pg.screenshot(path=f'{OUT}/pack_open.png')
+    n1 = await pg.evaluate('Object.keys(NX.profile.get().cards).length')
+    check('Abrir un sobre añade cartas al álbum', n1 > n0, (n0, n1))
+    await pg.click('#opOk'); await pg.wait_for_timeout(500)
+    # duplicados → polvo y fabricación
+    d = await pg.evaluate("""(()=>{const P=NX.profile.get(); const id=Object.keys(P.cards)[0]; P.packs.misterioso=0; const d0=P.dust; NX.profile.addCard(id); P.dust+=NX.packs.DUST[NX.catalog.byId.get(id).rar]; const target=NX.catalog.cards.find(c=>!P.cards[c.id]&&c.rar===0); P.dust=100; const ok=NX.packs.craft(target.id); return {ok, owned:!!P.cards[target.id], dust:P.dust}})()""")
+    check('Fabricar una carta con polvo', d['ok'] and d['owned'] and d['dust'] == 60, d)
+    buy = await pg.evaluate("(()=>{const P=NX.profile.get(); P.coins=150; const ok=NX.packs.buy('restaurador'); return {ok, coins:P.coins}})()")
+    check('Comprar sobre con monedas del juego (sin dinero real)', buy['ok'] and buy['coins'] == 0, buy)
+    check('Sobres sin errores', not pg.errs, pg.errs)
+    await pg.context.close()
+
+async def t_museum(b):
+    pg = await page(b)
+    await pg.evaluate("NX.ui.go('museum',undefined,{instant:true})"); await pg.wait_for_timeout(800)
+    await pg.click('[data-m="gran-ola"]'); await pg.wait_for_timeout(900)
+    await pg.screenshot(path=f'{OUT}/museum_ficha.png')
+    await pg.click('[data-tier="50"]'); await ready(pg)
+    await pg.evaluate('T.solve()'); await pg.wait_for_timeout(2600)
+    r = await pg.evaluate("NX.profile.get().museum['gran-ola']")
+    check('Obra del museo restaurada y registrada', r and 50 in r['tiers'], r)
+    await pg.click('#dNext'); await pg.wait_for_timeout(1500)
+    check('La obra se expone en el museo', await pg.evaluate("NX.ui.cur==='museum' && !!document.querySelector('[data-mimg=\"gran-ola\"]')"))
+    await pg.wait_for_timeout(800); await pg.screenshot(path=f'{OUT}/museum_hall.png')
+    await pg.context.close()
+
+async def t_mods(b):
+    pg = await page(b)
+    await pg.evaluate("(async()=>{const c=NX.catalog.cards[5];NX.game.start(await NX.game.make({mode:'free',n:50,src:c.src,title:c.title,mods:{fog:true,noref:true,nohelp:true,rotate:true}}))})()")
+    await ready(pg)
+    r = await pg.evaluate("({fog:T.E().fog, ref:document.querySelector('#gRef').classList.contains('hide'), hint:document.querySelector('#gHint').classList.contains('hide'), sort:document.querySelector('#gSort').classList.contains('hide'), rotated:[...T.E().groups.values()].some(g=>g.rot!==0)})")
+    check('Modificadores: niebla, sin referencia, sin ayudas, piezas giradas', all(r.values()), r)
+    await pg.mouse.move(700, 400); await pg.wait_for_timeout(300); await pg.screenshot(path=f'{OUT}/mod_fog.png')
+    await pg.evaluate("NX.game.exit(true)"); await pg.wait_for_timeout(500)
+    for n in [12, 25, 50, 100, 200, 500, 1000]:
+        real = await pg.evaluate(f"(async()=>(await NX.game.make({{n:{n},src:NX.catalog.cards[0].src}})).n)()")
+        check(f'Dificultad {n} piezas → {real}', abs(real - n) / n < 0.15, real)
+    await pg.context.close()
+
+async def t_daily(b):
+    pg = await page(b)
+    a = await pg.evaluate("NX.screens.dailyCard('2026-12-21').id"); c = await pg.evaluate("NX.screens.dailyCard('2026-12-21').id"); d = await pg.evaluate("NX.screens.dailyCard('2026-12-22').id")
+    check('Desafío diario determinista (mismo puzle para todos el mismo día)', a == c, (a, d))
+    await pg.evaluate("NX.screens.startDaily()"); await ready(pg)
+    await pg.evaluate('T.solve()'); await pg.wait_for_timeout(2600)
+    r = await pg.evaluate("({daily:Object.keys(NX.profile.get().daily), pack:NX.profile.get().packs.misterioso||0})")
+    check('Primer desafío del día: Sobre Misterioso', r['pack'] >= 1 and len(r['daily']) == 1, r)
+    await pg.context.close()
+
+async def t_settings(b):
+    pg = await page(b)
+    await pg.evaluate("NX.screens.settings()"); await pg.wait_for_timeout(300)
+    await pg.screenshot(path=f'{OUT}/settings.png')
+    await pg.check('#s_contrast'); await pg.select_option('#s_text', '1.3'); await pg.fill('#s_music', '0.2')
+    await pg.evaluate("document.querySelector('#s_music').dispatchEvent(new Event('input'))")
+    r = await pg.evaluate("({c:document.documentElement.dataset.contrast, fs:getComputedStyle(document.documentElement).getPropertyValue('--fs').trim(), m:NX.profile.get().settings.music, a:NX.audio.get().music})")
+    check('Ajustes: alto contraste, tamaño de texto y volumen de música independiente', r['c'] == 'high' and r['fs'] == '1.3' and abs(r['m'] - 0.2) < 1e-6 and abs(r['a'] - 0.2) < 1e-6, r)
+    await pg.select_option('#s_lang', 'en'); await pg.wait_for_timeout(600)
+    check('Cambio de idioma en caliente', 'Campaign' in await pg.inner_text('#v-menu'))
+    await pg.reload(); await pg.wait_for_function('window.NEXO_READY')
+    check('Ajustes persistentes tras recargar', await pg.evaluate("NX.i18n.lang==='en' && document.documentElement.dataset.contrast==='high'"))
+    await pg.context.close()
+
+async def t_multi(b):
+    ctxA = await b.new_context(viewport={'width': 1280, 'height': 820}, locale='es-ES'); ctxA.storage = None
+    A = await page(b, mock=True, ctx=ctxA)
+    C = await page(b, mock=True, ctx=ctxA)  # mismo contexto: BroadcastChannel y localStorage compartidos (simulan el servidor)
+    for p in (A, C): await skip_intros(p)
+    check('Servicios de plataforma detectados', await A.evaluate("NX.backend.kind==='platform' && NX.mp.available()"))
+    await A.evaluate("NX.profile.get().name='Ana'; NX.ui.go('multi','rooms',{instant:true})"); await C.evaluate("NX.profile.get().name='Carlos'"); await A.wait_for_timeout(600)
+    await A.click('[data-rk="coop"]'); await A.select_option('#rN', '25'); await A.click('#rGo'); await ready(A)
+    code = await A.evaluate('NX.mp.s.code')
+    await C.evaluate(f"NX.mp.join('{code}')"); await ready(C); await C.wait_for_timeout(1200)
+    check('Cooperativo: ambos en la misma sala con el mismo puzle', await A.evaluate('NX.game.cfg.seed') == await C.evaluate('NX.game.cfg.seed'))
+    peers = await A.evaluate("NX.mp.s.peers.length")
+    check('Cooperativo: presencia real de los dos jugadores', peers == 2, peers)
+    g = await A.evaluate("(()=>{const g=T.loose()[0]; return {id:g.id, s:T.screenOf(g)}})()")
+    await drag(A, g['s'], [600, 380]); await A.wait_for_timeout(900)
+    pa = await A.evaluate(f"(()=>{{const g=[...T.E().groups.values()].find(x=>x.ids.includes({g['id']})); return [Math.round(g.x),Math.round(g.y)]}})()")
+    pc = await C.evaluate(f"(()=>{{const g=[...T.E().groups.values()].find(x=>x.ids.includes({g['id']})); return [Math.round(g.x),Math.round(g.y)]}})()")
+    check('Cooperativo: el movimiento de A aparece en C (±2 px)', abs(pa[0]-pc[0]) <= 2 and abs(pa[1]-pc[1]) <= 2, (pa, pc))
+    await A.fill('#chatIn', 'hola idiota, mira www.spam.com'); await A.press('#chatIn', 'Enter'); await C.wait_for_timeout(700)
+    log = await C.inner_text('#chatLog')
+    check('Chat: llega el mensaje y se modera', 'hola' in log and 'idiota' not in log and 'spam.com' not in log, log)
+    S = await page(b, mock=True, ctx=ctxA)
+    await S.evaluate(f"NX.mp.join('{code}',{{spectate:true}})"); await ready(S); await S.wait_for_timeout(900)
+    check('Espectador: ve el tablero en modo solo lectura', await S.evaluate("NX.game.eng.readOnly && NX.game.cfg.mode==='spectate'"))
+    await A.screenshot(path=f'{OUT}/coop.png')
+    await S.close()
+    await A.evaluate('T.solve()'); await A.wait_for_timeout(3000)
+    check('Cooperativo: el puzle se completa en ambos', await A.evaluate('NX.game.st.done') and await C.evaluate('NX.game.st.done'))
+    check('Cooperativo: recompensa compartida', await C.evaluate("(NX.profile.get().stats.byMode.coop||0)===1"))
+    await A.evaluate('NX.game.exit(true)'); await C.evaluate('NX.game.exit(true)'); await A.wait_for_timeout(800)
+    # competitivo
+    await A.evaluate("NX.ui.go('multi','rooms',{instant:true})"); await A.wait_for_timeout(500)
+    await A.click('[data-rk="race"]'); await A.select_option('#rN', '25'); await A.click('#rGo'); await ready(A)
+    code2 = await A.evaluate('NX.mp.s.code')
+    await C.evaluate(f"NX.mp.join('{code2}')"); await ready(C); await C.wait_for_timeout(1000)
+    check('Competitivo: sala de espera en ambos', await A.evaluate("!document.querySelector('#overlay').classList.contains('hide')") and await C.evaluate("!document.querySelector('#overlay').classList.contains('hide')"))
+    await A.click('#rcGo'); await A.wait_for_timeout(4800)
+    check('Competitivo: salida simultánea', await A.evaluate("NX.mp.s.started") and await C.evaluate("NX.mp.s.started"))
+    await C.evaluate('T.solve()'); await C.wait_for_timeout(2200); await A.evaluate('T.solve()'); await A.wait_for_timeout(2400)
+    w = (await C.evaluate("NX.profile.get().stats.wins"), await A.evaluate("NX.profile.get().stats.wins"))
+    check('Competitivo: un único ganador (el primero en terminar)', w == (1, 0), w)
+    await A.screenshot(path=f'{OUT}/race_done.png')
+    # clasificación y amigos
+    await A.evaluate("NX.game.exit(true)"); await A.wait_for_timeout(600)
+    await A.evaluate("NX.ui.go('multi','board',{instant:true})"); await A.wait_for_timeout(1500)
+    rows = await A.evaluate("document.querySelectorAll('#bT tbody tr').length")
+    check('Clasificación semanal con los dos jugadores', rows >= 2, rows)
+    uidC = await C.evaluate('NX.backend.uid')
+    await A.evaluate(f"NX.backend.follow('{uidC}',true)"); await C.evaluate(f"NX.backend.follow(NX.backend.uid==='x'?'':'{await A.evaluate('NX.backend.uid')}',true)")
+    await A.wait_for_timeout(500)
+    fr = await A.evaluate("NX.backend.friends().then(f=>f.friends.length)")
+    check('Amistad mutua registrada', fr == 1, fr)
+    await A.evaluate(f"NX.backend.invite('{uidC}',{{code:'abc123',kind:'coop'}})")
+    inv = await C.evaluate("NX.backend.inbox().then(x=>x.map(i=>i.code))")
+    check('Invitación recibida', 'abc123' in inv, inv)
+    check('Multijugador sin errores', not A.errs and not C.errs, A.errs + C.errs)
+    await ctxA.close()
+
+async def t_perf(b):
+    pg = await page(b)
+    for n in (500, 1000):
+        t = await pg.evaluate(f"(async()=>{{const c=NX.catalog.cards.find(x=>x.id==='cosmos-hubble-2');const t0=performance.now();NX.game.start(await NX.game.make({{mode:'free',n:{n},src:c.src,title:c.title}}));await new Promise(r=>{{const i=setInterval(()=>{{if(NX.game.active&&document.querySelector('#loading').classList.contains('hide')){{clearInterval(i);r()}}}},20)}});return performance.now()-t0}})()")
+        fr = await pg.evaluate("(async()=>{const E=NX.game.eng;const ts=[];for(let i=0;i<30;i++){const t0=performance.now();E.dirty=true;E._draw();ts.push(performance.now()-t0);await new Promise(r=>requestAnimationFrame(r))}ts.sort((a,b)=>a-b);return ts[15]})()")
+        check(f'{n} piezas: carga {t/1000:.1f} s, dibujo {fr:.1f} ms (mediana)', t < 15000 and fr < 33, (t, fr))
+        await pg.screenshot(path=f'{OUT}/perf_{n}.png')
+        await pg.evaluate("NX.game.exit(true)"); await pg.wait_for_timeout(500)
+    await pg.context.close()
+
+async def t_mobile(b):
+    ctx = await b.new_context(viewport={'width': 390, 'height': 844}, locale='es-ES', has_touch=True, is_mobile=True, device_scale_factor=2)
+    pg = await page(b, ctx=ctx); await skip_intros(pg)
+    await pg.screenshot(path=f'{OUT}/mobile_menu.png')
+    over = []
+    for s in ['menu', 'map', 'world:santuario', 'album', 'packs', 'museum', 'custom', 'chal', 'multi', 'free']:
+        n, a = (s.split(':') + [''])[:2]
+        await pg.evaluate(f"NX.ui.go('{n}', {json.dumps(a) if a else 'undefined'}, {{instant:true}})"); await pg.wait_for_timeout(700)
+        w = await pg.evaluate(f"(()=>{{const e=document.querySelector('#v-{n}');return getComputedStyle(e).overflowX==='hidden'?0:e.scrollWidth}})()")
+        if w > 395: over.append((s, w))
+        await pg.screenshot(path=f'{OUT}/mobile_{n}.png')
+    check('Móvil: ninguna pantalla se desborda en horizontal', not over, over)
+    await pg.evaluate("(async()=>{const c=NX.catalog.cards[0];NX.game.start(await NX.game.make({mode:'free',n:25,src:c.src,title:c.title}))})()"); await ready(pg)
+    g = await pg.evaluate("(()=>{const g=T.loose()[0]; return {id:g.id, s:T.screenOf(g)}})()")
+    # arrastre táctil
+    cdp = await ctx.new_cdp_session(pg)
+    x0, y0 = g['s']; x1, y1 = 200, 300
+    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x0, 'y': y0}]})
+    for i in range(1, 11): await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x0 + (x1 - x0) * i / 10, 'y': y0 + (y1 - y0) * i / 10}]})
+    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await pg.wait_for_timeout(300)
+    s = await pg.evaluate(f"(()=>{{const g=[...T.E().groups.values()].find(x=>x.ids.includes({g['id']})); return T.screenOf(g)}})()")
+    check('Móvil: arrastre táctil de piezas', abs(s[0] - x1) < 40 and abs(s[1] - y1) < 40, s)
+    await pg.screenshot(path=f'{OUT}/mobile_game.png')
+    check('Móvil sin errores', not pg.errs, pg.errs)
+    await ctx.close()
+
+GROUPS = dict(boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile)
+async def main():
+    sel = sys.argv[1:] or list(GROUPS)
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--autoplay-policy=no-user-gesture-required'])
+        for k in sel:
+            print('==', k, flush=True)
+            try: await GROUPS[k](b)
+            except Exception as e: check(f'{k}: excepción', False, repr(e)[:300])
+        await b.close()
+    ok = sum(1 for r in RES if r[1])
+    print(f'RESUMEN {ok}/{len(RES)}')
+    json.dump({'when': time.strftime('%Y-%m-%d %H:%M'), 'results': RES}, open(os.path.join(OUT, 'results.json'), 'w'), ensure_ascii=False, indent=1)
+asyncio.run(main())

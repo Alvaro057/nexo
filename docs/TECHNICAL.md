@@ -1,0 +1,55 @@
+# Documentación técnica · NEXO · The Multiverse Restorer
+
+## Arquitectura
+JavaScript sin dependencias ni compilación, organizado en módulos que cuelgan de un espacio de nombres global `NX`. El orden de carga está en `index.html`.
+
+| Módulo | Responsabilidad |
+|---|---|
+| `core/util.js` | RNG con semilla, hash, ruido, `LS` (localStorage seguro), `IDB` (IndexedDB para imágenes propias), fechas, formato |
+| `core/i18n.js` | `NX.t(clave, vars)` para la interfaz y `NX.L({es,en})` para contenidos |
+| `core/audio.js` | Web Audio: buses de música/efectos/ambiente, música generativa por mundo (escala, tempo, progresión, timbres), ambientes y efectos de sobres |
+| `engine/shapes.js`, `engine/engine.js` | Motor de puzles (ver abajo) |
+| `art/brand.js` | Logotipo, iconos, Vesper (4 etapas, 9 aspectos, 5 accesorios, 6 auras), retratos, sobres, dorso de carta |
+| `art/scenes.js`, `art/worlds-art.js`, `art/styles.js` | 41 generadores procedurales (modo infinito, eventos) y filtros de estilo (pixel art, cómic…) |
+| `data/worlds.js` | 12 mundos, 20 personajes, prólogo/epílogo, 60 puzles con diálogos, misiones y secretos |
+| `data/museum.js` | 14 obras con fichas ES/EN |
+| `data/catalog.js` | Catálogo de 189 cartas construido de `library.json` + museo + fotos + variantes con técnica; asignación de imágenes a la campaña; eventos por fechas; carga y recorte de imágenes |
+| `game/profile.js` | Perfil: XP (`90·(L−1)^1,6`), 8 rangos, monedas, fragmentos, polvo, cartas, campaña, museo, logros (34), misiones diarias/semanales con semilla, rachas, cosméticos, historial |
+| `game/packs.js` | 8 sobres, sorteo, garantías, duplicados y fabricación |
+| `game/play.js` | Controlador de partida: configuración (cuadrícula según aspecto), modificadores, HUD, guardado, reloj, tutorial, recompensas, verificación |
+| `net/backend.js` | Adaptadores `platform` / `supabase` / `local` con la misma interfaz |
+| `net/mp.js` | Salas cooperativas y competitivas, presencia, espectador, chat |
+| `ui/*` | Navegación, pantallas, cinemáticas y diálogos |
+
+## Motor de puzles
+- Cada pieza pertenece a un **grupo** con transformación `(x, y, rot∈{0,90,180,270})` del «marco resuelto» al mundo. Dos grupos encajan si son vecinos, tienen la misma rotación y sus orígenes distan menos de `0,27·s`.
+- Un grupo en `(0,0)` sin rotación está en su sitio y se fija.
+- Las piezas se pre-renderizan una vez (sprite con bisel + sombra a media resolución); con zoom lejano se usan sprites reducidos (LOD) y se omite lo que queda fuera de la vista. Medido: 1000 piezas cargan en ~1 s y se dibujan en 2–4 ms por fotograma (Chrome escritorio).
+- **Nunca** se mueve una pieza sin acción del jugador: al soltarla se queda en ese punto; las bandejas solo reciben piezas que el jugador suelta encima o mediante «Clasificar por color».
+- Modificadores: rotación (piezas iniciales giradas), sin referencia (sin imagen guía ni imagen tenue), contrarreloj, visibilidad reducida (máscara radial alrededor del puntero) y sin ayudas.
+- Multijugador: las acciones se describen como `[grupo, x, y, rot]` + fusiones; las piezas que otro jugador arrastra se pintan en su posición remota sin tocar el estado real.
+
+## Progresión y economía
+- XP por puzle: `(15 + piezas·2,1) × multiplicadores` (rotación ×1,25, sin referencia ×1,2, contrarreloj ×1,1, niebla ×1,4, sin ayudas ×1,15; zen ×0,9). Monedas: `(10 + piezas·0,55) × multiplicadores`.
+- Una recompensa por partida (identificador de partida), para que repetir la pantalla final no dé más premios.
+- Sobres: probabilidades por carta publicadas en la pantalla de Sobres. Garantías: épica o mejor ≤ 10 sobres; legendaria o mejor ≤ 40. Duplicados → polvo `[5,10,25,60,150,400]`; fabricar cuesta `[40,80,200,500,1200,3000]`. Las cartas que no tienes pesan el doble dentro de su rareza. Prueba estadística de 4000 sobres en el informe de pruebas.
+
+## Servicios
+Selección automática en `backend.init()`:
+1. `config.js` con `supabaseUrl` y `supabaseKey` y fuera de claude.ai → **Supabase**.
+2. `window.claude` presente → **plataforma de artefactos** (`db`, `room`, `user`).
+3. En otro caso → **local**.
+
+### Plataforma de artefactos (claude.ai)
+- Progreso privado en `data/users/<id>/state/profile`.
+- Rutas públicas con reglas «cada uno escribe lo suyo»: `scores/{self}`, `pub/{self}` (tarjeta de perfil y lista de seguidos), `outbox/{self}` (invitaciones enviadas), `reports/{self}` (denuncias, legibles solo por propietario/editores).
+- Salas: documento `rooms/<código>` (configuración, estado del tablero, salida, resultados) + sala en tiempo real `nx-<código>` (tema `nx`, abierto a Colaboradores).
+
+### Supabase
+- Tablas con RLS: `profiles`, `progress`, `runs`, `leaderboard`, `rooms`, `room_messages`, `reports`, `friendships`, `invites`; vistas `board_all`, `board_week`, `board_daily` (`security_invoker`).
+- Disparadores: `rooms_guard` (solo el anfitrión cambia puzle/salida; nadie escribe resultados desde el cliente), `rooms_rate` (20 salas/hora), `moderate_message` (limpieza, enlaces, lista de palabras, 5 mensajes/10 s).
+- **Partidas verificadas**: `run-start` guarda la hora del servidor y devuelve un token de un solo uso (en la tabla solo su SHA-256). `run-finish` comprueba token y usuario, mide el tiempo real, exige el mínimo humano (`max(4 s, piezas·350 ms)`), que el tiempo declarado no supere el real y un número mínimo de movimientos. Solo entonces suma puntos en `leaderboard` (general, semana y día) y, en carreras, escribe el resultado en la sala. La clave `service_role` solo existe en el servidor.
+- Tiempo real: canal `room:<código>` (broadcast + presencia) y cambios de `rooms` y `room_messages`.
+
+## Accesibilidad
+Navegación por teclado (Tab, Intro, Escape, atajos en partida), foco visible, `aria-label` en controles, textos de estado con `aria-live`, alto contraste, movimiento reducido (también respeta `prefers-reduced-motion`), escala de texto y tema claro.

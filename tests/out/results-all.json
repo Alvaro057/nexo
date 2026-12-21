@@ -1,0 +1,384 @@
+{
+ "results": [
+  [
+   "Arranque sin errores (es-ES)",
+   true,
+   "[]"
+  ],
+  [
+   "Menú en el idioma del navegador (es-ES)",
+   true,
+   ""
+  ],
+  [
+   "Catálogo de ilustraciones cargado (>150 cartas)",
+   true,
+   "189"
+  ],
+  [
+   "Toda carta tiene fuente y licencia",
+   true,
+   "[]"
+  ],
+  [
+   "Arranque sin errores (en-US)",
+   true,
+   "[]"
+  ],
+  [
+   "Menú en el idioma del navegador (en-US)",
+   true,
+   ""
+  ],
+  [
+   "Catálogo de ilustraciones cargado (>150 cartas)",
+   true,
+   "189"
+  ],
+  [
+   "Toda carta tiene fuente y licencia",
+   true,
+   "[]"
+  ],
+  [
+   "Pantalla «map» se muestra",
+   true,
+   ""
+  ],
+  [
+   "Pantalla «world:santuario» se muestra",
+   true,
+   ""
+  ],
+  [
+   "Pantalla «free» se muestra",
+   true,
+   ""
+  ],
+  [
+   "Pantalla «album» se muestra",
+   true,
+   ""
+  ],
+  [
+   "Pantalla «packs» se muestra",
+   true,
+   ""
+  ],
+  [
+   "Pantalla «museum» se muestra",
+   true,
+   ""
+  ],
+  [
+   "Pantalla «custom» se muestra",
+   true,
+   ""
+  ],
+  [
+   "Pantalla «chal» se muestra",
+   true,
+   ""
+  ],
+  [
+   "Pantalla «multi» se muestra",
+   true,
+   ""
+  ],
+  [
+   "Ningún botón visible sin acción",
+   true,
+   "[]"
+  ],
+  [
+   "Pantallas sin errores de consola",
+   true,
+   "[]"
+  ],
+  [
+   "Diálogo previo al puzle de campaña",
+   true,
+   ""
+  ],
+  [
+   "Puzle de campaña cargado con imagen real",
+   true,
+   "{'n': 15, 'mode': 'campaign', 'src': {'t': 'lib', 'id': 'santuario-ruinas-2'}, 'card': 'santuario-ruinas-2'}"
+  ],
+  [
+   "La pieza se queda donde se suelta (no vuelve a la bandeja)",
+   true,
+   "({'tray': -1, 's': [700.000001816599, 419.99999725574946]}, 3.2910398089905524e-06)"
+  ],
+  [
+   "Pieza sigue en su sitio tras 1,5 s",
+   true,
+   ""
+  ],
+  [
+   "Ventana de fragmento restaurado",
+   true,
+   "¡Fragmento restaurado!\n\nEl primer fragmento · 15 piezas\n\n0:02\ntiempo\n+47\nexperie"
+  ],
+  [
+   "Recompensa: experiencia, carta al álbum y progreso de campaña",
+   true,
+   "{'xp': 47, 'card': True, 'done': [0]}"
+  ],
+  [
+   "Vuelve a la pantalla del mundo",
+   true,
+   ""
+  ],
+  [
+   "El siguiente puzle queda desbloqueado",
+   true,
+   ""
+  ],
+  [
+   "Campaña sin errores",
+   true,
+   "[]"
+  ],
+  [
+   "Guardado automático al salir",
+   true,
+   "1"
+  ],
+  [
+   "«Continuar aventura» reanuda con las piezas en el mismo sitio",
+   true,
+   "([-245, 214], [-245, 214])"
+  ],
+  [
+   "Mundo restaurado al completar sus 5 puzles y se abre el siguiente",
+   true,
+   "{'restored': True, 'next': True, 'stage': 1}"
+  ],
+  [
+   "Aparece el secreto del mundo restaurado",
+   true,
+   ""
+  ],
+  [
+   "Secreto encontrado y título obtenido",
+   true,
+   ""
+  ],
+  [
+   "Mundo completo sin errores",
+   true,
+   "[]"
+  ],
+  [
+   "Las probabilidades de cada sobre suman 100 %",
+   true,
+   "{'restaurador': True, 'mundos': True, 'artistico': True, 'historico': True, 'epico': True, 'legendario': True, 'temporada': True, 'misterioso': True}"
+  ],
+  [
+   "Distribución real de rarezas cercana a la publicada (común 50-62 %)",
+   true,
+   "{'pct': [57.7, 24.7, 10.8, 5.2, 1.4, 0.3], 'worstEpic': 9}"
+  ],
+  [
+   "Garantía: nunca más de 10 sobres seguidos sin épica",
+   true,
+   "{'pct': [57.7, 24.7, 10.8, 5.2, 1.4, 0.3], 'worstEpic': 9}"
+  ],
+  [
+   "Abrir un sobre añade cartas al álbum",
+   true,
+   "(0, 4)"
+  ],
+  [
+   "Fabricar una carta con polvo",
+   true,
+   "{'ok': True, 'owned': True, 'dust': 60}"
+  ],
+  [
+   "Comprar sobre con monedas del juego (sin dinero real)",
+   true,
+   "{'ok': True, 'coins': 0}"
+  ],
+  [
+   "Sobres sin errores",
+   true,
+   "[]"
+  ],
+  [
+   "Obra del museo restaurada y registrada",
+   true,
+   "{'tiers': [50], 'best': 513, 'at': 1797857021674}"
+  ],
+  [
+   "La obra se expone en el museo",
+   true,
+   ""
+  ],
+  [
+   "Modificadores: niebla, sin referencia, sin ayudas, piezas giradas",
+   true,
+   "{'fog': True, 'ref': True, 'hint': True, 'sort': True, 'rotated': True}"
+  ],
+  [
+   "Dificultad 12 piezas → 12",
+   true,
+   "12"
+  ],
+  [
+   "Dificultad 25 piezas → 24",
+   true,
+   "24"
+  ],
+  [
+   "Dificultad 50 piezas → 48",
+   true,
+   "48"
+  ],
+  [
+   "Dificultad 100 piezas → 99",
+   true,
+   "99"
+  ],
+  [
+   "Dificultad 200 piezas → 208",
+   true,
+   "208"
+  ],
+  [
+   "Dificultad 500 piezas → 500",
+   true,
+   "500"
+  ],
+  [
+   "Dificultad 1000 piezas → 1008",
+   true,
+   "1008"
+  ],
+  [
+   "Desafío diario determinista (mismo puzle para todos el mismo día)",
+   true,
+   "('navidad-nieve-1', 'realista-courbet-2')"
+  ],
+  [
+   "Primer desafío del día: Sobre Misterioso",
+   true,
+   "{'daily': ['2026-12-21'], 'pack': 2}"
+  ],
+  [
+   "Ajustes: alto contraste, tamaño de texto y volumen de música independiente",
+   true,
+   "{'c': 'high', 'fs': '1.3', 'm': 0.2, 'a': 0.2}"
+  ],
+  [
+   "Cambio de idioma en caliente",
+   true,
+   ""
+  ],
+  [
+   "Ajustes persistentes tras recargar",
+   true,
+   ""
+  ],
+  [
+   "Servicios de plataforma detectados",
+   true,
+   ""
+  ],
+  [
+   "Cooperativo: ambos en la misma sala con el mismo puzle",
+   true,
+   ""
+  ],
+  [
+   "Cooperativo: presencia real de los dos jugadores",
+   true,
+   "2"
+  ],
+  [
+   "Cooperativo: el movimiento de A aparece en C (±2 px)",
+   true,
+   "([-900, 752], [-900, 752])"
+  ],
+  [
+   "Chat: llega el mensaje y se modera",
+   true,
+   "Anahola ••••••, mira [enlace]SilenciarDenunciar"
+  ],
+  [
+   "Espectador: ve el tablero en modo solo lectura",
+   true,
+   ""
+  ],
+  [
+   "Cooperativo: el puzle se completa en ambos",
+   true,
+   ""
+  ],
+  [
+   "Cooperativo: recompensa compartida",
+   true,
+   ""
+  ],
+  [
+   "Competitivo: sala de espera en ambos",
+   true,
+   ""
+  ],
+  [
+   "Competitivo: salida simultánea",
+   true,
+   ""
+  ],
+  [
+   "Competitivo: un único ganador (el primero en terminar)",
+   true,
+   "(1, 0)"
+  ],
+  [
+   "Clasificación semanal con los dos jugadores",
+   true,
+   "2"
+  ],
+  [
+   "Amistad mutua registrada",
+   true,
+   "1"
+  ],
+  [
+   "Invitación recibida",
+   true,
+   "['abc123']"
+  ],
+  [
+   "Multijugador sin errores",
+   true,
+   "[]"
+  ],
+  [
+   "500 piezas: carga 0.8 s, dibujo 1.3 ms (mediana)",
+   true,
+   "(817.7999999998137, 1.3000000002793968)"
+  ],
+  [
+   "1000 piezas: carga 1.3 s, dibujo 2.2 ms (mediana)",
+   true,
+   "(1282.5, 2.1999999997206032)"
+  ],
+  [
+   "Móvil: ninguna pantalla se desborda en horizontal",
+   true,
+   "[]"
+  ],
+  [
+   "Móvil: arrastre táctil de piezas",
+   true,
+   "[200.00000157092526, 299.99998718420744]"
+  ],
+  [
+   "Móvil sin errores",
+   true,
+   "[]"
+  ]
+ ]
+}

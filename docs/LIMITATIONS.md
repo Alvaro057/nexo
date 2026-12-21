@@ -1,0 +1,27 @@
+# Limitaciones reales · NEXO · The Multiverse Restorer
+
+Lista honesta de lo que hoy **no** hace el juego o hace con restricciones.
+
+## Servidor y seguridad
+1. **Supabase aún no está activado.** El proyecto `nexo` existe, pero la migración (`supabase/migrations/…_nexo_schema.sql`) y las funciones `run-start` / `run-finish` no se han aplicado: Supabase pide una confirmación que no se pudo mostrar en la sesión de desarrollo. Hasta que se apliquen y se rellene `config.js`, la versión autoalojada funciona en modo local (sin multijugador).
+2. **En claude.ai los resultados no los valida un servidor.** La plataforma de artefactos no ejecuta código de servidor: la clasificación y los tiempos de carrera los informa cada cliente. Las reglas de la base de datos impiden escribir en el documento de otro jugador, pero un cliente modificado podría inflar sus propios puntos. La interfaz lo indica («los informa cada jugador»). Con Supabase sí hay validación (tiempo del servidor, mínimo humano por pieza, movimientos y token de un solo uso) y la interfaz marca ✓.
+3. **Moderación del chat por lista de palabras** (cliente y, en Supabase, también en la base de datos), con límite de frecuencia, silenciar y denunciar. No hay moderación humana ni por IA. En claude.ai las denuncias solo las ve el propietario y los editores.
+4. En claude.ai, las invitaciones guardan el código de sala y el destinatario en un documento legible por cualquier jugador con acceso al juego (no hay mensajes privados en esa plataforma). En Supabase son privadas (RLS).
+5. Para jugar en línea en claude.ai cada jugador necesita permiso de **Colaborador** del artefacto; con permiso de solo lectura se puede mirar pero no mover.
+
+## Multijugador
+6. El chat en claude.ai no se guarda: quien entra tarde no ve los mensajes anteriores (en Supabase sí, los últimos 30).
+7. El espectador ve el tablero cooperativo en tiempo real; en las carreras ve la clasificación y su propia copia del puzle, no las mesas de cada jugador.
+8. Probado con dos o tres jugadores por sala; no se ha medido con salas grandes.
+
+## Contenido
+9. Las ilustraciones son fotografías y obras reales de dominio público/CC0 (lista completa en `LICENSES.md`). Algunas colecciones son pequeñas (Fantástico, Grabado, Cuento) y el evento de **Halloween usa postales procedurales** porque no se seleccionaron imágenes reales adecuadas.
+10. La Galería Eterna usa obras del museo como puzles de campaña.
+11. Las imágenes de referencia que pediste a ChatGPT (documento de prompts) **aún no están integradas**: Vesper, los retratos y los sobres son ilustraciones vectoriales generadas por código.
+12. La música es generativa (sintetizada en el navegador), no orquestal grabada.
+13. Las imágenes importadas por el jugador se guardan solo en ese navegador (IndexedDB) y no se sincronizan.
+
+## Plataforma
+14. Probado en Chrome de escritorio y en emulación móvil. Safari y Firefox, lectores de pantalla y móviles de gama baja con 1000 piezas están pendientes (ver `docs/TEST_REPORT.md`).
+15. El artefacto de claude.ai no tiene miniatura; puede añadirse desde el menú Compartir.
+16. No hay compras con dinero real ni anuncios (por diseño).

@@ -1,0 +1,269 @@
+'use strict';
+/* NEXO · perfil y progresión del Restaurador.
+   Experiencia y rangos, monedas, fragmentos dimensionales, polvo de restauración, sobres, cartas,
+   campaña, museo, logros, títulos, cosméticos, misiones, rachas, estadísticas e historial.
+   Se guarda en este dispositivo; NX.backend lo sincroniza con la nube cuando hay cuenta. */
+(function () {
+  const L = (es, en) => ({ es, en });
+  const KEY = 'nexo.mr.profile.v1';
+  const SIZES = [12, 25, 50, 100, 200, 500, 1000];
+  const RANKS = [[1, L('Aprendiz', 'Apprentice')], [5, L('Recolector', 'Gatherer')], [10, L('Explorador', 'Explorer')], [16, L('Restaurador', 'Restorer')], [24, L('Guardián dimensional', 'Dimensional Guardian')], [34, L('Maestro del Nexo', 'Master of the Nexus')], [46, L('Arquitecto del Multiverso', 'Architect of the Multiverse')], [60, L('Restaurador legendario', 'Legendary Restorer')]];
+  const MODS = { rotate: 1.25, noref: 1.2, timed: 1.1, fog: 1.4, nohelp: 1.15 };
+
+  /* Cosméticos: cómo se consiguen. cost = fragmentos dimensionales (shards) o monedas (coins) */
+  const COSMETICS = [
+    { id: 'skin:indigo', kind: 'skin', key: 'indigo', free: true },
+    { id: 'skin:ceniza', kind: 'skin', key: 'ceniza', shards: 300 },
+    { id: 'skin:escarcha', kind: 'skin', key: 'escarcha', world: 'frostheim' },
+    { id: 'skin:arena', kind: 'skin', key: 'arena', world: 'akharet' },
+    { id: 'skin:esmeralda', kind: 'skin', key: 'esmeralda', world: 'sylvaria' },
+    { id: 'skin:neon', kind: 'skin', key: 'neon', world: 'neon' },
+    { id: 'skin:carmesi', kind: 'skin', key: 'carmesi', world: 'eldoria' },
+    { id: 'skin:alba', kind: 'skin', key: 'alba', world: 'vacio' },
+    { id: 'skin:vacio', kind: 'skin', key: 'vacio', secret: 'vacio' },
+    { id: 'acc:scarf', kind: 'acc', key: 'scarf', name: L('Bufanda de viaje', 'Travelling scarf'), shards: 150 },
+    { id: 'acc:frost', kind: 'acc', key: 'frost', name: L('Hombreras de escarcha', 'Frost pauldrons'), secret: 'frostheim' },
+    { id: 'acc:mask', kind: 'acc', key: 'mask', name: L('Máscara del Curador', 'Curator\'s mask'), world: 'galeria' },
+    { id: 'acc:crown', kind: 'acc', key: 'crown', name: L('Corona de esquirlas', 'Shard crown'), level: 30 },
+    { id: 'acc:halo', kind: 'acc', key: 'halo', name: L('Halo fracturado', 'Fractured halo'), level: 46 },
+    { id: 'aura:rift', kind: 'aura', key: 'rift', name: L('Turquesa de fractura', 'Rift turquoise'), free: true },
+    { id: 'aura:oro', kind: 'aura', key: 'oro', name: L('Oro de costura', 'Seam gold'), level: 10 },
+    { id: 'aura:violeta', kind: 'aura', key: 'violeta', name: L('Violeta cósmico', 'Cosmic violet'), shards: 250 },
+    { id: 'aura:brasa', kind: 'aura', key: 'brasa', name: L('Brasa de dragón', 'Dragon ember'), secret: 'eldoria' },
+    { id: 'aura:prisma', kind: 'aura', key: 'prisma', name: L('Prisma mítico', 'Mythic prism'), album: 10 },
+    { id: 'frame:bronce', kind: 'frame', key: 'bronce', name: L('Bronce', 'Bronze'), free: true },
+    { id: 'frame:plata', kind: 'frame', key: 'plata', name: L('Plata', 'Silver'), level: 10 },
+    { id: 'frame:oro', kind: 'frame', key: 'oro', name: L('Oro', 'Gold'), level: 25 },
+    { id: 'frame:arcano', kind: 'frame', key: 'arcano', name: L('Arcano', 'Arcane'), museum: 14 },
+    { id: 'frame:fractura', kind: 'frame', key: 'fractura', name: L('Fractura', 'Fracture'), world: 'vacio' },
+    { id: 'table:nogal', kind: 'table', key: 'nogal', free: true },
+    { id: 'table:fieltro', kind: 'table', key: 'fieltro', coins: 250 },
+    { id: 'table:lino', kind: 'table', key: 'lino', coins: 300 },
+    { id: 'table:pizarra', kind: 'table', key: 'pizarra', coins: 350 },
+    { id: 'table:roble', kind: 'table', key: 'roble', coins: 450 },
+    { id: 'table:terracota', kind: 'table', key: 'terracota', coins: 500 },
+    { id: 'table:noche', kind: 'table', key: 'noche', coins: 800 },
+    { id: 'fx:destello', kind: 'fx', key: 'destello', name: L('Destellos', 'Sparkles'), free: true },
+    { id: 'fx:ondas', kind: 'fx', key: 'ondas', name: L('Ondas', 'Ripples'), coins: 300 },
+    { id: 'fx:petalos', kind: 'fx', key: 'petalos', name: L('Pétalos', 'Petals'), coins: 500 },
+    { id: 'fx:luciernagas', kind: 'fx', key: 'luciernagas', name: L('Luciérnagas', 'Fireflies'), coins: 650 },
+    { id: 'snd:madera', kind: 'snd', key: 'madera', name: L('Clic de madera', 'Wooden click'), free: true },
+    { id: 'snd:suave', kind: 'snd', key: 'suave', name: L('Notas suaves', 'Soft notes'), coins: 200 },
+    { id: 'snd:cristal', kind: 'snd', key: 'cristal', name: L('Campanas de cristal', 'Glass bells'), coins: 400 },
+  ];
+  NX.WORLDS && NX.WORLDS.forEach((w) => {
+    COSMETICS.push({ id: 'music:' + w.id, kind: 'music', key: w.id, name: w.name, world: w.id, free: w.id === 'santuario' });
+    COSMETICS.push({ id: 'bg:' + w.id, kind: 'bg', key: w.id, name: w.name, world: w.id, free: w.id === 'santuario' });
+  });
+  const TITLES = {
+    'title:novicio': L('Novicio de la Costura', 'Novice of the Seam'), 'title:archivista': L('Amigo del Archivista', 'Friend of the Archivist'), 'title:deshielo': L('Portador del deshielo', 'Bearer of the Thaw'),
+    'title:noctambulo': L('Noctámbulo', 'Night Wanderer'), 'title:escriba': L('Escriba del final', 'Scribe of the Ending'), 'title:jardinero': L('Jardinero de estaciones', 'Gardener of Seasons'),
+    'title:hacker': L('Lector de memorias', 'Memory Reader'), 'title:abisal': L('Abisal', 'Abyssal'), 'title:caballero': L('Caballero sin castillo', 'Castleless Knight'),
+    'title:relojero': L('Relojero', 'Clockmaker'), 'title:curador': L('Curador honorario', 'Honorary Curator'), 'title:navegante': L('Navegante de estrellas', 'Star Navigator'), 'title:legendario': L('El que eligió las grietas', 'The One Who Chose the Cracks'),
+    'title:coleccionista': L('Coleccionista', 'Collector'), 'title:mecenas': L('Mecenas del Museo', 'Museum Patron'), 'title:mitico': L('Tocado por el mito', 'Touched by Myth'),
+  };
+  const ACH = [
+    ['primero', L('Primer fragmento', 'First fragment'), L('Completa tu primer puzle.', 'Complete your first puzzle.'), (p) => p.stats.completed >= 1, { coins: 50 }],
+    ['diez', L('Restaurador constante', 'Steady restorer'), L('Completa 10 puzles.', 'Complete 10 puzzles.'), (p) => p.stats.completed >= 10, { coins: 150, packs: { restaurador: 1 } }],
+    ['cincuenta', L('Medio centenar', 'Half a hundred'), L('Completa 50 puzles.', 'Complete 50 puzzles.'), (p) => p.stats.completed >= 50, { coins: 500, packs: { epico: 1 } }],
+    ['mil', L('Mil costuras', 'A thousand seams'), L('Conecta 1.000 piezas.', 'Connect 1,000 pieces.'), (p) => p.stats.links >= 1000, { coins: 200 }],
+    ['diezmil', L('Diez mil costuras', 'Ten thousand seams'), L('Conecta 10.000 piezas.', 'Connect 10,000 pieces.'), (p) => p.stats.links >= 10000, { shards: 300 }],
+    ...SIZES.map((n) => ['size:' + n, L(`${n} piezas`, `${n} pieces`), L(`Completa un puzle de ${n} piezas o más.`, `Complete a puzzle of ${n} pieces or more.`), (p) => (p.stats.maxPieces || 0) >= n, { coins: Math.round(20 + n * 0.5), shards: n >= 500 ? 100 : 0 }]),
+    ['rot', L('Del revés', 'Upside down'), L('Completa un puzle con rotación.', 'Complete a puzzle with rotation.'), (p) => (p.stats.mods.rotate || 0) > 0, { coins: 80 }],
+    ['fog', L('A ciegas', 'In the dark'), L('Completa un puzle con visibilidad reducida.', 'Complete a puzzle with reduced visibility.'), (p) => (p.stats.mods.fog || 0) > 0, { shards: 60 }],
+    ['nohelp', L('Sin red', 'No safety net'), L('Completa un puzle sin ayudas.', 'Complete a puzzle with no help.'), (p) => (p.stats.mods.nohelp || 0) > 0, { coins: 100 }],
+    ['zen', L('Calma', 'Calm'), L('Completa un puzle zen.', 'Complete a zen puzzle.'), (p) => (p.stats.byMode.zen || 0) > 0, { coins: 60 }],
+    ['daily', L('Cita diaria', 'Daily date'), L('Completa un desafío diario.', 'Complete a daily challenge.'), (p) => (p.stats.byMode.daily || 0) > 0, { packs: { misterioso: 1 } }],
+    ['coop', L('Manos amigas', 'Helping hands'), L('Completa un puzle cooperativo.', 'Complete a co-op puzzle.'), (p) => (p.stats.byMode.coop || 0) > 0, { coins: 120 }],
+    ['win', L('Primero en la meta', 'First across the line'), L('Gana una partida competitiva.', 'Win a versus match.'), (p) => (p.stats.wins || 0) > 0, { coins: 150, shards: 50 }],
+    ['world1', L('El primer mundo', 'The first world'), L('Restaura el Santuario.', 'Restore the Sanctuary.'), (p) => !!(p.campaign.santuario || {}).restored, { packs: { artistico: 1 } }],
+    ['world6', L('Medio multiverso', 'Half the multiverse'), L('Restaura seis mundos.', 'Restore six worlds.'), (p) => Object.values(p.campaign).filter((w) => w.restored).length >= 6, { shards: 300, packs: { legendario: 1 } }],
+    ['world12', L('El multiverso respira', 'The multiverse breathes'), L('Completa la campaña.', 'Complete the campaign.'), (p) => !!(p.campaign.vacio || {}).restored, { shards: 1000, packs: { legendario: 2 } }],
+    ['secrets', L('Buscador de secretos', 'Secret seeker'), L('Encuentra 6 secretos.', 'Find 6 secrets.'), (p) => Object.values(p.campaign).filter((w) => w.secret).length >= 6, { shards: 200 }],
+    ['museum3', L('Restaurador de museo', 'Museum restorer'), L('Restaura 3 obras del museo.', 'Restore 3 museum works.'), (p) => Object.keys(p.museum).length >= 3, { packs: { historico: 1 } }],
+    ['museum14', L('Mecenas', 'Patron'), L('Restaura todas las obras del museo.', 'Restore every museum work.'), (p) => Object.keys(p.museum).length >= 14, { title: 'title:mecenas', shards: 500 }],
+    ['cards25', L('Álbum en marcha', 'Album underway'), L('Consigue 25 ilustraciones.', 'Collect 25 illustrations.'), (p) => Object.keys(p.cards).length >= 25, { packs: { artistico: 1 } }],
+    ['cards100', L('Coleccionista', 'Collector'), L('Consigue 100 ilustraciones.', 'Collect 100 illustrations.'), (p) => Object.keys(p.cards).length >= 100, { title: 'title:coleccionista', packs: { legendario: 1 } }],
+    ['mythic', L('Tocado por el mito', 'Touched by myth'), L('Consigue una ilustración mítica.', 'Get a mythic illustration.'), (p) => Object.keys(p.cards).some((id) => (NX.catalog.byId.get(id) || {}).rar === 5), { title: 'title:mitico' }],
+    ['packs10', L('Abrecartas', 'Letter opener'), L('Abre 10 sobres.', 'Open 10 packs.'), (p) => (p.stats.packsOpened || 0) >= 10, { coins: 200 }],
+    ['craft', L('Artesano', 'Craftsperson'), L('Fabrica una ilustración.', 'Craft an illustration.'), (p) => (p.stats.crafted || 0) > 0, { shards: 50 }],
+    ['streak7', L('Semana completa', 'Full week'), L('Juega 7 días seguidos.', 'Play 7 days in a row.'), (p) => p.streak.best >= 7, { packs: { epico: 1 } }],
+    ['photo', L('Recuerdos propios', 'Your own memories'), L('Completa un puzle con una imagen tuya.', 'Complete a puzzle with your own image.'), (p) => (p.stats.byMode.custom || 0) > 0, { coins: 60 }],
+    ['infinite', L('Infinito', 'Infinite'), L('Completa un puzle infinito.', 'Complete an infinite puzzle.'), (p) => (p.stats.byMode.infinite || 0) > 0, { coins: 60 }],
+    ['event', L('Espíritu de temporada', 'Seasonal spirit'), L('Completa un puzle de evento.', 'Complete an event puzzle.'), (p) => (p.stats.byMode.event || 0) > 0, { packs: { temporada: 1 } }],
+  ].map(([id, name, desc, test, reward]) => ({ id, name, desc, test, reward }));
+  const MISSIONS = {
+    daily: [
+      ['d1', L('Completa 1 puzle', 'Complete 1 puzzle'), 'complete', 1, { coins: 40, xp: 40 }],
+      ['d2', L('Completa 2 puzles', 'Complete 2 puzzles'), 'complete', 2, { coins: 60, xp: 60, packs: { restaurador: 1 } }],
+      ['d3', L('Conecta 100 piezas', 'Connect 100 pieces'), 'links', 100, { coins: 50, xp: 50 }],
+      ['d4', L('Juega el desafío diario', 'Play the daily challenge'), 'mode:daily', 1, { shards: 20, xp: 60 }],
+      ['d5', L('Completa un puzle de campaña', 'Complete a campaign puzzle'), 'mode:campaign', 1, { coins: 60, xp: 60 }],
+      ['d6', L('Completa un puzle con un modificador', 'Complete a puzzle with a modifier'), 'mod', 1, { coins: 70, xp: 70 }],
+      ['d7', L('Restaura una obra del museo', 'Restore a museum work'), 'mode:museum', 1, { shards: 25, xp: 60 }],
+      ['d8', L('Abre un sobre', 'Open a pack'), 'pack', 1, { coins: 40, xp: 30 }],
+    ],
+    weekly: [
+      ['w1', L('Completa 7 puzles', 'Complete 7 puzzles'), 'complete', 7, { coins: 250, xp: 250, packs: { artistico: 1 } }],
+      ['w2', L('Conecta 1.000 piezas', 'Connect 1,000 pieces'), 'links', 1000, { coins: 300, xp: 300 }],
+      ['w3', L('Completa un puzle de 200 piezas o más', 'Complete a 200+ piece puzzle'), 'size200', 1, { shards: 120, xp: 250 }],
+      ['w4', L('Completa 3 desafíos diarios', 'Complete 3 daily challenges'), 'mode:daily', 3, { packs: { epico: 1 }, xp: 200 }],
+      ['w5', L('Restaura 3 puzles de campaña', 'Restore 3 campaign puzzles'), 'mode:campaign', 3, { shards: 100, xp: 250 }],
+      ['w6', L('Completa un puzle en compañía', 'Complete a puzzle with others'), 'mode:coop', 1, { coins: 200, xp: 200 }],
+    ],
+  };
+
+  function fresh() {
+    return {
+      v: 1, updatedAt: 0, name: '', xp: 0, coins: 200, shards: 0, dust: 0,
+      packs: { restaurador: 1 }, pity: { epic: 0, legend: 0 },
+      cards: {}, campaign: {}, museum: {}, ach: {}, titles: ['title:novicio'], owned: COSMETICS.filter((c) => c.free).map((c) => c.id),
+      equip: { skin: 'indigo', acc: [], aura: 'rift', frame: 'bronce', table: 'nogal', fx: 'destello', snd: 'madera', music: 'santuario', bg: 'santuario', title: 'title:novicio' },
+      stats: { completed: 0, links: 0, time: 0, byMode: {}, mods: {}, maxPieces: 0, wins: 0, packsOpened: 0, crafted: 0, best: {} },
+      history: [], rewarded: {}, daily: {}, streak: { count: 0, best: 0, last: '' },
+      missions: { day: '', daily: [], week: '', weekly: [] },
+      settings: { lang: NX.i18n.lang, music: 0.55, sfx: 0.75, amb: 0.45, muted: false, motion: false, contrast: false, text: 1, gfx: 'high', campaignDiff: 'normal', theme: 'dark' },
+      tutorial: { done: false, seen: {} }, seenPrologue: false,
+    };
+  }
+  let P;
+  function load() {
+    const base = fresh(), s = NX.LS.get(KEY, null) || {};
+    P = Object.assign(base, s);
+    for (const k of ['stats', 'settings', 'equip', 'pity', 'streak', 'missions', 'tutorial']) P[k] = Object.assign(fresh()[k], s[k] || {});
+    P.stats.mods = P.stats.mods || {}; P.stats.byMode = P.stats.byMode || {}; P.stats.best = P.stats.best || {};
+  }
+  load();
+  const subs = new Set();
+  function save(touch = true) { if (touch) P.updatedAt = Date.now(); if (!NX.LS.set(KEY, P)) console.warn('nexo: no se pudo guardar el perfil'); subs.forEach((f) => { try { f(P); } catch (e) {} }); }
+
+  const xpFor = (L) => Math.round(90 * Math.pow(L - 1, 1.6));
+  const level = (xp = P.xp) => { let l = 1; while (xpFor(l + 1) <= xp) l++; return l; };
+  const rankOf = (l = level()) => { let r = RANKS[0]; for (const x of RANKS) if (l >= x[0]) r = x; return r; };
+
+  function grant(rw, why) {
+    if (!rw) return [];
+    const got = [];
+    if (rw.coins) { P.coins += rw.coins; got.push(['coins', rw.coins]); }
+    if (rw.shards) { P.shards += rw.shards; got.push(['shards', rw.shards]); }
+    if (rw.xp) { P.xp += rw.xp; got.push(['xp', rw.xp]); }
+    if (rw.dust) { P.dust += rw.dust; got.push(['dust', rw.dust]); }
+    if (rw.packs) for (const [t, n] of Object.entries(rw.packs)) { if (!n) continue; P.packs[t] = (P.packs[t] || 0) + n; got.push(['pack', t, n]); }
+    if (rw.title && !P.titles.includes(rw.title)) { P.titles.push(rw.title); got.push(['title', rw.title]); }
+    if (rw.card) { const c = addCard(rw.card); if (c) got.push(['card', rw.card, c.isNew]); }
+    return got;
+  }
+  function addCard(id) {
+    if (!NX.catalog.byId.has(id)) return null;
+    const c = P.cards[id];
+    if (c) { c.n++; return { isNew: false }; }
+    P.cards[id] = { n: 1, at: Date.now(), diffs: [], best: {}, restored: 0 };
+    return { isNew: true };
+  }
+  function rollMissions() {
+    const d = NX.dayKey(), w = NX.weekKey();
+    const pick = (pool, seed, n) => { const r = NX.rng(NX.hash(seed)), a = pool.slice(), o = []; while (o.length < n) o.push(a.splice(Math.floor(r() * a.length), 1)[0]); return o; };
+    if (P.missions.day !== d) { P.missions.day = d; P.missions.daily = pick(MISSIONS.daily, 'md' + d, 3).map((m) => ({ id: m[0], prog: 0, claimed: false })); }
+    if (P.missions.week !== w) { P.missions.week = w; P.missions.weekly = pick(MISSIONS.weekly, 'mw' + w, 3).map((m) => ({ id: m[0], prog: 0, claimed: false })); }
+  }
+  const mdef = (id) => [...MISSIONS.daily, ...MISSIONS.weekly].find((m) => m[0] === id);
+  function bump(ev, n = 1) { rollMissions(); for (const m of [...P.missions.daily, ...P.missions.weekly]) { const d = mdef(m.id); if (d && !m.claimed && d[2] === ev) m.prog = Math.min(d[3], m.prog + n); } }
+  function checkAch() {
+    const out = [];
+    for (const a of ACH) if (!P.ach[a.id] && a.test(P)) { P.ach[a.id] = Date.now(); out.push({ a, got: grant(a.reward) }); }
+    return out;
+  }
+  function unlockCheck() {
+    // cosméticos que se desbloquean solos por progreso
+    const lv = level(), out = [];
+    for (const c of COSMETICS) {
+      if (P.owned.includes(c.id)) continue;
+      const ok = (c.world && (P.campaign[c.world] || {}).restored) || (c.secret && (P.campaign[c.secret] || {}).secret) || (c.level && lv >= c.level) || (c.museum && Object.keys(P.museum).length >= c.museum) || (c.album && Object.keys(P.cards).filter((id) => (NX.catalog.byId.get(id) || {}).rar >= 4).length >= c.album);
+      if (ok) { P.owned.push(c.id); out.push(c); }
+    }
+    return out;
+  }
+
+  const api = (NX.profile = {
+    SIZES, RANKS, MODS, COSMETICS, TITLES, ACH, MISSIONS,
+    get: () => P, save, on: (f) => (subs.add(f), () => subs.delete(f)),
+    level, rank: (l) => rankOf(l)[1], xpFor, grant, addCard, checkAch, unlockCheck,
+    levelInfo() { const l = level(), a = xpFor(l), b = xpFor(l + 1); return { L: l, rank: rankOf(l)[1], cur: P.xp - a, need: b - a, pct: (P.xp - a) / (b - a) }; },
+    stage() { const n = Object.values(P.campaign).filter((w) => w.restored).length; return Math.min(4, 1 + Math.floor(n / 3)); },
+    missions() { rollMissions(); const m = (l) => l.map((x) => ({ ...x, def: mdef(x.id) })).filter((x) => x.def); return { daily: m(P.missions.daily), weekly: m(P.missions.weekly) }; },
+    claim(id) { const m = [...P.missions.daily, ...P.missions.weekly].find((x) => x.id === id), d = mdef(id); if (!m || !d || m.claimed || m.prog < d[3]) return null; m.claimed = true; const got = grant(d[4]); save(); return got; },
+    links(n) { if (n > 0) { P.stats.links += n; bump('links', n); save(); } },
+    addTime(ms) { P.stats.time += ms; },
+    packOpened() { P.stats.packsOpened = (P.stats.packsOpened || 0) + 1; bump('pack'); },
+    /* Recompensa al completar un puzle (una sola vez por partida) */
+    complete(info) {
+      if (!info.gameId || P.rewarded[info.gameId]) return null;
+      const before = level(), mods = info.mods || {}, n = info.pieces, sz = info.size || n;
+      let mult = 1; for (const [k, v] of Object.entries(MODS)) if (mods[k]) mult *= v;
+      if (info.mode === 'zen') mult *= 0.9;
+      const r = { xp: Math.round((15 + n * 2.1) * mult), coins: Math.round((10 + n * 0.55) * mult), shards: 0, packs: {} };
+      const bonus = [];
+      if (n >= 50) r.packs.restaurador = 1;
+      if (n >= 200) r.packs.artistico = 1;
+      if (info.mode === 'daily') { const d = info.daily; if (!P.daily[d]) { r.packs.misterioso = 1; r.shards += 20; bonus.push(L('Primer desafío del día', 'First challenge of the day')); P.daily[d] = { ms: info.ms }; } else P.daily[d].ms = Math.min(P.daily[d].ms, info.ms); const ks = Object.keys(P.daily).sort(); while (ks.length > 40) delete P.daily[ks.shift()]; }
+      if (info.mode === 'event') r.shards += 15;
+      // récord por tamaño
+      const bk = sz + (mods.rotate ? 'r' : '');
+      if (info.mode !== 'zen' && info.mode !== 'coop') { const b = P.stats.best[bk]; if (!b || info.ms < b) { if (b) { bonus.push(L('Nuevo récord personal', 'New personal record')); r.coins += Math.round(r.coins * 0.25); } P.stats.best[bk] = info.ms; } }
+      // racha
+      const today = NX.dayKey();
+      if (P.streak.last !== today) { P.streak.count = P.streak.last === NX.yesterdayKey() ? P.streak.count + 1 : 1; P.streak.last = today; P.streak.best = Math.max(P.streak.best, P.streak.count); if (P.streak.count > 1) { r.coins += Math.min(100, P.streak.count * 10); bonus.push(L(`Racha de ${P.streak.count} días`, `${P.streak.count}-day streak`)); } }
+      // carta de la ilustración
+      let card = null;
+      if (info.card) {
+        const isNew = !P.cards[info.card];
+        if (isNew) addCard(info.card);
+        const c = P.cards[info.card];
+        if (c) { if (!c.diffs.includes(sz)) c.diffs.push(sz); if (!c.best[sz] || info.ms < c.best[sz]) c.best[sz] = info.ms; if (!c.restored) c.restored = Date.now(); }
+        card = { id: info.card, isNew };
+      }
+      if (info.museum) { const m = P.museum[info.museum] || { tiers: [], best: null, at: Date.now() }; if (!m.tiers.includes(sz)) m.tiers.push(sz); m.best = m.best ? Math.min(m.best, info.ms) : info.ms; P.museum[info.museum] = m; }
+      P.stats.completed++; P.stats.byMode[info.mode] = (P.stats.byMode[info.mode] || 0) + 1; P.stats.maxPieces = Math.max(P.stats.maxPieces || 0, sz);
+      for (const k of Object.keys(MODS)) if (mods[k]) P.stats.mods[k] = (P.stats.mods[k] || 0) + 1;
+      if (info.win) P.stats.wins++;
+      const got = grant(r);
+      P.rewarded[info.gameId] = Date.now();
+      const rk = Object.keys(P.rewarded); if (rk.length > 500) rk.sort((a, b) => P.rewarded[a] - P.rewarded[b]).slice(0, rk.length - 500).forEach((k) => delete P.rewarded[k]);
+      P.history.unshift({ id: info.gameId, at: Date.now(), title: info.title, card: info.card || null, pieces: n, size: sz, ms: info.ms, mode: info.mode, mods: Object.keys(mods).filter((k) => mods[k]), xp: r.xp, coins: r.coins, verified: !!info.verified });
+      P.history = P.history.slice(0, 100);
+      bump('complete'); bump('mode:' + info.mode); if (Object.values(mods).some(Boolean)) bump('mod'); if (sz >= 200) bump('size200');
+      const lvl = level(), levelUps = [];
+      for (let l = before + 1; l <= lvl; l++) { const rw = { packs: { restaurador: 1 } }; if (l % 5 === 0) rw.packs.legendario = 1; if (l % 3 === 0) rw.shards = 30; levelUps.push({ l, got: grant(rw) }); }
+      const ach = checkAch(), unlocked = unlockCheck();
+      save();
+      return { got, xp: r.xp, coins: r.coins, shards: r.shards, packs: r.packs, bonus, card, levelUps, ach, unlocked, level: lvl };
+    },
+    /* Campaña */
+    world: (id) => P.campaign[id] || (P.campaign[id] = { done: [], side: {}, secret: false, restored: 0 }),
+    worldUnlocked(i) { if (i === 0) return true; const prev = NX.WORLDS[i - 1]; return !!(P.campaign[prev.id] || {}).restored; },
+    campaignPieces(n) { const k = { relaxed: 0.5, normal: 1, epic: 2 }[P.settings.campaignDiff] || 1; const t = n * k; return SIZES.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a), 12); },
+    puzzleDone(wid, k) {
+      const w = api.world(wid), first = !w.done.includes(k), out = { first, restoredNow: false, rewards: [] };
+      if (first) {
+        w.done.push(k);
+        const W = NX.world(wid);
+        if (w.done.length === W.puzzles.length && !w.restored) {
+          w.restored = Date.now(); out.restoredNow = true;
+          out.rewards = grant({ shards: 120 + W.index * 30, coins: 200, packs: { mundos: 1, epico: 1 } });
+        }
+      }
+      api.unlockCheck(); checkAch(); save();
+      return out;
+    },
+    findSecret(wid) { const w = api.world(wid); if (w.secret) return null; w.secret = Date.now(); const W = NX.world(wid); const got = grant({ shards: 80, title: W.secret.title }); unlockCheck(); checkAch(); save(); return got; },
+    sideDone(wid, id) { const w = api.world(wid); if (w.side[id]) return null; w.side[id] = Date.now(); const got = grant({ shards: 40, coins: 120 }); save(); return got; },
+    /* Cosméticos */
+    owns: (id) => P.owned.includes(id),
+    buy(id) { const c = COSMETICS.find((x) => x.id === id); if (!c || P.owned.includes(id)) return false; if (c.coins) { if (P.coins < c.coins) return false; P.coins -= c.coins; } else if (c.shards) { if (P.shards < c.shards) return false; P.shards -= c.shards; } else return false; P.owned.push(id); api.equip(id); return true; },
+    equip(id) { const c = COSMETICS.find((x) => x.id === id); if (!c || !P.owned.includes(id)) return false; if (c.kind === 'acc') { const a = P.equip.acc; const i = a.indexOf(c.key); if (i >= 0) a.splice(i, 1); else a.push(c.key); } else P.equip[c.kind] = c.key; save(); return true; },
+    setTitle(t) { if (P.titles.includes(t)) { P.equip.title = t; save(); } },
+    setting(k, v) { P.settings[k] = v; save(); },
+    replace(remote) { const keep = P.settings; P = Object.assign(fresh(), remote); P.settings = Object.assign(fresh().settings, keep); NX.LS.set(KEY, P); subs.forEach((f) => { try { f(P); } catch (e) {} }); },
+    reset() { try { Object.keys(localStorage).filter((k) => k.startsWith('nexo.mr.')).forEach((k) => localStorage.removeItem(k)); } catch (e) {} },
+  });
+})();

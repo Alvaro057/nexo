@@ -1,0 +1,249 @@
+'use strict';
+/* NEXO · modo libre (álbum, infinitos, fotos propias), álbum de colecciones, sobres y museo */
+(function () {
+  const { $, esc } = NX;
+  const ui = NX.ui, t = NX.t, L = NX.L, I = (n) => NX.brand.icon(n), S = NX.screens;
+  const safeUrl = (u) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : '');
+
+  /* ======================= MODO LIBRE ======================= */
+  const FS = { tab: 'album', mode: 'free', n: 100, mods: {}, card: null, gen: null, seed: 0, upload: null, world: null, back: 'free' };
+  S.freeSetup = (o) => { Object.assign(FS, { tab: 'album', card: o.card || null, world: o.world || null, back: o.back || 'free' }); ui.go('free', null); };
+  ui.register('free', {
+    music: 'santuario', amb: 'santuario',
+    async show(el) {
+      const P = NX.profile.get();
+      if (!FS.card && FS.tab === 'album') { const own = Object.keys(P.cards); FS.card = own[0] || null; if (!FS.card) FS.tab = 'infinite'; }
+      el.innerHTML = `<div class="wrap">${ui.top(t('free.title'), t('free.sub'))}
+        <div class="grid2 g14">
+          <section class="orn box"><div class="tabs" style="margin-bottom:12px">${['album', 'infinite', 'photos'].map((k) => `<button class="tab ${FS.tab === k ? 'on' : ''}" data-tab="${k}">${t(k === 'album' ? 'free.album' : k === 'infinite' ? 'free.infinite' : 'free.myphotos')}</button>`).join('')}</div><div id="fsPick"></div></section>
+          <section class="orn box"><h3>${t('free.mode')}</h3><div class="pills">${['free', 'zen', 'timed'].map((m) => `<button class="pill ${FS.mode === m ? 'on' : ''}" data-mode="${m}">${t('mode.' + m)}</button>`).join('')}</div>
+            <h3 style="margin-top:18px">${t('free.size')}</h3><div class="pills">${NX.profile.SIZES.map((n) => `<button class="pill ${FS.n === n ? 'on' : ''}" data-n="${n}">${n}<small>${t('diff.' + n)}</small></button>`).join('')}</div>
+            <h3 style="margin-top:18px">${t('free.mods')}</h3><div class="mods">${Object.keys(NX.profile.MODS).map((k) => `<button class="mod ${FS.mods[k] ? 'on' : ''}" data-mod="${k}"><i></i><span><b>${t('mod.' + k)}</b><small>${t('mod.' + k + '.d')} · ×${NX.profile.MODS[k]} XP</small></span></button>`).join('')}</div>
+            ${FS.world ? `<p class="muted" style="font-size:14px">${L({ es: 'Este puzle cuenta para las misiones secundarias de', en: 'This puzzle counts towards the side missions of' })} ${esc(L(NX.world(FS.world).name))}.</p>` : ''}
+            <div class="acts"><button class="btn pri" id="fsGo">${t('free.start')}</button></div></section>
+        </div></div>`;
+      el.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { FS.tab = b.dataset.tab; el.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b)); renderPick(el); }));
+      el.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { FS.mode = b.dataset.mode; el.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('on', x === b)); }));
+      el.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => { FS.n = +b.dataset.n; el.querySelectorAll('[data-n]').forEach((x) => x.classList.toggle('on', x === b)); }));
+      el.querySelectorAll('[data-mod]').forEach((b) => (b.onclick = () => { FS.mods[b.dataset.mod] = !FS.mods[b.dataset.mod]; b.classList.toggle('on', FS.mods[b.dataset.mod]); }));
+      el.querySelector('#fsGo').onclick = startFree;
+      renderPick(el);
+    },
+    leave() { FS.world = null; FS.back = 'free'; },
+  });
+  async function renderPick(el) {
+    const box = el.querySelector('#fsPick'), P = NX.profile.get();
+    if (FS.tab === 'album') {
+      const own = NX.catalog.cards.filter((c) => P.cards[c.id]);
+      if (!own.length) { box.innerHTML = `<p class="empty">${L({ es: 'Tu álbum está vacío. Completa puzles de campaña o abre sobres para conseguir ilustraciones.', en: 'Your album is empty. Complete campaign puzzles or open packs to get illustrations.' })}</p>`; return; }
+      box.innerHTML = `<div class="picks">${own.map((c) => `<button class="pickc ${FS.card === c.id ? 'on' : ''}" data-pc="${esc(c.id)}"><div data-thumb="${esc(c.id)}" style="width:100%;height:100%"></div><span>${esc(L(c.title))}</span></button>`).join('')}</div>`;
+      ui.thumbs(box);
+      box.querySelectorAll('[data-pc]').forEach((b) => (b.onclick = () => { FS.card = b.dataset.pc; box.querySelectorAll('[data-pc]').forEach((x) => x.classList.toggle('on', x === b)); }));
+      const on = box.querySelector('.pickc.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+    } else if (FS.tab === 'infinite') {
+      if (!FS.gen) newGen();
+      box.innerHTML = `<p class="muted" style="margin-top:0">${t('free.infiniteHint')}</p><div style="aspect-ratio:4/3;background:#000;border-radius:2px;overflow:hidden" id="infPrev"></div><div class="row" style="margin-top:10px"><span class="muted" id="infName"></span><span class="sp"></span><button class="btn sm" id="infNew">${t('free.generate')}</button></div>`;
+      const draw = () => { const cv = NX.art.render(FS.gen, FS.seed, 640, 480); cv.style.cssText = 'width:100%;height:100%;display:block'; const h = box.querySelector('#infPrev'); h.innerHTML = ''; h.appendChild(cv); box.querySelector('#infName').textContent = NX.art.title(FS.gen, FS.seed); };
+      draw();
+      box.querySelector('#infNew').onclick = () => { newGen(); draw(); };
+    } else {
+      const ups = NX.LS.get('nexo.mr.uploads', []);
+      box.innerHTML = `<p class="muted" style="margin-top:0">${t('free.uploadHint')}</p><label class="btn" style="cursor:pointer">${t('free.upload')}<input type="file" accept="image/*" id="upIn" class="sr"></label>
+        <div class="picks" style="margin-top:12px">${ups.map((u) => `<button class="pickc ${FS.upload === u.key ? 'on' : ''}" data-up="${esc(u.key)}"><img src="${u.thumb}" alt="" style="width:100%;height:100%;object-fit:cover"><span>${esc(u.name)}</span></button>`).join('')}</div>`;
+      box.querySelector('#upIn').onchange = async (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        if (f.size > 25e6) return ui.toast(L({ es: 'La imagen es demasiado grande (máx. 25 MB).', en: 'The image is too large (max 25 MB).' }));
+        try {
+          const bmp = await createImageBitmap(f), tc = NX.canvas(240, 180), x = tc.getContext('2d'), sc = Math.max(240 / bmp.width, 180 / bmp.height);
+          x.drawImage(bmp, (240 - bmp.width * sc) / 2, (180 - bmp.height * sc) / 2, bmp.width * sc, bmp.height * sc);
+          const key = 'up' + Date.now(); await NX.IDB.set(key, f);
+          const list = [{ key, name: f.name.slice(0, 40), thumb: tc.toDataURL('image/jpeg', 0.7), aspect: bmp.width / bmp.height }, ...ups].slice(0, 24);
+          for (const old of ups.slice(23)) NX.IDB.del && NX.IDB.del(old.key);
+          NX.LS.set('nexo.mr.uploads', list); FS.upload = key; renderPick(el);
+        } catch (err) { ui.toast(L({ es: 'No se pudo leer esa imagen.', en: 'Could not read that image.' })); }
+      };
+      box.querySelectorAll('[data-up]').forEach((b) => (b.onclick = () => { FS.upload = b.dataset.up; box.querySelectorAll('[data-up]').forEach((x) => x.classList.toggle('on', x === b)); }));
+    }
+  }
+  function newGen() { const cats = NX.art.CATS; FS.gen = cats[Math.floor(Math.random() * cats.length)].id; FS.seed = Math.floor(Math.random() * 1e6); }
+  async function startFree() {
+    const mods = { ...FS.mods }; if (FS.mode === 'timed') mods.timed = true;
+    let req = { mode: FS.mode, n: FS.n, mods, world: FS.world, back: FS.back };
+    if (FS.tab === 'album') {
+      const c = NX.catalog.byId.get(FS.card); if (!c) return ui.toast(L({ es: 'Elige una ilustración.', en: 'Pick an illustration.' }));
+      Object.assign(req, { key: c.id, src: c.src, title: c.title, card: c.id, museum: c.museum ? c.id.slice(2) : null });
+    } else if (FS.tab === 'infinite') Object.assign(req, { mode: FS.mode === 'free' ? 'infinite' : FS.mode, key: 'inf:' + FS.gen, src: { t: 'proc', cat: FS.gen }, seed: FS.seed, title: NX.art.title(FS.gen, FS.seed), aspect: 4 / 3 });
+    else {
+      const u = NX.LS.get('nexo.mr.uploads', []).find((x) => x.key === FS.upload); if (!u) return ui.toast(L({ es: 'Importa o elige una imagen.', en: 'Import or pick an image.' }));
+      Object.assign(req, { mode: FS.mode === 'free' ? 'custom' : FS.mode, key: 'up:' + u.key, src: { t: 'upload', key: u.key }, title: u.name, aspect: u.aspect });
+    }
+    const cfg = await NX.game.make(req);
+    NX.game.start(cfg);
+    if (FS.tab === 'infinite') newGen();
+  }
+
+  /* ======================= ÁLBUM ======================= */
+  let albumSel = null;
+  ui.register('album', {
+    music: 'galeria', amb: 'museo',
+    show(el, arg) {
+      const P = NX.profile.get(), cols = NX.catalog.collections();
+      if (arg) albumSel = arg;
+      if (!albumSel || !cols.find((c) => c.id === albumSel)) albumSel = cols[0].id;
+      const total = NX.catalog.cards.length, own = Object.keys(P.cards).filter((id) => NX.catalog.byId.has(id)).length;
+      const groups = [['world', L({ es: 'Mundos', en: 'Worlds' })], ['museum', L({ es: 'Museo', en: 'Museum' })], ['style', L({ es: 'Estilos artísticos', en: 'Art styles' })], ['event', t('chal.events')]];
+      const cnt = (c) => c.cards.filter((x) => P.cards[x.id]).length;
+      el.innerHTML = `<div class="wrap">${ui.top(t('album.title'), t('album.sub') + ` · ${own}/${total}`)}
+        <div class="album"><nav class="toc orn">${groups.map(([g, name]) => `<h4>${esc(name.toUpperCase())}</h4>` + cols.filter((c) => c.group === g).map((c) => `<button class="${c.id === albumSel ? 'on' : ''}" data-col="${esc(c.id)}"><span>${esc(L(c.name))}</span><span class="muted">${cnt(c)}/${c.cards.length}</span></button>`).join('')).join('')}</nav>
+        <section class="page" id="albPage"></section></div></div>`;
+      el.querySelectorAll('[data-col]').forEach((b) => (b.onclick = () => { albumSel = b.dataset.col; el.querySelectorAll('[data-col]').forEach((x) => x.classList.toggle('on', x === b)); renderPage(el, cols.find((c) => c.id === albumSel)); NX.audio.play('page'); }));
+      renderPage(el, cols.find((c) => c.id === albumSel));
+    },
+  });
+  function collReward(col) { const n = col.cards.length; return { coins: 50 + n * 25, shards: n * 10, packs: { epico: n >= 8 ? 1 : 0, restaurador: 1 } }; }
+  function renderPage(el, col) {
+    const P = NX.profile.get(), box = el.querySelector('#albPage'), have = col.cards.filter((x) => P.cards[x.id]).length, done = have === col.cards.length;
+    const claimed = (P.collRew || {})[col.id];
+    const rw = collReward(col);
+    box.innerHTML = `<div class="row"><h2 style="font-size:32px">${esc(L(col.name))}</h2><span class="sp"></span><span class="chip">${have}/${col.cards.length}</span></div>
+      <div class="bar" style="margin:10px 0"><i style="width:${(have / col.cards.length) * 100}%"></i></div>
+      <p class="muted" style="margin:0">${t('album.reward')}: ${esc(ui.gotText([['coins', rw.coins], ['shards', rw.shards], ...Object.entries(rw.packs).filter(([, n]) => n).map(([k, n]) => ['pack', k, n])]))} ${claimed ? `· <span class="gold">${t('chal.claimed')}</span>` : done ? `<button class="btn sm pri" id="colClaim">${t('chal.claim')}</button>` : ''}</p>
+      <div class="cards">${col.cards.slice().sort((a, b) => a.rar - b.rar).map((c) => ui.cardHTML(c, { button: true })).join('')}</div>`;
+    ui.thumbs(box);
+    box.querySelectorAll('[data-card]').forEach((b) => (b.onclick = () => cardDetail(b.dataset.card)));
+    const cl = box.querySelector('#colClaim'); if (cl) cl.onclick = () => { P.collRew = P.collRew || {}; P.collRew[col.id] = Date.now(); const got = NX.profile.grant(rw); NX.profile.save(); NX.audio.play('coin'); ui.toast(ui.gotText(got), 'gold'); renderPage(el, col); };
+  }
+  function cardDetail(id) {
+    const c = NX.catalog.byId.get(id), P = NX.profile.get(), own = P.cards[id];
+    if (!c) return;
+    if (!own) {
+      const cost = NX.packs.CRAFT[c.rar];
+      const b = ui.modal(`<div class="row" style="align-items:flex-start;gap:20px"><div style="width:180px">${ui.cardHTML(c, { sil: true })}</div><div class="sp"><h2>${t('album.unknown')}</h2><p class="muted">${t('album.rarity')}: <b style="color:var(--r-${['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'][c.rar]})">${t('r' + c.rar)}</b></p><p class="muted">${L({ es: 'Consíguela en sobres o fabrícala con polvo de restauración.', en: 'Get it from packs or craft it with restoration dust.' })}</p><p>${I('dust')} ${NX.fmtNum(P.dust)} / ${NX.fmtNum(cost)}</p></div></div><div class="acts"><button class="btn" id="cdX">${t('close')}</button><button class="btn pri" id="cdCraft" ${P.dust < cost ? 'disabled' : ''}>${t('album.craft')} · ${NX.fmtNum(cost)}</button></div>`);
+      ui.thumbs(b);
+      b.querySelector('#cdX').onclick = ui.closeModal;
+      b.querySelector('#cdCraft').onclick = () => { if (NX.packs.craft(id)) { NX.audio.play('flip', c.rar); ui.toast(`${t('album.craft')}: ${L(c.title)}`, 'gold'); ui.closeModal(); ui.go(ui.cur, undefined, { instant: true }); } };
+      return;
+    }
+    const best = Object.entries(own.best || {}).sort((a, b) => a[0] - b[0]);
+    const page = safeUrl(c.page);
+    const b = ui.modal(`<div class="ficha" style="margin:0"><div><div style="background:#000;border-radius:2px;overflow:hidden" id="cdImg"></div></div>
+      <div><span class="tag" style="background:var(--r-${['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'][c.rar]});color:#140f1c">${t('r' + c.rar)}</span><h2 style="margin-top:8px">${esc(L(c.title))}</h2>
+      ${c.original && L(c.original) !== L(c.title) ? `<p class="muted" style="margin:0 0 8px">${L({ es: 'Obra original', en: 'Original work' })}: «${esc(L(c.original))}»</p>` : ''}
+      <dl><dt>${t('museum.author')}</dt><dd>${esc(c.artist || '—')}</dd><dt>${t('museum.date')}</dt><dd>${esc(c.date || '—')}</dd>
+      <dt>${t('museum.source')}</dt><dd>${page ? `<a class="link" href="${esc(page)}" target="_blank" rel="noopener">${esc(c.source || page)}</a>` : esc(c.source || '—')}</dd><dt>${t('museum.license')}</dt><dd>${esc(c.license || '—')}${c.derived ? ' · ' + L({ es: 'técnica aplicada por NEXO', en: 'technique applied by NEXO' }) : ''}</dd>
+      <dt>${t('album.copies')}</dt><dd>${own.n}</dd><dt>${t('album.date')}</dt><dd>${own.restored ? new Date(own.restored).toLocaleDateString(NX.i18n.lang) : t('album.never')}</dd>
+      <dt>${t('album.diffs')}</dt><dd>${(own.diffs || []).sort((a, b) => a - b).join(', ') || '—'}</dd><dt>${t('album.best')}</dt><dd>${best.map(([n, ms]) => `${n}: ${NX.fmtTime(ms)}`).join(' · ') || '—'}</dd></dl></div></div>
+      <div class="acts"><button class="btn" id="cdX">${t('close')}</button><button class="btn" id="cdIns">${t('album.inspect')}</button><button class="btn pri" id="cdPlay">${t('album.play')}</button></div>`, { wide: true });
+    NX.catalog.render(c.src, 720, Math.round(720 / ((c.w && c.h) ? c.w / c.h : 4 / 3))).then((cv) => { cv.style.cssText = 'width:100%;display:block'; b.querySelector('#cdImg').appendChild(cv); }).catch(() => {});
+    b.querySelector('#cdX').onclick = ui.closeModal;
+    b.querySelector('#cdIns').onclick = () => ui.inspect(c.src, `<b>${esc(L(c.title))}</b> · ${esc(c.artist || '')} · ${esc(c.date || '')}`);
+    b.querySelector('#cdPlay').onclick = () => { ui.closeModal(); S.freeSetup({ card: id, world: null, back: 'album' }); };
+  }
+  S.cardDetail = cardDetail;
+
+  /* ======================= SOBRES ======================= */
+  ui.register('packs', {
+    music: 'galeria', amb: 'santuario',
+    show(el) {
+      const P = NX.profile.get(), pity = NX.packs.pity();
+      el.innerHTML = `<div class="wrap">${ui.top(t('packs.title'), t('packs.sub'))}
+        <div class="packs">${Object.entries(NX.packs.TYPES).map(([k, T]) => { const n = P.packs[k] || 0, pr = NX.packs.price(k); return `<div class="pack"><div class="env">${n ? `<span class="n">${n}</span>` : ''}${NX.brand.envelope(k)}</div><b>${esc(L(T.name))}</b><small>${esc(L(T.desc))}</small>
+          <div class="row" style="justify-content:center">${n ? `<button class="btn sm pri" data-open="${k}">${t('packs.open')}</button>` : ''}${pr ? `<button class="btn sm" data-buy="${k}" ${NX.packs.canBuy(k) ? '' : 'disabled'}>${pr.coins ? I('coin') + pr.coins : I('shard') + pr.shards}</button>` : ''}</div></div>`; }).join('')}</div>
+        <div class="grid2" style="margin-top:30px"><section class="orn box"><h3>${t('packs.odds')}</h3><div style="overflow:auto"><table class="odds"><thead><tr><th></th><th>${L({ es: 'Cartas', en: 'Cards' })}</th>${[0, 1, 2, 3, 4, 5].map((r) => `<th style="color:var(--r-${['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'][r]})">${t('r' + r)}</th>`).join('')}</tr></thead><tbody>
+          ${Object.entries(NX.packs.TYPES).map(([k, T]) => { const tot = T.odds.reduce((a, b) => a + b, 0); return `<tr><td>${esc(L(T.name))}</td><td>${T.n}</td>${T.odds.map((o) => `<td>${o ? ((o / tot) * 100).toFixed(1).replace('.0', '') + ' %' : '—'}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>
+          <p class="muted" style="font-size:14px">${L({ es: 'Probabilidad por carta. Algunos sobres garantizan además una rareza mínima (ver su descripción). Las cartas que aún no tienes pesan el doble dentro de su rareza.', en: 'Odds per card. Some packs also guarantee a minimum rarity (see their description). Cards you do not own yet weigh double within their rarity.' })}</p></section>
+          <section class="orn box"><h3>${t('packs.pity')}</h3><p>${L({ es: `Épica o mejor garantizada como máximo en <b>${pity.epic}</b> sobres.`, en: `Epic or better guaranteed within <b>${pity.epic}</b> packs.` })}</p><p>${L({ es: `Legendaria o mejor garantizada como máximo en <b>${pity.legend}</b> sobres.`, en: `Legendary or better guaranteed within <b>${pity.legend}</b> packs.` })}</p>
+          <h3 style="margin-top:16px">${t('packs.craftTitle')}</h3><p class="muted">${L({ es: 'Cada duplicado se convierte en polvo. Con polvo fabricas desde el álbum cualquier carta que no tengas:', en: 'Every duplicate turns into dust. With dust you craft any card you don\'t own from the album:' })}</p>
+          <div style="overflow:auto"><table class="odds"><tr>${NX.packs.CRAFT.map((c, r) => `<td><span style="color:var(--r-${['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'][r]})">${t('r' + r)}</span><br>${I('dust')} ${c}<br><small class="muted">${L({ es: 'duplicado', en: 'duplicate' })} +${NX.packs.DUST[r]}</small></td>`).join('')}</tr></table></div></section></div></div>`;
+      el.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => openPack(b.dataset.open)));
+      el.querySelectorAll('[data-buy]').forEach((b) => (b.onclick = () => { if (NX.packs.buy(b.dataset.buy)) { NX.audio.play('coin'); ui.go('packs', null, { instant: true }); } }));
+    },
+  });
+  async function openPack(type) {
+    const res = NX.packs.open(type); if (!res) return;
+    const ov = $('#opening'); ov.classList.add('on');
+    ov.innerHTML = `<canvas id="opCv"></canvas><div id="opEnv" class="shake" role="button" tabindex="0" aria-label="${t('packs.tap')}">${NX.brand.envelope(type)}</div><div id="opCards"></div><div id="opHint">${t('packs.tap')}</div>`;
+    NX.audio.music('off');
+    const env = ov.querySelector('#opEnv'); env.focus();
+    const fx = sparks(ov.querySelector('#opCv'));
+    let shakes = setInterval(() => NX.audio.play('packShake'), 700);
+    await new Promise((r) => { env.onclick = r; env.onkeydown = (e) => (e.key === 'Enter' || e.key === ' ') && r(); });
+    clearInterval(shakes);
+    NX.audio.play('packTear'); fx.burst(innerWidth / 2, innerHeight / 2, '#f3dca4', 60);
+    env.style.transition = 'transform .5s, opacity .5s'; env.style.transform = 'scale(1.3)'; env.style.opacity = '0';
+    await NX.sleep(450); env.remove();
+    const box = ov.querySelector('#opCards'), hint = ov.querySelector('#opHint'); hint.textContent = t('packs.reveal');
+    const GLOW = ['transparent', '#7fc98a', '#6fb3ff', '#b88cff', '#f2c45a', '#ff7fc8'];
+    box.innerHTML = res.res.map((r, i) => `<div class="flip" data-i="${i}" style="--glow:${GLOW[r.card.rar]}" tabindex="0"><div class="backf"></div><div>${ui.cardHTML(r.card, { sil: false, noCount: true })}${r.isNew ? `<span class="tag" style="position:absolute;left:12px;top:12px;z-index:3;background:var(--rift);color:#082522">${t('packs.newcard')}</span>` : `<span class="tag" style="position:absolute;left:12px;bottom:-30px;z-index:3">${t('packs.dup', { n: r.dust })}</span>`}</div></div>`).join('');
+    ui.thumbs(box);
+    const flips = [...box.querySelectorAll('.flip')];
+    flips.forEach((f, i) => setTimeout(() => f.classList.add('in'), 120 + i * 160));
+    let left = flips.length;
+    const reveal = (f) => {
+      if (f.classList.contains('up')) return;
+      f.classList.add('up'); left--;
+      const r = res.res[+f.dataset.i], rc = f.getBoundingClientRect();
+      NX.audio.play('flip', r.card.rar); if (!r.isNew) setTimeout(() => NX.audio.play('dust'), 500);
+      if (r.card.rar >= 2) fx.burst(rc.left + rc.width / 2, rc.top + rc.height / 2, GLOW[r.card.rar], 20 + r.card.rar * 18);
+      if (!left) done();
+    };
+    flips.forEach((f) => { f.onclick = () => reveal(f); f.onkeydown = (e) => (e.key === 'Enter' || e.key === ' ') && reveal(f); });
+    function done() {
+      hint.remove();
+      const d = document.createElement('div'); d.id = 'opDone'; d.className = 'row';
+      d.innerHTML = `${res.pityUsed ? `<span class="chip">${L({ es: 'Garantía aplicada', en: 'Guarantee applied' })}</span>` : ''}${NX.packs.count(type) ? `<button class="btn" id="opAgain">${t('packs.open')} (${NX.packs.count(type)})</button>` : ''}<button class="btn pri" id="opOk">${t('packs.done')}</button>`;
+      ov.appendChild(d);
+      d.querySelector('#opOk').onclick = close;
+      const ag = d.querySelector('#opAgain'); if (ag) ag.onclick = () => { fx.stop(); openPack(type); };
+      ui.celebrate(res.ach, res.unlocked);
+    }
+    function close() { fx.stop(); ov.classList.remove('on'); setTimeout(() => (ov.innerHTML = ''), 400); NX.audio.music('galeria'); ui.go('packs', null, { instant: true }); }
+  }
+  function sparks(cv) {
+    const dpr = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    const c = cv.getContext('2d'), P = []; let raf = 0, run = true;
+    const loop = () => { if (!run) return; c.clearRect(0, 0, cv.width, cv.height); for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.l -= 0.012; if (p.l <= 0) { P.splice(i, 1); continue; } c.globalAlpha = p.l; c.fillStyle = p.col; c.beginPath(); c.arc(p.x * dpr, p.y * dpr, p.s * dpr, 0, 6.283); c.fill(); } c.globalAlpha = 1; raf = requestAnimationFrame(loop); };
+    loop();
+    return { burst(x, y, col, n) { if (NX.profile.get().settings.motion) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 1 + Math.random() * 6; P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, s: 1 + Math.random() * 3, l: 1, col }); } }, stop() { run = false; cancelAnimationFrame(raf); } };
+  }
+
+  /* ======================= MUSEO ======================= */
+  const TIERS = [50, 100, 200, 500];
+  ui.register('museum', {
+    music: 'galeria', amb: 'museo',
+    show(el) {
+      const P = NX.profile.get(), full = !!(P.campaign.galeria || {}).restored;
+      const restored = Object.keys(P.museum).length;
+      el.innerHTML = `<div class="wrap">${ui.top(t('museum.title'), t('museum.sub') + ` · ${restored}/${NX.MUSEUM.length}`)}
+        ${full ? '' : `<p class="chip" style="margin-bottom:14px">${I('lock')} ${t('museum.lockedHint')}</p>`}
+        ${NX.MUSEUM_ROOMS.map((room, ri) => { const open = full || ri < 3; const works = NX.MUSEUM.filter((m) => m.room === ri); return `<h2 style="margin:26px 0 10px">${esc(L(room))}${open ? '' : ' ' + I('lock')}</h2><div class="hall"><div class="wall">${works.map((m) => {
+          const r = P.museum[m.id];
+          return `<button class="exhibit" data-m="${m.id}" ${open ? '' : 'disabled'}><span class="spot"></span>${r ? `<span class="frame"><canvas data-mimg="${m.id}" height="240"></canvas></span>` : `<span class="frame empty"><span class="linen" style="--ar:${1}">${open ? t('museum.empty') : t('locked')}</span></span>`}<span class="plaque"><b>${esc(L(m.title))}</b><br>${esc(m.author)} · ${esc(m.date)}${r ? `<br><small>${r.tiers.sort((a, b) => a - b).join(' · ')} ${t('pieces')}</small>` : ''}</span></button>`;
+        }).join('')}</div></div>`; }).join('')}</div>`;
+      el.querySelectorAll('[data-mimg]').forEach(async (cv) => {
+        try { const src = { t: 'museum', id: cv.dataset.mimg }, ar = await NX.catalog.aspect(src), H = 480, W = Math.round(H * ar); const r = await NX.catalog.render(src, W, H); cv.width = W; cv.height = H; cv.style.height = 'var(--h,240px)'; cv.getContext('2d').drawImage(r, 0, 0); } catch (e) {}
+      });
+      el.querySelectorAll('.linen').forEach(async (ln) => { const id = ln.closest('[data-m]').dataset.m; try { const ar = await NX.catalog.aspect({ t: 'museum', id }); ln.style.setProperty('--ar', ar.toFixed(3)); } catch (e) {} });
+      el.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => ficha(b.dataset.m)));
+    },
+  });
+  function ficha(id) {
+    const m = NX.MUSEUM.find((x) => x.id === id), P = NX.profile.get(), r = P.museum[id], c = NX.catalog.byId.get('m:' + id) || {};
+    const page = safeUrl(c.page);
+    const b = ui.modal(`<div class="ficha" style="margin:0"><div><div id="fImg" style="background:#000;border-radius:2px;overflow:hidden;${r ? '' : 'filter:grayscale(1) blur(6px) brightness(.6)'}"></div>${r ? '' : `<p class="muted" style="font-size:14px">${L({ es: 'La obra aparece velada hasta que la restaures.', en: 'The work stays veiled until you restore it.' })}</p>`}</div>
+      <div><h2>${esc(L(m.title))}</h2><dl><dt>${t('museum.author')}</dt><dd>${esc(m.author)}</dd><dt>${t('museum.date')}</dt><dd>${esc(m.date)}</dd><dt>${t('museum.movement')}</dt><dd>${esc(L(m.movement))}</dd><dt>${L({ es: 'Ubicación', en: 'Location' })}</dt><dd>${esc(m.place)}</dd>
+      <dt>${t('museum.source')}</dt><dd>${page ? `<a class="link" href="${esc(page)}" target="_blank" rel="noopener">${esc(c.source || page)}</a>` : esc(c.source || '—')}</dd><dt>${t('museum.license')}</dt><dd>${esc(c.license || '—')}</dd></dl>
+      <h3 style="margin-top:14px">${t('museum.context')}</h3><p>${esc(L(m.context))}</p><h3>${t('museum.facts')}</h3><ul>${m.facts.map((f) => `<li>${esc(L(f))}</li>`).join('')}</ul>
+      <h3>${t('museum.progress')}</h3><div class="pills">${TIERS.map((n) => `<button class="pill ${r && r.tiers.includes(n) ? 'on' : ''}" data-tier="${n}">${n} ${t('pieces')}${r && r.tiers.includes(n) ? ' ✓' : ''}</button>`).join('')}</div>${r && r.best ? `<p class="muted">${t('album.best')}: ${NX.fmtTime(r.best)}</p>` : ''}</div></div>
+      <div class="acts"><button class="btn" id="fX">${t('close')}</button>${r ? `<button class="btn" id="fIns">${t('album.inspect')}</button>` : ''}</div>`, { wide: true });
+    NX.catalog.render({ t: 'museum', id }, 720, 540).then(async () => { const ar = await NX.catalog.aspect({ t: 'museum', id }); const cv = await NX.catalog.render({ t: 'museum', id }, 720, Math.round(720 / ar)); cv.style.cssText = 'width:100%;display:block'; b.querySelector('#fImg').appendChild(cv); }).catch(() => {});
+    b.querySelector('#fX').onclick = ui.closeModal;
+    const ins = b.querySelector('#fIns'); if (ins) ins.onclick = () => ui.inspect({ t: 'museum', id }, `<b>${esc(L(m.title))}</b> · ${esc(m.author)} · ${esc(m.date)}`);
+    b.querySelectorAll('[data-tier]').forEach((x) => (x.onclick = async () => {
+      ui.closeModal();
+      const cfg = await NX.game.make({ mode: 'museum', key: 'museum:' + id, n: +x.dataset.tier, src: { t: 'museum', id }, title: m.title, card: 'm:' + id, museum: id, back: 'museum', id: 'museum:' + id + ':' + x.dataset.tier });
+      const saved = NX.LS.get('nexo.mr.save.' + cfg.id, null);
+      NX.game.start(cfg, saved && saved.cfg ? saved : null);
+    }));
+  }
+})();

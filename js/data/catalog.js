@@ -1,0 +1,141 @@
+'use strict';
+/* NEXO · catálogo de ilustraciones coleccionables (cartas).
+   Casi todas son imágenes reales: fotografías y obras de dominio público o CC0 descargadas de
+   museos e instituciones (ver LICENSES.md). Las colecciones de pixel art y cómic aplican esa técnica
+   sobre fotografías reales. Cada carta es un puzle jugable. */
+(function () {
+  const L = (es, en) => ({ es, en });
+  const C = (NX.catalog = { cards: [], byId: new Map(), ready: false });
+
+  /* Imágenes de cada puzle de campaña (en el orden de NX.WORLDS[i].puzzles) */
+  C.CAMPAIGN = {
+    santuario: ['santuario-ruinas-2', 'santuario-ruinas-1', 'santuario-piranesi-3', 'santuario-piranesi-2', 'santuario-piranesi-1'],
+    frostheim: ['frostheim-fiordo-1', 'frostheim-fiordo-3', 'frostheim-bierstadt-2', 'frostheim-fiordo-2', 'frostheim-glaciar-2'],
+    nocturnia: ['nocturnia-ruinas-3', 'nocturnia-luna-2', 'nocturnia-ruinas-2', 'nocturnia-luna-1', 'nocturnia-bocklin-2'],
+    akharet: ['akharet-piramide-1', 'akharet-templo-1', 'akharet-templo-2', 'akharet-templo-3', 'akharet-roberts-1'],
+    sylvaria: ['sylvaria-bosque-3', 'sylvaria-oleo-3', 'sylvaria-oleo-2', 'sylvaria-bosque-1', 'sylvaria-met-1'],
+    neon: ['neon-tokio-1', 'neon-tokio-2', 'neon-foto-1', 'neon-noche-5', 'neon-tokio-3'],
+    abismo: ['abismo-peces-1', 'abismo-homer-1', 'abismo-peces-2', 'abismo-aivazovsky-1', 'abismo-gulf-1'],
+    eldoria: ['eldoria-escocia-1', 'eldoria-neu-2', 'eldoria-suiza-2', 'eldoria-heidelberg-1', 'eldoria-neu-1'],
+    cronopolis: ['cronopolis-vedute-1', 'cronopolis-roma-1', 'cronopolis-pompeya-2', 'cronopolis-vedute-2', 'cronopolis-roma-3'],
+    galeria: ['m:grande-jatte', 'm:nenufares', 'm:calle-paris-lluvia', 'm:jardin-delicias', 'm:escuela-atenas'],
+    cosmos: ['cosmos-hubble-2', 'cosmos-anillo-2', 'cosmos-hubble-5', 'cosmos-webb-2', 'cosmos-anillo-1'],
+    vacio: ['vacio-pilares-2', 'surreal-bosch-1', 'vacio-redon-2', 'cosmos-webb-1', 'vacio-pilares-1'],
+  };
+  /* Imagen principal de cada mundo (mapa, cabecera y fondo) */
+  C.HERO = { santuario: 'santuario-piranesi-1', frostheim: 'frostheim-fiordo-1', nocturnia: 'nocturnia-bocklin-2', akharet: 'akharet-templo-4', sylvaria: 'sylvaria-met-1', neon: 'neon-tokio-3', abismo: 'abismo-aivazovsky-1', eldoria: 'eldoria-neu-1', cronopolis: 'cronopolis-vedute-1', galeria: 'm:escuela-atenas', cosmos: 'cosmos-anillo-1', vacio: 'vacio-pilares-1' };
+  const SKIP = new Set(['santuario-robert-3', 'abismo-mar-1', 'japones-hokusai-1', 'japones-hokusai-3']);
+  const FX = {
+    pixel: ['neon-tokio-2', 'eldoria-neu-2', 'frostheim-fiordo-4', 'cronopolis-roma-2', 'akharet-templo-4', 'sylvaria-bosque-2'],
+    comic: ['neon-foto-1', 'eldoria-heidelberg-2', 'cronopolis-pompeya-1', 'nocturnia-ruinas-1', 'akharet-piramide-2', 'frostheim-glaciar-1'],
+  };
+  const EXTRA = { gotico: ['nocturnia-bocklin-2', 'nocturnia-ruinas-3', 'nocturnia-ruinas-2', 'santuario-piranesi-2'], fantastico: ['vacio-redon-1', 'surreal-redon-1', 'vacio-pilares-1'], renacentista: ['surreal-bosch-2'], oleo: ['frostheim-bierstadt-1', 'abismo-aivazovsky-1', 'abismo-gulf-1'], realista: ['frostheim-bierstadt-2', 'sylvaria-met-1'] };
+  const EVENTS = {
+    navidad: { name: L('Invierno del Nexo', 'Nexus Winter'), from: [12, 1], to: [1, 6] },
+    halloween: { name: L('Noche de las Sombras', 'Night of Shadows'), from: [10, 15], to: [11, 2] },
+    verano: { name: L('Verano Eterno', 'Endless Summer'), from: [6, 21], to: [9, 15] },
+  };
+  C.EVENTS = EVENTS;
+  C.activeEvent = function (d = new Date()) {
+    const md = (d.getMonth() + 1) * 100 + d.getDate();
+    for (const [id, e] of Object.entries(EVENTS)) {
+      const a = e.from[0] * 100 + e.from[1], b = e.to[0] * 100 + e.to[1];
+      if (a <= b ? md >= a && md <= b : md >= a || md <= b) return id;
+    }
+    return null;
+  };
+
+  function rarFor(id) { const r = NX.hash('rar:' + id) % 1000; return r < 430 ? 0 : r < 690 ? 1 : r < 850 ? 2 : r < 950 ? 3 : r < 990 ? 4 : 5; }
+  C.url = function (src) {
+    if (src.t === 'museum') return 'assets/museum/' + src.id + '.jpg';
+    if (src.t === 'photo') return 'assets/photo/' + src.id + '.jpg';
+    if (src.t === 'lib' || src.t === 'fx') return 'assets/lib/' + src.id + '.jpg';
+    return null;
+  };
+  /* Referencia corta de imagen → origen ('m:' = obra del museo) */
+  C.ref = (s) => (s.startsWith('m:') ? { t: 'museum', id: s.slice(2) } : { t: 'lib', id: s });
+
+  C.load = async function () {
+    if (C.ready) return;
+    const get = async (u) => { try { const r = await fetch(u); return r.ok ? await r.json() : {}; } catch (e) { return {}; } };
+    const [lib, photos, msrc] = await Promise.all([get('assets/lib/library.json'), get('assets/photo/sources.json'), get('assets/museum/sources.json')]);
+    const out = [];
+    const add = (c) => { if (C.byId.has(c.id)) return; out.push(c); C.byId.set(c.id, c); };
+    // campaña: la carta toma el nombre del puzle y su rareza
+    const campaignOf = new Map();
+    for (const w of NX.WORLDS) (C.CAMPAIGN[w.id] || []).forEach((ref, k) => campaignOf.set(ref, { w, p: w.puzzles[k] }));
+    // museo
+    for (const m of NX.MUSEUM) {
+      const s = msrc[m.id] || {};
+      add({ id: 'm:' + m.id, src: { t: 'museum', id: m.id }, title: m.title, artist: m.author, date: m.date, source: s.source || '', page: s.page || '', license: s.license || 'Public domain', rar: m.rar, coll: 'museo', world: campaignOf.has('m:' + m.id) ? 'galeria' : null, styles: [], museum: true });
+    }
+    for (const [id, v] of Object.entries(lib)) {
+      if (SKIP.has(id)) continue;
+      const camp = campaignOf.get(id);
+      const styles = [v.style].filter(Boolean);
+      for (const [s, list] of Object.entries(EXTRA)) if (list.includes(id) && !styles.includes(s)) styles.push(s);
+      add({
+        id, src: { t: 'lib', id }, title: camp ? camp.p.title : v.title, original: v.title, artist: v.artist, date: v.date, source: v.source, page: v.page, license: v.license,
+        rar: camp ? camp.p.rar : rarFor(id), world: v.world || null, styles, event: v.event || null, coll: v.event ? 'ev:' + v.event : v.world ? 'w:' + v.world : 's:' + (v.style || 'realista'), w: v.w, h: v.h, campaign: camp ? camp.p.id : null,
+      });
+    }
+    for (const [id, v] of Object.entries(photos)) {
+      const st = /arquitectura|monumento/.test(v.tag) ? 'foto-arquitectura' : 'foto-naturaleza';
+      add({ id: 'p:' + id, src: { t: 'photo', id }, title: v.title, artist: v.artist, date: v.date, source: v.source, page: v.page, license: v.license, rar: Math.max(1, rarFor('p' + id) % 4), styles: [st], coll: 's:' + st });
+    }
+    for (const [fx, list] of Object.entries(FX)) {
+      for (const id of list) {
+        const v = lib[id]; if (!v) continue;
+        add({ id: 'fx:' + fx + ':' + id, src: { t: 'fx', id, fx }, title: v.title, original: v.title, artist: v.artist + (fx === 'pixel' ? ' · pixel art' : ' · cómic'), date: v.date, source: v.source, page: v.page, license: v.license, rar: rarFor('fx' + id), styles: [fx], coll: 's:' + fx, w: v.w, h: v.h, derived: true });
+      }
+    }
+    C.cards = out;
+    C.ready = true;
+  };
+
+  /* Colecciones del álbum */
+  C.collections = function () {
+    const list = [];
+    for (const w of NX.WORLDS) list.push({ id: 'w:' + w.id, group: 'world', name: w.name, cards: C.cards.filter((c) => c.world === w.id) });
+    list.push({ id: 'museo', group: 'museum', name: L('Museo del Multiverso', 'Museum of the Multiverse'), cards: C.cards.filter((c) => c.museum) });
+    for (const s of NX.styles.LIST) list.push({ id: 's:' + s.id, group: 'style', name: { es: s.es, en: s.en }, cards: C.cards.filter((c) => c.styles && c.styles.includes(s.id)) });
+    for (const [id, e] of Object.entries(EVENTS)) list.push({ id: 'ev:' + id, group: 'event', name: e.name, cards: C.cards.filter((c) => c.event === id) });
+    return list.filter((c) => c.cards.length);
+  };
+  C.name = (c) => NX.L(c.title);
+
+  /* Carga de la imagen de una carta como lienzo listo para cortar */
+  const cache = new Map();
+  C.image = function (src) {
+    const key = JSON.stringify(src);
+    if (cache.has(key)) return cache.get(key);
+    const p = new Promise((res, rej) => {
+      const url = C.url(src);
+      if (!url) return rej(new Error('src'));
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => res(img);
+      img.onerror = () => rej(new Error('No se pudo cargar ' + url));
+      img.src = url;
+    });
+    cache.set(key, p);
+    p.catch(() => cache.delete(key));
+    return p;
+  };
+  /* Dibuja la imagen recortada (cover) a W×H y aplica la técnica si es derivada */
+  C.render = async function (src, W, H) {
+    const img = await C.image(src);
+    const cv = NX.canvas(W, H), c = cv.getContext('2d');
+    const sc = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(img, (W - img.naturalWidth * sc) / 2, (H - img.naturalHeight * sc) / 2, img.naturalWidth * sc, img.naturalHeight * sc);
+    if (src.t === 'fx') return NX.styles.apply(src.fx, cv, NX.hash(src.id));
+    return cv;
+  };
+  C.aspect = async function (src) { const img = await C.image(src); return img.naturalWidth / img.naturalHeight; };
+  C.thumb = function (src, w = 300, h = 220) {
+    const cv = NX.canvas(w, h); cv.style.background = '#151019';
+    C.render(src, w, h).then((r) => cv.getContext('2d').drawImage(r, 0, 0)).catch(() => {});
+    return cv;
+  };
+})();

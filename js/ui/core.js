@@ -1,0 +1,139 @@
+'use strict';
+/* NEXO · núcleo de interfaz: navegación entre pantallas, modales, avisos, inspección de imágenes y utilidades de render */
+(function () {
+  const { $, esc } = NX;
+  const ui = (NX.ui = { cur: null, screens: {}, stack: [] });
+  const I = (n) => NX.brand.icon(n);
+  ui.I = I;
+
+  /* ---------- pantallas ---------- */
+  ui.register = (id, def) => { ui.screens[id] = def; };
+  ui.go = async function (id, arg, opts = {}) {
+    const def = ui.screens[id]; if (!def) return;
+    NX.audio.play('page');
+    const cur = document.querySelector('.screen.on');
+    const curtain = $('#curtain');
+    if (cur && !opts.instant) { curtain.classList.add('on'); await NX.sleep(260); }
+    if (ui.cur && ui.screens[ui.cur] && ui.screens[ui.cur].leave) try { ui.screens[ui.cur].leave(); } catch (e) { console.error(e); }
+    document.querySelectorAll('.screen').forEach((s) => s.classList.remove('on'));
+    const el = $('#v-' + id);
+    ui.cur = id;
+    try { await def.show(el, arg); } catch (e) { console.error(e); ui.toast(String(e.message || e)); }
+    el.classList.add('on'); el.scrollTop = 0;
+    if (!opts.noHash) try { history.replaceState(null, '', '#' + id); } catch (e) {}
+    if (def.music) NX.audio.music(typeof def.music === 'function' ? def.music(arg) : def.music);
+    if (def.amb !== undefined) NX.audio.ambient(typeof def.amb === 'function' ? def.amb(arg) : def.amb);
+    curtain.classList.remove('on');
+    const h = el.querySelector('h1,h2'); if (h) { h.setAttribute('tabindex', '-1'); try { h.focus({ preventScroll: true }); } catch (e) {} }
+  };
+  ui.top = (title, sub, extra = '') => `<div class="topbar"><button class="back" data-go="menu">${I('back')}<span>${NX.t('back')}</span></button><span class="sp"></span>${extra}${ui.wallet()}</div><h1 class="stitle">${esc(title)}</h1>${sub ? `<p class="ssub">${esc(sub)}</p>` : ''}<div class="rule"></div>`;
+  ui.wallet = function () {
+    const P = NX.profile.get();
+    return `<span class="row" style="gap:16px"><span class="chipv" title="${esc(NX.t('coins'))}">${I('coin')}${NX.fmtNum(P.coins)}</span><span class="chipv rift" title="${esc(NX.t('shards'))}">${I('shard')}${NX.fmtNum(P.shards)}</span><span class="chipv" style="color:#c9b8e0" title="${esc(NX.t('dust'))}">${I('dust')}${NX.fmtNum(P.dust)}</span></span>`;
+  };
+  document.addEventListener('click', (e) => {
+    const g = e.target.closest('[data-go]');
+    if (g) { e.preventDefault(); ui.go(g.dataset.go, g.dataset.arg); }
+  });
+
+  /* ---------- modal ---------- */
+  ui.modal = function (html, opts = {}) {
+    const m = $('#modal');
+    m.innerHTML = `<div class="box orn ${opts.wide ? 'wide' : ''}" role="dialog" aria-modal="true">${html}</div>`;
+    m.classList.remove('hide');
+    m.onclick = (e) => { if (e.target === m && !opts.sticky) ui.closeModal(); };
+    const f = m.querySelector('[autofocus]') || m.querySelector('button,input,select'); if (f) setTimeout(() => f.focus(), 30);
+    return m.firstElementChild;
+  };
+  ui.closeModal = () => { const m = $('#modal'); m.classList.add('hide'); m.innerHTML = ''; };
+  ui.confirm = (title, text, yes = NX.t('confirm')) => new Promise((res) => {
+    const b = ui.modal(`<h2>${esc(title)}</h2><p class="muted">${esc(text)}</p><div class="acts"><button class="btn" id="cNo">${NX.t('cancel')}</button><button class="btn pri" id="cYes">${esc(yes)}</button></div>`);
+    b.querySelector('#cNo').onclick = () => { ui.closeModal(); res(false); };
+    b.querySelector('#cYes').onclick = () => { ui.closeModal(); res(true); };
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#modal').classList.contains('hide')) ui.closeModal(); });
+
+  /* ---------- avisos ---------- */
+  ui.toast = function (msg, cls = '', ms = 3200) {
+    const t = document.createElement('div'); t.className = 'toast ' + cls; t.textContent = msg; t.setAttribute('role', 'status');
+    $('#toasts').appendChild(t);
+    while ($('#toasts').children.length > 4) $('#toasts').firstChild.remove();
+    setTimeout(() => t.remove(), ms);
+  };
+
+  /* ---------- recompensas en texto ---------- */
+  ui.gotText = function (got) {
+    return (got || []).map((g) => {
+      if (g[0] === 'coins') return `+${g[1]} ${NX.t('coins').toLowerCase()}`;
+      if (g[0] === 'shards') return `+${g[1]} ${NX.t('shards').toLowerCase()}`;
+      if (g[0] === 'xp') return `+${g[1]} XP`;
+      if (g[0] === 'dust') return `+${g[1]} ${NX.t('dust').toLowerCase()}`;
+      if (g[0] === 'pack') return `${g[2]}× ${NX.L(NX.packs.TYPES[g[1]].name)}`;
+      if (g[0] === 'title') return `${NX.L({ es: 'Título', en: 'Title' })}: ${NX.L(NX.profile.TITLES[g[1]])}`;
+      if (g[0] === 'card') return NX.L({ es: 'Nueva ilustración', en: 'New illustration' });
+      return '';
+    }).filter(Boolean).join(' · ');
+  };
+  ui.celebrate = function (ach, unlocked) {
+    for (const a of ach || []) { ui.toast(`🏆 ${NX.L(a.a.name)} · ${ui.gotText(a.got)}`, 'gold', 4500); NX.audio.play('level'); }
+    for (const c of unlocked || []) ui.toast(`${NX.L({ es: 'Desbloqueado', en: 'Unlocked' })}: ${ui.cosName(c)}`, 'gold', 4000);
+  };
+  ui.cosName = (c) => (c.name ? NX.L(c.name) : c.kind === 'skin' ? NX.L(NX.brand.SKINS[c.key].name) : c.kind === 'table' ? NX.L(TABLE_NAMES[c.key] || { es: c.key, en: c.key }) : c.key);
+  const TABLE_NAMES = { nogal: { es: 'Nogal', en: 'Walnut' }, roble: { es: 'Roble claro', en: 'Light oak' }, fieltro: { es: 'Fieltro verde', en: 'Green felt' }, pizarra: { es: 'Pizarra', en: 'Slate' }, lino: { es: 'Lino', en: 'Linen' }, noche: { es: 'Mármol nocturno', en: 'Night marble' }, terracota: { es: 'Terracota', en: 'Terracotta' } };
+  ui.TABLE_NAMES = TABLE_NAMES;
+
+  /* ---------- cartas ---------- */
+  ui.cardHTML = function (c, opts = {}) {
+    const P = NX.profile.get(), own = P.cards[c.id], sil = opts.sil != null ? opts.sil : !own;
+    const tag = opts.button ? 'button' : 'div';
+    const coll = c.world ? NX.L(NX.world(c.world).name) : c.museum ? NX.L({ es: 'Museo', en: 'Museum' }) : c.styles && c.styles[0] ? NX.L(NX.styles.byId(c.styles[0]) || "") : '';
+    return `<${tag} class="card r${c.rar} ${sil ? 'sil' : ''}" data-card="${esc(c.id)}" ${opts.button ? 'type="button"' : ''} aria-label="${esc(sil ? NX.t('album.unknown') : NX.L(c.title))}">
+      <div class="art" data-thumb="${esc(c.id)}"></div>
+      <div class="cn">${sil ? '· · ·' : esc(NX.L(c.title))}</div>
+      <div class="cm"><span>${esc(coll)}</span><i class="gem" title="${esc(NX.t('r' + c.rar))}"></i></div>
+      ${own && own.n > 1 && !opts.noCount ? `<span class="own">×${own.n}</span>` : ''}
+    </${tag}>`;
+  };
+  /* rellena perezosamente las miniaturas visibles */
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((ents) => {
+    for (const e of ents) if (e.isIntersecting) { io.unobserve(e.target); paintThumb(e.target); }
+  }, { rootMargin: '200px' }) : null;
+  function paintThumb(el) {
+    const c = NX.catalog.byId.get(el.dataset.thumb); if (!c) return;
+    const w = Math.max(120, Math.round(el.clientWidth * Math.min(2, devicePixelRatio || 1))) || 240, h = Math.round(w * (el.clientHeight / Math.max(1, el.clientWidth) || 1.1));
+    el.appendChild(NX.catalog.thumb(c.src, w, h || w));
+  }
+  ui.thumbs = function (root) { root.querySelectorAll('[data-thumb]').forEach((el) => { if (el.firstChild) return; io ? io.observe(el) : paintThumb(el); }); };
+
+  /* ---------- inspección a pantalla completa ---------- */
+  ui.inspect = async function (src, caption) {
+    const d = document.createElement('div'); d.className = 'inspect'; d.tabIndex = -1;
+    d.innerHTML = `<span class="loader"></span><button class="ibtn x" aria-label="${NX.t('close')}">${I('x')}</button>${caption ? `<div class="cap">${caption}</div>` : ''}`;
+    document.body.appendChild(d); d.focus();
+    const close = () => d.remove();
+    d.querySelector('.x').onclick = close; d.onkeydown = (e) => e.key === 'Escape' && close();
+    try {
+      const img = await NX.catalog.image(src);
+      const W = Math.min(img.naturalWidth, 2000), H = Math.round(W / (img.naturalWidth / img.naturalHeight));
+      const cv = await NX.catalog.render(src, W, H);
+      d.querySelector('.loader').replaceWith(cv);
+    } catch (e) { d.querySelector('.loader').replaceWith(Object.assign(document.createElement('p'), { textContent: e.message })); }
+  };
+
+  /* ---------- fondo con imagen real a pantalla completa (mundos, mapa) ---------- */
+  ui.bgImage = async function (host, ref, opts = {}) {
+    host.innerHTML = '';
+    const W = Math.min(1600, innerWidth * (devicePixelRatio > 1 ? 1.4 : 1)), H = Math.round(W * innerHeight / innerWidth);
+    try {
+      const cv = await NX.catalog.render(NX.catalog.ref(ref), Math.round(W), H);
+      const c = cv.getContext('2d');
+      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(20,15,28,' + (opts.top ?? 0.35) + ')'); g.addColorStop(0.55, 'rgba(20,15,28,' + (opts.mid ?? 0.55) + ')'); g.addColorStop(1, 'rgba(20,15,28,' + (opts.bot ?? 0.92) + ')');
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      if (opts.gray) { c.globalCompositeOperation = 'saturation'; c.fillStyle = 'rgba(128,128,128,' + opts.gray + ')'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; }
+      host.appendChild(cv);
+    } catch (e) {}
+  };
+
+  ui.fmtMs = (ms) => NX.fmtTime(ms);
+  ui.diffName = (n) => NX.t('diff.' + n);
+})();

@@ -1,0 +1,59 @@
+# NEXO · The Multiverse Restorer
+
+Juego web de puzles con fotografías y obras maestras **reales** de dominio público. Eres Vesper, el último Restaurador: recorre una campaña de 12 mundos, colecciona ilustraciones, restaura el Museo del Multiverso y juega con otras personas en salas cooperativas y competitivas.
+
+- **Motor clásico de puzles** en Canvas 2D: las piezas se quedan donde las sueltas, nunca vuelven solas a la bandeja. Bandejas por color, selección múltiple, rotación, zoom, táctil, 12–1000 piezas.
+- **Campaña**: 12 mundos, 60 puzles, cinemáticas, diálogos, mapa interactivo, misiones secundarias, secretos, puzle final por mundo y transformación visual al restaurar.
+- **Colecciones**: 189 cartas con 6 rarezas, 18 estilos, álbum con siluetas, 8 tipos de sobre con probabilidades publicadas, garantías, polvo de duplicados y fabricación. Todo se gana jugando; no hay dinero real.
+- **Museo**: 14 obras maestras con ficha (autor, fecha, movimiento, contexto, curiosidades, fuente y licencia).
+- **Modos**: campaña, libre, zen, contrarreloj, desafío diario, infinito (procedural), museo, imagen propia, eventos (Navidad, Halloween, verano).
+- **Progresión**: XP y 8 rangos, monedas, fragmentos, polvo, títulos, cosméticos (aspectos, accesorios, auras, marcos, mesas, efectos, sonidos, música), logros, misiones diarias y semanales, rachas.
+- **Multijugador real**: cooperativo con cursores y piezas ajenas en vivo, competitivo con salida simultánea, espectador, chat moderado, reconexión, amigos, invitaciones, clasificación semanal y general, historial y perfil.
+- Español/inglés, tres volúmenes independientes, alto contraste, movimiento reducido, tamaño de texto, tema claro.
+
+## Estructura
+```
+index.html, config.js        página y configuración pública (sin secretos)
+css/nexo.css                 sistema visual
+js/core/                     utilidades, i18n, audio (Web Audio)
+js/engine/                   motor de puzles (formas y Canvas)
+js/art/                      marca (Vesper, iconos, sobres), escenas procedurales, filtros de estilo
+js/data/                     campaña, museo, catálogo de cartas
+js/game/                     perfil y progresión, sobres, controlador de partida
+js/net/                      backend (claude.ai | Supabase | local) y multijugador
+js/ui/                       pantallas, cinemáticas y diálogos
+assets/                      imágenes reales (lib, museum, photo) y tipografías
+supabase/                    migración SQL y Edge Functions
+tests/                       pruebas E2E con Playwright
+docs/                        documentación técnica, informe de pruebas y limitaciones
+LICENSES.md                  inventario de licencias de cada imagen y tipografía
+```
+
+## Jugar en local
+No hay paso de compilación. Sirve la carpeta con cualquier servidor estático:
+```bash
+python3 -m http.server 8770
+# abre http://localhost:8770
+```
+Sin `config.js` rellenado el juego funciona entero en modo local, salvo multijugador, amigos y clasificación.
+
+## Publicar (hosting estático)
+Sube la carpeta tal cual a GitHub Pages, Netlify, Vercel, Cloudflare Pages o similar. En GitHub Pages: *Settings → Pages → Deploy from a branch → main / (root)*.
+
+## Activar el backend de Supabase
+1. **Base de datos**: aplica `supabase/migrations/20261221000001_nexo_schema.sql` (SQL Editor del panel, o `supabase db push` con la CLI).
+2. **Funciones**: `supabase functions deploy run-start` y `supabase functions deploy run-finish` (usan las variables `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` que Supabase inyecta en el servidor).
+3. **Autenticación**: *Authentication → Providers* → activa **Anonymous sign-ins** (y Email si quieres que los jugadores guarden su cuenta con enlace mágico).
+4. **Cliente**: en `config.js` pon la URL del proyecto y la **clave publicable** (`sb_publishable_…` o la anon). Nunca la `service_role`.
+5. Revisa *Advisors → Security* en el panel.
+
+En claude.ai el mismo código usa automáticamente los servicios de la plataforma de artefactos (db, room, user).
+
+## Pruebas
+```bash
+pip install playwright && python3 -m playwright install chromium
+python3 -m http.server 8770 &
+python3 tests/qa.py            # todos los grupos
+python3 tests/qa.py multi perf # grupos concretos
+```
+Resultados en `docs/TEST_REPORT.md`; limitaciones conocidas en `docs/LIMITATIONS.md`; arquitectura en `docs/TECHNICAL.md`.

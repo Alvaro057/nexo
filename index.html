@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NEXO · The Multiverse Restorer</title>
+<meta name="description" content="Restaura un multiverso fracturado pieza a pieza: puzles con fotografías y obras maestras reales, campaña de 12 mundos, colecciones, museo y multijugador.">
+<meta name="theme-color" content="#140f1c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23140f1c'/%3E%3Cpath d='M16 4l7 10-7 14-7-14z' fill='none' stroke='%23d4b072' stroke-width='2.2'/%3E%3Cpath d='M9 14h14' stroke='%2363e2d4' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/nexo.css">
+</head>
+<body>
+<div id="app">
+  <section class="screen" id="v-menu" aria-label="Menú"></section>
+  <section class="screen" id="v-map" aria-label="Mapa"></section>
+  <section class="screen" id="v-world" aria-label="Mundo"></section>
+  <section class="screen" id="v-free" aria-label="Modo libre"></section>
+  <section class="screen" id="v-album" aria-label="Álbum"></section>
+  <section class="screen" id="v-packs" aria-label="Sobres"></section>
+  <section class="screen" id="v-museum" aria-label="Museo"></section>
+  <section class="screen" id="v-custom" aria-label="Personalización"></section>
+  <section class="screen" id="v-chal" aria-label="Desafíos"></section>
+  <section class="screen" id="v-multi" aria-label="Multijugador"></section>
+</div>
+
+<!-- partida -->
+<div id="play" class="hide">
+  <div id="stage">
+    <canvas id="board" aria-label="Mesa del puzle"></canvas>
+    <div class="hud" id="hudL">
+      <button class="ibtn" id="gBack" aria-label="Menú de la partida"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <div id="gTitle" class="glass"><em id="gMode"></em><span id="gName"></span></div>
+    </div>
+    <div class="hud" id="hudC"><div id="timer" class="glass">0:00</div><div id="prog" class="glass"><span id="progTxt"></span><div class="bar"><i id="progBar" style="width:0"></i></div></div></div>
+    <div class="hud" id="hudR">
+      <button class="ibtn" id="gRef" title="Imagen de referencia" aria-label="Imagen de referencia"></button>
+      <button class="ibtn play-only" id="gGhost" title="Imagen tenue en el marco" aria-label="Imagen tenue"></button>
+      <button class="ibtn play-only" id="gHint" title="Pista" aria-label="Pista"></button>
+      <button class="ibtn play-only" id="gSort" title="Ordenar piezas" aria-label="Ordenar piezas"></button>
+      <button class="ibtn play-only" id="gRot" title="Girar" aria-label="Girar"></button>
+      <button class="ibtn" id="gFit" title="Encuadrar" aria-label="Encuadrar"></button>
+      <button class="ibtn" id="gZin" title="Acercar" aria-label="Acercar"></button>
+      <button class="ibtn" id="gZout" title="Alejar" aria-label="Alejar"></button>
+      <button class="ibtn" id="gSnd" title="Sonido" aria-label="Sonido"></button>
+      <button class="ibtn" id="gFull" title="Pantalla completa" aria-label="Pantalla completa"></button>
+      <button class="ibtn" id="gHelp" title="Controles" aria-label="Controles"></button>
+    </div>
+    <div id="ref" class="glass hide"><canvas id="refCv"></canvas><button class="rx" id="refX" aria-label="Cerrar referencia">×</button><span class="rs" id="refRs"></span></div>
+    <div id="players" class="hide"></div>
+    <div id="chat" class="glass hide"><div id="chatLog" aria-live="polite"></div><form id="chatForm"><input id="chatIn" maxlength="200" autocomplete="off" aria-label="Mensaje"><button class="btn sm" type="submit" id="chatSend">›</button></form></div>
+    <div id="overlay" class="hide"><div class="box orn" id="ovBox"></div></div>
+    <div id="loading" class="hide"><div style="text-align:center"><div id="loadTxt"></div><div class="bar"><i id="loadBar" style="width:0"></i></div></div></div>
+  </div>
+  <div id="trayWrap"><div id="trayBar"><div id="trayTabs"></div><button class="btn sm" id="trayToggle">Plegar ▾</button></div><canvas id="tray" aria-label="Bandeja de piezas"></canvas></div>
+</div>
+
+<div id="cine" aria-live="polite"><canvas id="cineCv"></canvas><div class="bars"></div><div id="cineText"></div><button class="btn sm" id="cineSkip">Saltar</button><div id="cineNext"></div></div>
+<div id="dlg" role="dialog" aria-live="polite"></div>
+<div id="opening"></div>
+<div id="modal" class="hide"></div>
+<div id="toasts"></div>
+<div id="curtain"></div>
+<div id="boot" style="position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#140f1c;color:#d4b072;font:600 18px Georgia,serif;transition:opacity .5s">NEXO</div>
+
+<script src="config.js"></script>
+<script src="js/core/util.js"></script>
+<script src="js/core/i18n.js"></script>
+<script src="js/art/scenes.js"></script>
+<script src="js/art/worlds-art.js"></script>
+<script src="js/art/styles.js"></script>
+<script src="js/art/brand.js"></script>
+<script src="js/data/worlds.js"></script>
+<script src="js/data/museum.js"></script>
+<script src="js/data/catalog.js"></script>
+<script src="js/core/audio.js"></script>
+<script src="js/game/profile.js"></script>
+<script src="js/game/packs.js"></script>
+<script src="js/net/backend.js"></script>
+<script src="js/net/mp.js"></script>
+<script src="js/engine/shapes.js"></script>
+<script src="js/engine/engine.js"></script>
+<script src="js/game/play.js"></script>
+<script src="js/ui/core.js"></script>
+<script src="js/ui/story.js"></script>
+<script src="js/ui/screens-main.js"></script>
+<script src="js/ui/screens-collect.js"></script>
+<script src="js/ui/screens-social.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
