@@ -17,13 +17,13 @@
     neon: ['a:mundo-neon-1.jpg', 'a:mundo-neon-2.jpg', 'a:mundo-neon-3.jpg', 'a:mundo-neon-4.jpg', 'a:mundo-neon-5.jpg'],
     abismo: ['a:mundo-abismo-1.jpg', 'a:mundo-abismo-2.jpg', 'a:mundo-abismo-3.jpg', 'a:mundo-abismo-4.jpg', 'a:mundo-abismo-5.jpg'],
     eldoria: ['a:mundo-eldoria-1.jpg', 'a:mundo-eldoria-2.jpg', 'a:mundo-eldoria-3.jpg', 'a:mundo-eldoria-4.jpg', 'a:mundo-eldoria-5.jpg'],
-    cronopolis: ['cronopolis-vedute-1', 'cronopolis-roma-1', 'cronopolis-pompeya-2', 'cronopolis-vedute-2', 'cronopolis-roma-3'],
+    cronopolis: ['a:mundo-cronopolis-1.jpg', 'a:mundo-cronopolis-2.jpg', 'a:mundo-cronopolis-3.jpg', 'a:mundo-cronopolis-4.jpg', 'a:mundo-cronopolis-5.jpg'],
     galeria: ['m:grande-jatte', 'm:nenufares', 'm:calle-paris-lluvia', 'm:jardin-delicias', 'm:escuela-atenas'],
     cosmos: ['cosmos-hubble-2', 'cosmos-anillo-2', 'cosmos-hubble-5', 'cosmos-webb-2', 'cosmos-anillo-1'],
     vacio: ['vacio-pilares-2', 'surreal-bosch-1', 'vacio-redon-2', 'cosmos-webb-1', 'vacio-pilares-1'],
   };
   /* Imagen principal de cada mundo (mapa, cabecera y fondo) */
-  C.HERO = { santuario: 'a:mundo-santuario-fondo.jpg', frostheim: 'a:mundo-frostheim-fondo.jpg', nocturnia: 'a:mundo-nocturnia-fondo.jpg', akharet: 'a:mundo-akharet-fondo.jpg', sylvaria: 'a:mundo-sylvaria-fondo.jpg', neon: 'a:mundo-neon-fondo.jpg', abismo: 'a:mundo-abismo-fondo.jpg', eldoria: 'a:mundo-eldoria-fondo.jpg', cronopolis: 'cronopolis-vedute-1', galeria: 'm:escuela-atenas', cosmos: 'cosmos-anillo-1', vacio: 'vacio-pilares-1' };
+  C.HERO = { santuario: 'a:mundo-santuario-fondo.jpg', frostheim: 'a:mundo-frostheim-fondo.jpg', nocturnia: 'a:mundo-nocturnia-fondo.jpg', akharet: 'a:mundo-akharet-fondo.jpg', sylvaria: 'a:mundo-sylvaria-fondo.jpg', neon: 'a:mundo-neon-fondo.jpg', abismo: 'a:mundo-abismo-fondo.jpg', eldoria: 'a:mundo-eldoria-fondo.jpg', cronopolis: 'a:mundo-cronopolis-fondo.jpg', galeria: 'm:escuela-atenas', cosmos: 'cosmos-anillo-1', vacio: 'vacio-pilares-1' };
   const SKIP = new Set(['santuario-robert-3', 'abismo-mar-1', 'japones-hokusai-1', 'japones-hokusai-3']);
   const FX = {
     pixel: ['neon-tokio-2', 'eldoria-neu-2', 'frostheim-fiordo-4', 'cronopolis-roma-2', 'akharet-templo-4', 'sylvaria-bosque-2'],

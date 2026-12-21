@@ -40,6 +40,8 @@ Generadas por el autor con ChatGPT (OpenAI) a partir de los prompts del proyecto
 | `assets/art/mundo-abismo-1.jpg` … `mundo-abismo-5.jpg` | Los 5 puzles de campaña del Abismo |
 | `assets/art/mundo-eldoria-fondo.jpg` | Fondo y cinemáticas de Eldoria |
 | `assets/art/mundo-eldoria-1.jpg` … `mundo-eldoria-5.jpg` | Los 5 puzles de campaña de Eldoria |
+| `assets/art/mundo-cronopolis-fondo.jpg` | Fondo y cinemáticas de Cronópolis |
+| `assets/art/mundo-cronopolis-1.jpg` … `mundo-cronopolis-5.jpg` | Los 5 puzles de campaña de Cronópolis |
 
 ## Tipografías
 
