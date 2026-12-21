@@ -8,6 +8,21 @@ Este archivo se genera a partir de `assets/*/library.json` y `sources.json`. Cad
 - La música y los efectos se sintetizan en el navegador con Web Audio. No hay archivos de audio de terceros.
 - Supabase JS (`@supabase/supabase-js`, licencia MIT) se carga solo en la versión publicada con Supabase.
 
+## Ilustraciones aportadas por el autor del proyecto
+
+Generadas por el autor con ChatGPT (OpenAI) a partir de los prompts del proyecto; según las condiciones de OpenAI, el resultado pertenece a quien lo genera.
+
+| Archivo | Uso |
+|---|---|
+| `assets/art/vesper-etapa4.webp` | Figura de Vesper en el menú, Personalización y perfil (fondo transparente) |
+| `assets/art/vesper-busto.webp` | Avatar de la barra superior, mapa y diálogos (fondo transparente) |
+| `assets/art/vesper-heroe.jpg` | Pantalla de título, mosaico de nueva partida y prólogo |
+| `assets/art/vesper-espalda.jpg` | Mosaico de Campaña y pantallas de carga |
+| `assets/art/ui-menu-santuario.jpg` | Fondo del menú principal |
+| `assets/art/ui-mapa-multiverso.jpg` | Mapa de la campaña |
+| `assets/art/ui-sala-sobres.jpg` | Fondo de la Tienda y altar de apertura de sobres |
+| `assets/art/ui-museo-sala.jpg` | Pared de las salas del museo |
+
 ## Tipografías
 
 | Archivo | Familia | Licencia |

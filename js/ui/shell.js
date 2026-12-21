@@ -6,6 +6,13 @@
   const { $, $$, esc } = NX;
   const ui = NX.ui, L = NX.L, t = NX.t, I = (n) => NX.brand.icon(n);
   const sh = (NX.shell = {});
+  /* Vesper pintado (imágenes de ChatGPT del usuario). Con un aspecto distinto del original se usa la versión vectorial, que sí cambia de colores. */
+  sh.auraColor = (k) => { const a = NX.brand.AURAS[k]; return a === 'prism' ? '#ff7fc8' : a || 'transparent'; };
+  sh.vesperFigure = function (P = NX.profile.get(), cls = '') {
+    if (P.equip.skin === 'indigo' && !P.equip.acc.length) return `<img class="vfig ${cls}" src="assets/art/vesper-etapa4.webp" alt="Vesper" draggable="false" style="--aura:${sh.auraColor(P.equip.aura)}">`;
+    return NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), acc: Object.fromEntries(P.equip.acc.map((a) => [a, 1])), aura: P.equip.aura });
+  };
+  sh.vesperBust = (cls = '') => `<img class="vbust ${cls}" src="assets/art/vesper-busto.webp" alt="Vesper" draggable="false">`;
   const reduced = () => NX.profile.get().settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ======================= fondo vivo ======================= */
@@ -67,7 +74,7 @@
     const back = id && id !== 'menu' && id !== 'title';
     h.innerHTML = `<div class="hl">${back ? `<button class="hbtn back" id="hBack" aria-label="${esc(t('back'))}">${I('back')}<kbd>Esc</kbd></button><span class="crumb">${esc(t(NAMES[id] || 'menu.campaign'))}</span>` : ''}</div>
       <div class="hr">
-        <button class="lvl" id="hLvl" title="${esc(L(li.rank))}"><span class="badge"><svg viewBox="0 0 40 40"><path d="M20 2l16 9v18l-16 9-16-9V11z" fill="rgba(20,15,28,.9)" stroke="var(--gold)" stroke-width="2"/></svg><b>${li.L}</b></span><span class="who"><b>${esc(P.name || L({ es: 'Restaurador', en: 'Restorer' }))}</b><i><em style="width:${(li.pct * 100).toFixed(1)}%"></em></i><small>${esc(L(li.rank))}</small></span></button>
+        <button class="lvl" id="hLvl" title="${esc(L(li.rank))}"><span class="hav">${sh.vesperBust()}</span><span class="badge"><svg viewBox="0 0 40 40"><path d="M20 2l16 9v18l-16 9-16-9V11z" fill="rgba(20,15,28,.9)" stroke="var(--gold)" stroke-width="2"/></svg><b>${li.L}</b></span><span class="who"><b>${esc(P.name || L({ es: 'Restaurador', en: 'Restorer' }))}</b><i><em style="width:${(li.pct * 100).toFixed(1)}%"></em></i><small>${esc(L(li.rank))}</small></span></button>
         <span class="cur" data-cur="coins" title="${esc(t('coins'))}">${I('coin')}<b>${NX.fmtNum(P.coins)}</b></span>
         <span class="cur rift" data-cur="shards" title="${esc(t('shards'))}">${I('shard')}<b>${NX.fmtNum(P.shards)}</b></span>
         <span class="cur dust" data-cur="dust" title="${esc(t('dust'))}">${I('dust')}<b>${NX.fmtNum(P.dust)}</b></span>
@@ -146,7 +153,7 @@
     music: 'menu', amb: 'santuario', hud: false,
     show(el) {
       const P = NX.profile.get();
-      el.innerHTML = `<div class="tt-hero">${NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), aura: P.equip.aura, acc: Object.fromEntries(P.equip.acc.map((a) => [a, 1])) })}</div>
+      el.innerHTML = `<div class="tt-bg"><img src="assets/art/vesper-heroe.jpg" alt="" draggable="false"></div>
         <div class="tt-center"><div class="tt-logo">${NX.brand.logo()}</div>
         <button class="tt-press" id="ttGo">${esc(L({ es: 'Pulsa cualquier tecla para empezar', en: 'Press any key to start' }))}</button>
         <p class="tt-sub">${esc(L({ es: 'Un multiverso roto. Millones de piezas. Un solo Restaurador.', en: 'A broken multiverse. Millions of pieces. One Restorer.' }))}</p></div>

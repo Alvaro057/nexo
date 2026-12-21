@@ -186,6 +186,7 @@
     const earned = NX.profile.COSMETICS.filter((c) => kinds.includes(c.kind) && !c.coins && !c.shards && !c.free);
     const prev = (c) => {
       if (c.kind === 'skin') return NX.brand.restorer({ skin: c.key, stage: NX.profile.stage(), aura: P.equip.aura, still: true });
+      if (c.kind === 'aura' && P.equip.skin === 'indigo') return `<img class="vfig" src="assets/art/vesper-etapa4.webp" alt="" style="--aura:${NX.shell.auraColor(c.key)};height:140px;width:auto">`;
       if (c.kind === 'aura') return NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), aura: c.key, still: true });
       if (c.kind === 'acc') return NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), aura: P.equip.aura, acc: { [c.key]: 1 }, still: true });
       const col = (SWC[c.kind] || {})[c.key] || '#555';

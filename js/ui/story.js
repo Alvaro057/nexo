@@ -4,7 +4,7 @@
 (function () {
   const { $ } = NX;
   const S = (NX.story = {});
-  const PRO_IMG = ['cosmos-hubble-1', 'vacio-pilares-2', 'santuario-piranesi-1', 'santuario-ruinas-1'];
+  const PRO_IMG = ['cosmos-hubble-1', 'vacio-pilares-2', 'santuario-piranesi-1', 'a:vesper-heroe.jpg'];
   const EPI_IMG = ['vacio-redon-1', 'realista-church-1', 'impres-monet-2', 'cosmos-hubble-3'];
   S.prologue = () => S.cine(NX.PROLOGUE.map((p, i) => ({ ref: PRO_IMG[i], t: p.t })), { music: 'menu' });
   S.epilogue = () => S.cine(NX.EPILOGUE.map((p, i) => ({ ref: EPI_IMG[i], t: p.t })), { music: 'galeria' });
@@ -70,8 +70,8 @@
       const done = () => { clearInterval(typing); el.classList.remove('on'); window.removeEventListener('keydown', key); el.onclick = null; setTimeout(resolve, 250); };
       const key = (e) => { if (e.key === 'Escape') done(); else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); adv(); } };
       function show() {
-        const [who, text] = lines[i], ch = NX.CHARS[who] || { name: { es: who, en: who }, p: {} };
-        el.innerHTML = `<div class="face">${NX.brand.portrait(ch.p)}</div><div><b>${NX.esc(NX.L(ch.name))}</b> <span class="muted" style="font-size:13px">${NX.esc(NX.L(ch.role || ''))}</span><p></p></div><span class="more">${i + 1}/${lines.length} · ${NX.t('next')} ▸</span><button class="btn sm" style="position:absolute;right:14px;top:10px" data-skip>${NX.t('skip')}</button>`;
+        const [who, text] = lines[i], ch = NX.CHARS[who] || { name: { es: who, en: who }, p: {} }, face = who === 'vesper' ? '<img src="assets/art/vesper-busto.webp" alt="" style="width:100%;height:100%;object-fit:cover">' : NX.brand.portrait(ch.p);
+        el.innerHTML = `<div class="face">${face}</div><div><b>${NX.esc(NX.L(ch.name))}</b> <span class="muted" style="font-size:13px">${NX.esc(NX.L(ch.role || ''))}</span><p></p></div><span class="more">${i + 1}/${lines.length} · ${NX.t('next')} ▸</span><button class="btn sm" style="position:absolute;right:14px;top:10px" data-skip>${NX.t('skip')}</button>`;
         const full = NX.L(text), p = el.querySelector('p'); let n = 0;
         clearInterval(typing); typing = setInterval(() => { n += 2; p.textContent = full.slice(0, n); if (n >= full.length) { clearInterval(typing); typing = null; } }, 22);
         p.dataset.full = full;

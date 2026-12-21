@@ -19,7 +19,7 @@
   S.menuMusic = menuMusic;
   function stage(el) {
     const P = NX.profile.get();
-    el.querySelector('#dStage').innerHTML = NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), acc: Object.fromEntries(P.equip.acc.map((a) => [a, 1])), aura: P.equip.aura }) + `<div style="position:absolute;left:0;right:0;bottom:12px;text-align:center"><b style="font-family:var(--hd);font-size:22px">${esc(P.name || 'Vesper')}</b><div class="gold">${esc(L(NX.profile.TITLES[P.equip.title] || ''))}</div></div>`;
+    el.querySelector('#dStage').innerHTML = NX.shell.vesperFigure(P) + `<div style="position:absolute;left:0;right:0;bottom:12px;text-align:center"><b style="font-family:var(--hd);font-size:22px">${esc(P.name || 'Vesper')}</b><div class="gold">${esc(L(NX.profile.TITLES[P.equip.title] || ''))}</div></div>`;
   }
   function howto(c) {
     if (c.coins) return `${I('coin')} ${c.coins}`;
@@ -222,7 +222,7 @@
   async function profile(box) {
     const P = NX.profile.get(), li = NX.profile.levelInfo(), st = P.stats;
     const fr = { bronce: '#a0703a', plata: '#c8c8d0', oro: '#f2c45a', arcano: '#b88cff', fractura: '#63e2d4' }[P.equip.frame] || '#a0703a';
-    box.innerHTML = `<div class="grid2"><section class="orn box"><div class="row" style="align-items:flex-start;gap:18px"><div style="width:130px;height:180px;border:3px solid ${fr};border-radius:3px;background:radial-gradient(circle at 50% 70%,#3a2c52,#140f1c)">${NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), aura: P.equip.aura, acc: Object.fromEntries(P.equip.acc.map((a) => [a, 1])), still: true })}</div>
+    box.innerHTML = `<div class="grid2"><section class="orn box"><div class="row" style="align-items:flex-start;gap:18px"><div class="pfig" style="width:130px;height:180px;border:3px solid ${fr};border-radius:3px;background:radial-gradient(circle at 50% 70%,#3a2c52,#140f1c);overflow:hidden">${NX.shell.vesperFigure(P)}</div>
       <div class="sp"><h2 style="font-size:30px">${esc(P.name || L({ es: 'Restaurador sin nombre', en: 'Unnamed Restorer' }))}</h2><p class="gold" style="margin:4px 0">${esc(L(NX.profile.TITLES[P.equip.title] || ''))}</p><p class="muted" style="margin:0">${t('level')} ${li.L} · ${esc(L(li.rank))}</p><div class="bar" style="margin:8px 0"><i style="width:${li.pct * 100}%"></i></div><small class="muted">${NX.fmtNum(li.cur)}/${NX.fmtNum(li.need)} XP</small>
       <div class="acts" style="justify-content:flex-start"><button class="btn sm" id="pName">${t('set.name')}</button><button class="btn sm" data-go="custom">${t('menu.custom')}</button></div></div></div>
       <div class="rew">${[[st.completed, L({ es: 'puzles', en: 'puzzles' })], [NX.fmtNum(st.links), L({ es: 'uniones', en: 'links' })], [Math.round(st.time / 60000), L({ es: 'minutos', en: 'minutes' })], [Object.keys(P.cards).length, L({ es: 'cartas', en: 'cards' })], [Object.values(P.campaign).filter((w) => w.restored).length + '/12', L({ es: 'mundos', en: 'worlds' })], [Object.keys(P.museum).length + '/14', L({ es: 'obras', en: 'works' })], [st.wins || 0, L({ es: 'victorias', en: 'wins' })], [P.streak.best, L({ es: 'mejor racha', en: 'best streak' })]].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div></section>

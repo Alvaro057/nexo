@@ -47,13 +47,14 @@
 
   function rarFor(id) { const r = NX.hash('rar:' + id) % 1000; return r < 430 ? 0 : r < 690 ? 1 : r < 850 ? 2 : r < 950 ? 3 : r < 990 ? 4 : 5; }
   C.url = function (src) {
+    if (src.t === 'art') return 'assets/art/' + src.id;
     if (src.t === 'museum') return 'assets/museum/' + src.id + '.jpg';
     if (src.t === 'photo') return 'assets/photo/' + src.id + '.jpg';
     if (src.t === 'lib' || src.t === 'fx') return 'assets/lib/' + src.id + '.jpg';
     return null;
   };
   /* Referencia corta de imagen → origen ('m:' = obra del museo) */
-  C.ref = (s) => (s.startsWith('m:') ? { t: 'museum', id: s.slice(2) } : { t: 'lib', id: s });
+  C.ref = (s) => (s.startsWith('m:') ? { t: 'museum', id: s.slice(2) } : s.startsWith('a:') ? { t: 'art', id: s.slice(2) } : { t: 'lib', id: s });
 
   C.load = async function () {
     if (C.ready) return;

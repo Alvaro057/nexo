@@ -626,3 +626,67 @@ body[data-playing="done"] #hud{z-index:90}
 .owned-tag{color:var(--good);font-weight:700;font-size:14px}
 .earned{display:flex;flex-wrap:wrap;gap:8px}
 .chip.gold{border-color:var(--gold);color:var(--goldhi)}
+/* Vesper pintado */
+.vfig{display:block;width:100%;height:100%;object-fit:contain;object-position:bottom center;filter:drop-shadow(0 0 22px var(--aura,transparent)) drop-shadow(0 30px 40px rgba(0,0,0,.55));-webkit-user-drag:none}
+.vbust{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.hub #hero{aspect-ratio:auto;height:92vh;max-height:none;align-self:end}
+#hud .lvl .hav{width:38px;height:38px;flex:none;border-radius:50%;overflow:hidden;border:1.5px solid var(--gold);background:#1d1628;margin-right:-14px;position:relative;z-index:1}
+#hud .lvl .badge{width:30px;height:30px;margin-top:16px}
+#hud .lvl .badge b{font-size:12px}
+.wnode .token{width:56px;height:56px;top:-64px;border-radius:50%;overflow:hidden;border:2px solid var(--goldhi);background:#1d1628;box-shadow:0 0 18px rgba(99,226,212,.5)}
+.dress .stage .vfig{height:100%}
+.pfig .vfig{height:100%}
+#v-title .tt-bg{position:absolute;inset:0 0 0 auto;width:min(62vw,1000px);-webkit-mask:linear-gradient(90deg,transparent,#000 35%);mask:linear-gradient(90deg,transparent,#000 35%)}
+#v-title .tt-bg img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;animation:kb 24s ease-in-out infinite alternate}
+#v-title .tt-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,13,25,.1) 50%,rgba(18,13,25,.85))}
+@keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.1) translate(-1%,1%)}}
+#v-title .tt-center{margin-right:30vw}
+#v-title.leaving .tt-bg{transition:opacity .5s;opacity:0}
+@media(max-width:760px){#v-title .tt-bg{width:100vw;opacity:.45}#v-title .tt-center{margin-right:0}}
+#loading{background:linear-gradient(rgba(10,7,14,.72),rgba(10,7,14,.86)),url(../assets/art/vesper-espalda.jpg) center/cover}
+/* ===== fondos pintados (imágenes del usuario) ===== */
+/* menú: santuario con portal */
+#v-menu::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,10,20,.92) 0,rgba(14,10,20,.7) 38%,rgba(14,10,20,.05) 70%),linear-gradient(0deg,rgba(14,10,20,.7),transparent 30%),url(../assets/art/ui-menu-santuario.jpg) 70% center/cover;z-index:0}
+#v-menu.enter::before{animation:bgIn 1.2s ease both}
+@keyframes bgIn{from{opacity:0;transform:scale(1.05)}}
+.hub{z-index:1}
+/* tienda: sala del altar */
+#v-packs::before{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(14,10,20,.55),rgba(14,10,20,.88) 55%,rgba(14,10,20,.96)),url(../assets/art/ui-sala-sobres.jpg) center 30%/cover;z-index:-1}
+#v-packs{z-index:0;isolation:isolate}
+#opening{background:linear-gradient(180deg,rgba(7,5,11,.35),rgba(7,5,11,.75)),url(../assets/art/ui-sala-sobres.jpg) center 60%/cover}
+#opening #opEnv{margin-bottom:12vh}
+/* museo: muro verde de la galería */
+.hall{background:url(../assets/art/ui-museo-sala.jpg) center 62%/cover;padding-top:60px}
+.hall::before{background:linear-gradient(180deg,rgba(10,8,14,.35),transparent 30%,transparent 75%,rgba(10,8,14,.35));opacity:1}
+.wall{min-height:460px;padding-bottom:90px}
+/* mapa pintado */
+#mapStage{background:#120d19}
+#mapPaint{position:absolute;left:0;top:0;width:1536px;height:1024px;display:block}
+.wnode.hot{width:calc(var(--r) * 2);height:calc(var(--r) * 2);display:block;border-radius:50%;transform:translate(-50%,-50%)}
+.wnode.hot .ring{position:absolute;inset:0;border-radius:50%;border:2px solid transparent;transition:border-color .2s,box-shadow .2s,background .2s}
+.wnode.hot:hover .ring,.wnode.hot:focus-visible .ring{border-color:var(--goldhi);box-shadow:0 0 40px rgba(242,196,90,.45),inset 0 0 40px rgba(242,196,90,.2);background:rgba(242,196,90,.06)}
+.wnode.hot:focus-visible{outline:none}
+.wnode.hot.restored .ring{box-shadow:inset 0 0 50px rgba(242,196,90,.18)}
+.wnode.hot.next .ring{border-color:var(--rift);animation:ring2 2s ease-in-out infinite}
+@keyframes ring2{50%{box-shadow:0 0 36px rgba(99,226,212,.6)}}
+.wnode.hot.next .isle::after{display:none}
+.wnode.hot .lab{position:absolute;left:50%;bottom:-6px;transform:translate(-50%,50%);display:flex;flex-direction:column;align-items:center;white-space:nowrap;padding:6px 14px;background:rgba(14,10,20,.82);border:1px solid var(--line);border-radius:4px;backdrop-filter:blur(4px)}
+.wnode.hot .num{position:absolute;left:-14px;top:50%;transform:translateY(-50%) rotate(45deg);width:24px;height:24px;display:grid;place-items:center;background:var(--gold);color:#2a1a08;font:800 12px var(--bd)}
+.wnode.hot .num::first-line{}
+.wnode.hot .wn{font:600 18px var(--hd);text-shadow:none}
+.wnode.hot .ws{font-size:13px;color:var(--bone2);text-shadow:none;display:flex;align-items:center;gap:4px}
+.wnode.hot .ws .ico{width:13px;height:13px}
+.wnode.hot.restored .ws{color:var(--goldhi)}
+.wnode.hot.locked{filter:none}
+.wnode.hot.locked .lab{opacity:.75}
+.wnode.hot .token{top:6%;left:50%;width:64px;height:64px;transform:translate(-50%,-50%)}
+#mapTitle{left:max(18px,2vw)!important;top:120px!important;transform:none!important;text-align:left!important;max-width:260px;padding:12px 16px;background:rgba(14,10,20,.72);border:1px solid var(--line);border-radius:4px;backdrop-filter:blur(4px)}
+#mapTitle h1{font-size:24px!important}
+#mapTitle p{font-size:13px}
+#mapHud{left:max(18px,2vw)!important;top:76px!important}
+.mapcard{width:300px!important;padding:12px!important;background:rgba(14,10,20,.8)!important}
+.mapcard .row>div:first-child{width:64px!important;height:64px!important}
+@media(max-width:760px){#mapTitle{display:none}.mapcard{width:calc(100vw - 36px)!important}}
+#mapTitle{display:none!important}
+.wnode.hot .lab{bottom:auto;top:calc(50% + var(--r) * .42);transform:translate(-50%,0)}
+.wnode.hot:hover .lab{border-color:var(--goldhi)}

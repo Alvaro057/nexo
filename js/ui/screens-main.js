@@ -16,13 +16,13 @@
       const w = nextCampaign() || NX.WORLDS[0], wc = P.campaign[w.id] || { done: [] };
       const save = saves[0];
       let hero;
-      if (!started) hero = { k: 'newgame', ref: 'cosmos-hubble-1', over: L({ es: 'Nueva partida', en: 'New game' }), title: t('menu.newgame'), sub: t('menu.newgame.sub'), pct: 0 };
+      if (!started) hero = { k: 'newgame', ref: 'a:vesper-heroe.jpg', over: L({ es: 'Nueva partida', en: 'New game' }), title: t('menu.newgame'), sub: t('menu.newgame.sub'), pct: 0 };
       else if (save) { const c = save.card && NX.catalog.byId.get(save.card); hero = { k: 'continue', ref: c ? (c.museum ? 'm:' + c.src.id : c.src.t === 'lib' ? c.src.id : NX.catalog.HERO[w.id]) : NX.catalog.HERO[w.id], over: t('menu.continue'), title: NX.L(save.title) || L({ es: 'Partida guardada', en: 'Saved game' }), sub: `${save.n} ${t('pieces')} · ${t('mode.' + save.mode)}`, pct: save.pct || 0 }; }
       else hero = { k: 'continue', ref: NX.catalog.HERO[w.id], over: `${t('menu.continue')} · ${L({ es: 'Mundo', en: 'World' })} ${w.index + 1}`, title: L(w.name), sub: t('world.progress', { n: wc.done.length, m: 5 }), pct: wc.done.length / 5 };
       const dc = NX.screens.dailyCard ? NX.screens.dailyCard() : null, dailyDone = !!P.daily[NX.dayKey()];
       const owned = Object.keys(P.cards).length;
       const tiles = [
-        ['campaign', 'cosmos-hubble-4', `${Object.values(P.campaign).filter((x) => x.restored).length}/12`],
+        ['campaign', 'a:vesper-espalda.jpg', `${Object.values(P.campaign).filter((x) => x.restored).length}/12`],
         ['free', 'impres-monet-2', ''],
         ['multi', 'neon-tokio-3', NX.mp.available() ? L({ es: 'En línea', en: 'Online' }) : ''],
         ['challenges', dc ? (dc.museum ? 'm:' + dc.src.id : dc.src.t === 'lib' ? dc.src.id : 'japones-hiroshige-1') : 'japones-hiroshige-1', dailyDone ? '✓' : L({ es: 'Diario', en: 'Daily' })],
@@ -39,7 +39,7 @@
             <span class="ti-body"><b>${t('menu.' + k)}</b><em>${t('menu.' + k + '.sub')}</em></span></button>`).join('')}</div>
           <div class="dock">${dock.map(([k, badge]) => `<button class="dk" data-mi="${k}"><span class="dk-ic">${I(k)}</span><span class="dk-t"><b>${t('menu.' + k)}</b><em>${t('menu.' + k + '.sub')}</em></span>${badge ? `<span class="ti-badge ${k === 'packs' ? 'hot' : ''}">${esc(badge)}</span>` : ''}</button>`).join('')}</div>
         </div>
-        <div id="hero">${NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), acc: Object.fromEntries(P.equip.acc.map((a) => [a, 1])), aura: P.equip.aura })}</div>
+        <div id="hero">${NX.shell.vesperFigure(P)}</div>
       </div>
       <div id="menuFoot"><span id="svcState"></span><span>·</span><button class="link" id="langBtn">${NX.i18n.lang === 'es' ? 'English' : 'Español'}</button><span>·</span><button class="link" id="credBtn">${L({ es: 'Créditos y licencias', en: 'Credits & licences' })}</button></div>
       <div class="hints"><span><kbd>←↑→↓</kbd> ${L({ es: 'Navegar', en: 'Navigate' })}</span><span><kbd>↵</kbd> ${L({ es: 'Elegir', en: 'Select' })}</span><span class="padonly"><kbd>A</kbd>/<kbd>B</kbd> ${L({ es: 'Mando', en: 'Controller' })}</span></div>`;
@@ -98,98 +98,83 @@
   }
 
   /* ======================= MAPA DEL MULTIVERSO ======================= */
-  const VW = 1600, VH = 1000;
-  let mapAnim = 0;
+  /* Ilustración pintada del multiverso (ui-mapa-multiverso). Cada isla es un mundo; las coordenadas están en
+     píxeles de la imagen (1536×1024). Los mundos sin restaurar se pintan en gris y recuperan el color al restaurarlos. */
+  const VW = 1536, VH = 1024;
+  const ISLE = { santuario: [765, 470, 230], frostheim: [255, 205, 150], nocturnia: [540, 175, 120], akharet: [985, 185, 140], sylvaria: [1270, 215, 150], neon: [1345, 405, 140], abismo: [1310, 585, 140], eldoria: [1185, 790, 160], cronopolis: [745, 815, 160], galeria: [320, 775, 150], cosmos: [210, 580, 140], vacio: [765, 40, 95] };
+  let mapImg = null;
   ui.register('map', {
     music: 'menu', amb: 'espacio',
     async show(el) {
       const P = NX.profile.get(), done = NX.WORLDS.filter((w) => (P.campaign[w.id] || {}).restored).length;
-      el.innerHTML = `<div id="mapStage"><canvas id="mapCv"></canvas><div id="mapNodes"></div></div>
+      el.innerHTML = `<div id="mapStage"><div id="mapNodes"><canvas id="mapPaint" width="${VW}" height="${VH}"></canvas></div></div>
         <div id="mapHud"><span class="chip">${I('map')} ${done}/12 ${L({ es: 'mundos restaurados', en: 'worlds restored' })}</span></div>
         <div id="mapTitle"><h1>${t('campaign.title')}</h1><p>${t('campaign.sub')}</p></div>
         <div class="mapcard glass orn">
-          <div class="row" style="align-items:flex-start;gap:14px"><div style="width:84px;height:120px;flex:none">${NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), aura: P.equip.aura, acc: Object.fromEntries(P.equip.acc.map((a) => [a, 1])), still: true })}</div>
+          <div class="row" style="align-items:flex-start;gap:14px"><div style="width:96px;height:96px;flex:none;border-radius:50%;overflow:hidden;border:2px solid var(--gold);background:#1d1628">${NX.shell.vesperBust()}</div>
           <div class="sp"><b style="font-family:var(--hd);font-size:20px">Vesper</b><div class="muted" style="font-size:14px">${L({ es: 'Etapa', en: 'Stage' })} ${NX.profile.stage()}/4 · ${done}/12</div><div class="bar" style="margin:8px 0"><i style="width:${(done / 12) * 100}%"></i></div>
           <label class="muted" style="font-size:13px">${t('campaign.diff')}</label><div class="pills" style="margin-top:4px">${['relaxed', 'normal', 'epic'].map((d) => `<button class="pill ${P.settings.campaignDiff === d ? 'on' : ''}" data-cd="${d}">${t('campaign.' + d)}</button>`).join('')}</div></div></div>
         </div>`;
       el.querySelectorAll('[data-cd]').forEach((b) => (b.onclick = () => { NX.profile.setting('campaignDiff', b.dataset.cd); el.querySelectorAll('[data-cd]').forEach((x) => x.classList.toggle('on', x === b)); }));
       const nodes = el.querySelector('#mapNodes');
       nodes.style.width = VW + 'px'; nodes.style.height = VH + 'px';
-      nodes.innerHTML = NX.WORLDS.map((w) => {
-        const c = P.campaign[w.id] || {}, unl = NX.profile.worldUnlocked(w.index), n = (c.done || []).length;
-        const isNext = unl && !c.restored && !NX.WORLDS.slice(0, w.index).some((x) => !(P.campaign[x.id] || {}).restored) ;
-        return `<button class="wnode ${unl ? '' : 'locked'} ${isNext ? 'next' : ''}" data-w="${w.id}" style="left:${w.pos[0] * VW}px;top:${w.pos[1] * VH + 80}px" aria-label="${esc(L(w.name))}">
-          ${isNext ? `<span class="token">${NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), aura: P.equip.aura, still: true })}</span>` : ''}<span class="isle ${c.restored ? 'restored-glow' : ''}" style="border-radius:50%"><canvas width="236" height="236" data-isle="${w.id}"></canvas>${c.restored ? `<svg class="seal" viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="#d4b072" stroke="#6a4c1a" stroke-width="2"/><path d="M10 17l5 5 9-10" stroke="#2a1a08" stroke-width="3" fill="none"/></svg>` : ''}</span>
-          <span class="wn">${esc(L(w.name))}</span><span class="ws">${unl ? (c.restored ? t('world.restored') : t('world.progress', { n, m: 5 })) : t('locked')}</span></button>`;
-      }).join('');
-      nodes.querySelectorAll('[data-isle]').forEach(async (cv) => {
-        const w = NX.world(cv.dataset.isle), c = P.campaign[w.id] || {};
-        try {
-          const img = await NX.catalog.render(NX.catalog.ref(NX.catalog.HERO[w.id]), 236, 236), x = cv.getContext('2d');
-          x.save(); x.beginPath(); x.arc(118, 118, 116, 0, 6.283); x.clip(); x.drawImage(img, 0, 0);
-          if (!c.restored) { x.globalCompositeOperation = 'saturation'; x.fillStyle = 'rgba(128,128,128,.85)'; x.fillRect(0, 0, 236, 236); x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(20,15,28,.35)'; x.fillRect(0, 0, 236, 236); drawCracks(x, NX.hash(w.id), 236, 1 - (c.done || []).length / 5); }
-          x.restore(); x.lineWidth = 4; x.strokeStyle = c.restored ? '#f2c45a' : w.col; x.beginPath(); x.arc(118, 118, 115, 0, 6.283); x.stroke();
-        } catch (e) {}
-      });
+      nodes.insertAdjacentHTML('beforeend', NX.WORLDS.map((w) => {
+        const c = P.campaign[w.id] || {}, unl = NX.profile.worldUnlocked(w.index), n = (c.done || []).length, [x, y, r] = ISLE[w.id];
+        const isNext = unl && !c.restored && !NX.WORLDS.slice(0, w.index).some((q) => !(P.campaign[q.id] || {}).restored);
+        return `<button class="wnode hot ${unl ? '' : 'locked'} ${isNext ? 'next' : ''} ${c.restored ? 'restored' : ''}" data-w="${w.id}" style="left:${x}px;top:${y}px;--r:${r}px" aria-label="${esc(L(w.name))}">
+          <span class="ring"></span>${isNext ? `<span class="token">${NX.shell.vesperBust()}</span>` : ''}
+          <span class="lab"><span class="num"><i style="transform:rotate(-45deg);font-style:normal">${w.index + 1}</i></span><span class="wn">${esc(L(w.name))}</span><span class="ws">${unl ? (c.restored ? '✦ ' + t('world.restored') : t('world.progress', { n, m: 5 })) : I('lock') + ' ' + t('locked')}</span></span></button>`;
+      }).join(''));
       nodes.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => {
         const w = NX.world(b.dataset.w);
         if (!NX.profile.worldUnlocked(w.index)) { NX.audio.play('error'); return ui.toast(t('world.locked')); }
         ui.go('world', w.id);
       }));
       layoutMap(el);
-      paintMap(el.querySelector('#mapCv'));
-      el.onresize = () => layoutMap(el);
+      paintMap(el.querySelector('#mapPaint'), P);
       bindMapPan(el);
     },
-    leave() { cancelAnimationFrame(mapAnim); },
   });
+  async function paintMap(cv, P) {
+    if (!mapImg) mapImg = await new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'assets/art/ui-mapa-multiverso.jpg'; });
+    if (!mapImg) return;
+    const c = cv.getContext('2d');
+    c.drawImage(mapImg, 0, 0, VW, VH);
+    // mundos sin restaurar: zona en gris con borde suave
+    const mask = NX.canvas(VW, VH), m = mask.getContext('2d');
+    for (const w of NX.WORLDS) {
+      if ((P.campaign[w.id] || {}).restored) continue;
+      const [x, y, r] = ISLE[w.id], g = m.createRadialGradient(x, y, r * 0.55, x, y, r * 1.25);
+      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      m.fillStyle = g; m.fillRect(x - r * 1.3, y - r * 1.3, r * 2.6, r * 2.6);
+    }
+    const gray = NX.canvas(VW, VH), gc = gray.getContext('2d');
+    gc.filter = 'grayscale(1) brightness(.62) contrast(.95)'; gc.drawImage(mapImg, 0, 0, VW, VH); gc.filter = 'none';
+    gc.globalCompositeOperation = 'destination-in'; gc.drawImage(mask, 0, 0);
+    c.drawImage(gray, 0, 0);
+  }
   let mapT = { k: 1, x: 0, y: 0 };
   function layoutMap(el) {
     const st = el.querySelector('#mapStage'), W = st.clientWidth, H = st.clientHeight;
-    const k = Math.max(0.42, Math.min(W / VW, H / (VH + 160)));
-    mapT = { k, x: (W - VW * k) / 2, y: Math.max(0, (H - (VH + 160) * k) / 2) };
+    const k = Math.max(Math.min(W / VW, H / VH), Math.max(W / VW, H / VH) * 0.9);
+    mapT = { k, x: (W - VW * k) / 2, y: (H - VH * k) / 2 };
     applyMap(el);
   }
-  function applyMap(el) { const n = el.querySelector('#mapNodes'); if (n) n.style.transform = `translate(${mapT.x}px,${mapT.y}px) scale(${mapT.k})`; }
+  function clampMap(el) {
+    const st = el.querySelector('#mapStage'), W = st.clientWidth, H = st.clientHeight;
+    mapT.x = NX.clamp(mapT.x, Math.min(0, W - VW * mapT.k), Math.max(0, W - VW * mapT.k));
+    mapT.y = NX.clamp(mapT.y, Math.min(0, H - VH * mapT.k), Math.max(0, H - VH * mapT.k));
+  }
+  function applyMap(el) { clampMap(el); const n = el.querySelector('#mapNodes'); if (n) n.style.transform = `translate(${mapT.x}px,${mapT.y}px) scale(${mapT.k})`; }
   function bindMapPan(el) {
-    const st = el.querySelector('#mapStage'); let d = null;
-    st.onpointerdown = (e) => { if (e.target.closest('.wnode')) return; d = { x: e.clientX, y: e.clientY, ox: mapT.x, oy: mapT.y }; st.setPointerCapture(e.pointerId); };
-    st.onpointermove = (e) => { if (!d) return; mapT.x = d.ox + e.clientX - d.x; mapT.y = d.oy + e.clientY - d.y; applyMap(el); };
+    const st = el.querySelector('#mapStage'); let d = null, moved = false;
+    st.onpointerdown = (e) => { d = { x: e.clientX, y: e.clientY, ox: mapT.x, oy: mapT.y }; moved = false; };
+    st.onpointermove = (e) => { if (!d) return; if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) moved = true; if (moved) { mapT.x = d.ox + e.clientX - d.x; mapT.y = d.oy + e.clientY - d.y; applyMap(el); } };
     st.onpointerup = () => (d = null);
-    st.onwheel = (e) => { e.preventDefault(); const f = e.deltaY < 0 ? 1.1 : 1 / 1.1, r = st.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; const k = NX.clamp(mapT.k * f, 0.35, 1.6); mapT.x = mx - (mx - mapT.x) * (k / mapT.k); mapT.y = my - (my - mapT.y) * (k / mapT.k); mapT.k = k; applyMap(el); };
+    st.addEventListener('click', (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+    st.onwheel = (e) => { e.preventDefault(); const f = e.deltaY < 0 ? 1.1 : 1 / 1.1, r = st.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; const W = st.clientWidth, H = st.clientHeight, min = Math.min(W / VW, H / VH); const k = NX.clamp(mapT.k * f, min, min * 2.4); mapT.x = mx - (mx - mapT.x) * (k / mapT.k); mapT.y = my - (my - mapT.y) * (k / mapT.k); mapT.k = k; applyMap(el); };
     window.addEventListener('resize', () => { if (ui.cur === 'map') layoutMap(el); });
   }
-  function drawCracks(x, seed, S, amt) {
-    if (amt <= 0) return;
-    const r = NX.rng(seed); x.strokeStyle = 'rgba(99,226,212,.75)'; x.lineWidth = 1.6;
-    for (let i = 0; i < Math.ceil(6 * amt); i++) { let px = S / 2 + (r() - 0.5) * S * 0.3, py = S / 2 + (r() - 0.5) * S * 0.3; const a = r() * 6.28; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 6; k++) { px += Math.cos(a + (r() - 0.5)) * S * 0.09; py += Math.sin(a + (r() - 0.5)) * S * 0.09; x.lineTo(px, py); } x.stroke(); }
-  }
-  async function paintMap(cv) {
-    const dpr = Math.min(1.5, devicePixelRatio || 1), W = (cv.width = Math.round(innerWidth * dpr)), H = (cv.height = Math.round(innerHeight * dpr));
-    let bg; try { bg = await NX.catalog.render(NX.catalog.ref('cosmos-hubble-4'), W, H); } catch (e) {}
-    const c = cv.getContext('2d'), P = NX.profile.get(), r = NX.rng(3), stars = Array.from({ length: 120 }, () => [r() * W, r() * H, r() * 1.6 + 0.3, r() * 6.28]);
-    const reduced = P.settings.motion;
-    cancelAnimationFrame(mapAnim);
-    const frame = (now) => {
-      c.fillStyle = '#0a0712'; c.fillRect(0, 0, W, H);
-      if (bg) { c.globalAlpha = 0.55; c.drawImage(bg, 0, 0); c.globalAlpha = 1; }
-      c.fillStyle = 'rgba(20,15,28,.45)'; c.fillRect(0, 0, W, H);
-      for (const s of stars) { c.fillStyle = `rgba(255,248,230,${0.35 + 0.35 * Math.sin(now / 900 + s[3])})`; c.fillRect(s[0], s[1], s[2] * dpr, s[2] * dpr); }
-      // hilos dorados entre mundos (sólidos si ya se recorrieron)
-      const pt = (w) => [(mapT.x + w.pos[0] * VW * mapT.k) * dpr, (mapT.y + (w.pos[1] * VH + 80) * mapT.k) * dpr];
-      for (let i = 1; i < NX.WORLDS.length; i++) {
-        const a = pt(NX.WORLDS[i - 1]), b = pt(NX.WORLDS[i]), ok = (P.campaign[NX.WORLDS[i - 1].id] || {}).restored;
-        c.strokeStyle = ok ? 'rgba(242,196,90,.85)' : 'rgba(212,176,114,.25)'; c.lineWidth = (ok ? 2.5 : 1.5) * dpr;
-        c.setLineDash(ok ? [] : [6 * dpr, 8 * dpr]); c.lineDashOffset = reduced ? 0 : -now / 60;
-        c.beginPath(); c.moveTo(a[0], a[1]); const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 - 40 * dpr; c.quadraticCurveTo(mx, my, b[0], b[1]); c.stroke();
-      }
-      c.setLineDash([]);
-      if (!reduced) mapAnim = requestAnimationFrame(frame);
-    };
-    mapAnim = requestAnimationFrame(frame);
-    window.addEventListener('pointermove', () => { if (reduced && ui.cur === 'map') frame(performance.now()); });
-  }
-
   /* ======================= MUNDO ======================= */
   ui.register('world', {
     music: (id) => (NX.world(id) || {}).music || 'menu',
