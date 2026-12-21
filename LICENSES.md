@@ -38,6 +38,8 @@ Generadas por el autor con ChatGPT (OpenAI) a partir de los prompts del proyecto
 | `assets/art/mundo-neon-1.jpg` … `mundo-neon-5.jpg` | Los 5 puzles de campaña de Neon City |
 | `assets/art/mundo-abismo-fondo.jpg` | Fondo y cinemáticas del Abismo |
 | `assets/art/mundo-abismo-1.jpg` … `mundo-abismo-5.jpg` | Los 5 puzles de campaña del Abismo |
+| `assets/art/mundo-eldoria-fondo.jpg` | Fondo y cinemáticas de Eldoria |
+| `assets/art/mundo-eldoria-1.jpg` … `mundo-eldoria-5.jpg` | Los 5 puzles de campaña de Eldoria |
 
 ## Tipografías
 

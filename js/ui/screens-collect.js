@@ -190,7 +190,7 @@
       if (c.kind === 'aura') return NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), aura: c.key, still: true });
       if (c.kind === 'acc') return NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), aura: P.equip.aura, acc: { [c.key]: 1 }, still: true });
       const col = (SWC[c.kind] || {})[c.key] || '#555';
-      if (c.kind === 'table') return `<span class="swatch" style="background:${col} var(--tex-velvet)"></span>`;
+      if (c.kind === 'table') return `<canvas class="swatch mesa" data-mesa="${c.key}" width="180" height="120"></canvas>`;
       return `<span class="swatch round" style="background:radial-gradient(circle,${col},transparent 70%)">${I(c.kind === 'snd' ? 'sound' : 'star')}</span>`;
     };
     const nm = (c) => (c.kind === 'skin' ? L(NX.brand.SKINS[c.key].name) : c.kind === 'table' ? L(ui.TABLE_NAMES[c.key]) : c.name ? L(c.name) : c.key);
@@ -200,6 +200,7 @@
         : `<div class="row" style="justify-content:center">${c.kind === 'snd' ? `<button class="btn sm" data-try="${c.key}">${L({ es: 'Escuchar', en: 'Listen' })}</button>` : ''}<button class="btn sm ${can ? 'pri' : ''}" data-cbuy="${c.id}" ${can ? '' : 'disabled'}>${c.coins ? I('coin') + c.coins : I('shard') + c.shards}</button></div>`}</div>`; }).join('')}</div>
       ${earned.length ? `<h3 style="margin:28px 0 10px">${L({ es: 'Se consiguen jugando', en: 'Earned by playing' })}</h3><div class="earned">${earned.map((c) => `<span class="chip ${P.owned.includes(c.id) ? 'gold' : ''}">${P.owned.includes(c.id) ? '✓' : I('lock')} ${esc(nm(c))} · <span class="muted">${esc(howTo(c))}</span></span>`).join('')}</div>` : ''}
       <p class="muted" style="font-size:14px;margin-top:18px">${L({ es: 'Lo que compres se equipa en Personalización.', en: 'Equip what you buy in Customisation.' })} <button class="link" data-go="custom">${t('menu.custom')} ›</button></p>`;
+    box.querySelectorAll('canvas[data-mesa]').forEach((cv, i) => setTimeout(() => NX.mesas.preview(cv, cv.dataset.mesa), 30 * i));
     box.querySelectorAll('[data-try]').forEach((b) => (b.onclick = () => { const cur = NX.audio.get().snd; NX.audio.set({ snd: b.dataset.try }); NX.audio.play('snap', 2); setTimeout(() => NX.audio.set({ snd: cur }), 600); }));
     box.querySelectorAll('[data-cbuy]').forEach((b) => (b.onclick = async () => {
       const c = NX.profile.COSMETICS.find((x) => x.id === b.dataset.cbuy);

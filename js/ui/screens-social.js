@@ -46,11 +46,13 @@
       if (dressTab === 'skin') { const s = NX.brand.SKINS[c.key]; sw = `<span style="width:100%;height:100%;background:linear-gradient(135deg,${s.cloak[0]},${s.cloak[1]});border:3px solid ${s.trim};border-radius:50%"></span>`; }
       else if (dressTab === 'aura') { const a = NX.brand.AURAS[c.key]; sw = `<span style="width:70%;height:70%;border-radius:50%;background:${a === 'prism' ? 'conic-gradient(#ff7fc8,#ffe08a,#63e2d4,#b88cff,#ff7fc8)' : a || 'transparent'};box-shadow:0 0 14px ${a && a !== 'prism' ? a : '#fff'}"></span>`; }
       else if (dressTab === 'music' || dressTab === 'bg') sw = `<span data-th="${c.key}" style="width:100%;height:100%"></span>`;
+      else if (dressTab === 'table') sw = `<canvas data-mesa="${c.key}" width="112" height="112" style="width:100%;height:100%;display:block"></canvas>`;
       else if (dressTab === 'acc') sw = I({ scarf: 'flag', frost: 'star', mask: 'eye', crown: 'star', halo: 'ghost' }[c.key] || 'star');
       else sw = `<span style="width:100%;height:100%;background:${(SW[dressTab] || {})[c.key] || '#555'}"></span>`;
       const nm = c.kind === 'skin' ? L(NX.brand.SKINS[c.key].name) : c.kind === 'table' ? L(ui.TABLE_NAMES[c.key]) : c.name ? L(c.name) : c.key;
       return `<button class="sw ${on ? 'on' : ''} ${own ? '' : 'lock'}" data-cos="${c.id}" title="${esc(nm)}"><span class="s">${sw}</span><span>${esc(nm)}</span>${own ? '' : `<span class="p">${howto(c)}</span>`}</button>`;
     }).join('')}</div>${dressTab === 'music' ? `<p class="muted" style="font-size:14px">${L({ es: 'La música elegida suena en el menú. Pulsa una pista desbloqueada para escucharla.', en: 'The chosen music plays in the menu. Tap an unlocked track to hear it.' })}</p>` : ''}`;
+    box.querySelectorAll('canvas[data-mesa]').forEach((cv, i) => setTimeout(() => NX.mesas.preview(cv, cv.dataset.mesa), 30 * i));
     box.querySelectorAll('[data-th]').forEach(async (h) => { const w = NX.world(h.dataset.th); if (!w) return; try { const cv = await NX.catalog.render(NX.catalog.ref(NX.catalog.HERO[w.id]), 112, 112); cv.style.cssText = 'width:100%;height:100%'; h.appendChild(cv); } catch (e) {} });
     box.querySelectorAll('[data-cos]').forEach((b) => (b.onclick = async () => {
       const c = NX.profile.COSMETICS.find((x) => x.id === b.dataset.cos);

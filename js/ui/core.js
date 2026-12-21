@@ -85,7 +85,7 @@
     for (const c of unlocked || []) { if (NX.shell) NX.shell.notify('custom', NX.L({ es: 'Nuevo objeto', en: 'New item' }), ui.cosName(c), false); else ui.toast(ui.cosName(c)); }
   };
   ui.cosName = (c) => (c.name ? NX.L(c.name) : c.kind === 'skin' ? NX.L(NX.brand.SKINS[c.key].name) : c.kind === 'table' ? NX.L(TABLE_NAMES[c.key] || { es: c.key, en: c.key }) : c.key);
-  const TABLE_NAMES = { nogal: { es: 'Nogal', en: 'Walnut' }, roble: { es: 'Roble claro', en: 'Light oak' }, fieltro: { es: 'Fieltro verde', en: 'Green felt' }, pizarra: { es: 'Pizarra', en: 'Slate' }, lino: { es: 'Lino', en: 'Linen' }, noche: { es: 'Mármol nocturno', en: 'Night marble' }, terracota: { es: 'Terracota', en: 'Terracotta' } };
+  const TABLE_NAMES = { nogal: { es: 'Nogal', en: 'Walnut' }, roble: { es: 'Roble claro', en: 'Light oak' }, fieltro: { es: 'Fieltro verde', en: 'Green felt' }, pizarra: { es: 'Pizarra', en: 'Slate' }, lino: { es: 'Lino', en: 'Linen' }, noche: { es: 'Mármol nocturno', en: 'Night marble' }, terracota: { es: 'Baldosa de terracota', en: 'Terracotta tiles' }, cuero: { es: 'Cuero', en: 'Leather' }, terciopelo: { es: 'Terciopelo', en: 'Velvet' }, astral: { es: 'Tapete astral', en: 'Astral cloth' } };
   ui.TABLE_NAMES = TABLE_NAMES;
 
   /* ---------- cartas ---------- */

@@ -10,45 +10,8 @@
   const rotV = (k, x, y) => (k === 0 ? [x, y] : k === 1 ? [-y, x] : k === 2 ? [-x, -y] : [y, -x]);
   const TRAY_NAMES = ['General', 'Cálidos', 'Verdes', 'Fríos', 'Oscuros', 'Claros'];
 
-  /* ---------- texturas de mesa ---------- */
-  const TABLES = {
-    nogal: { name: 'Nogal', base: '#4a3022', line: 'rgba(25,12,6,0.35)', light: 'rgba(255,210,160,0.06)', kind: 'wood' },
-    roble: { name: 'Roble claro', base: '#b08356', line: 'rgba(80,45,20,0.28)', light: 'rgba(255,240,210,0.1)', kind: 'wood' },
-    fieltro: { name: 'Fieltro verde', base: '#1f4a37', kind: 'felt' },
-    pizarra: { name: 'Pizarra', base: '#2a3036', kind: 'felt' },
-    lino: { name: 'Lino', base: '#d9cdb8', kind: 'linen' },
-    noche: { name: 'Mármol nocturno', base: '#16161d', kind: 'marble' },
-    terracota: { name: 'Terracota', base: '#8c4a30', kind: 'felt' },
-  };
-  function tableTexture(id) {
-    const T = TABLES[id] || TABLES.nogal, S = 512, cv = NX.canvas(S, S), c = cv.getContext('2d'), r = NX.rng(NX.hash(id)), n = NX.noise(NX.hash(id) + 7);
-    c.fillStyle = T.base; c.fillRect(0, 0, S, S);
-    if (T.kind === 'wood') {
-      // vetas periódicas en ambos ejes para que el mosaico no tenga costuras
-      for (let i = 0; i < 70; i++) {
-        const y0 = r() * S, k1 = 1 + Math.floor(r() * 3), k2 = 3 + Math.floor(r() * 4), p1 = r() * 6.28, p2 = r() * 6.28, a1 = 4 + r() * 10, a2 = 1 + r() * 4;
-        c.strokeStyle = r() < 0.7 ? T.line : T.light; c.lineWidth = 0.6 + r() * 2.2;
-        for (const off of [-S, 0, S]) {
-          c.beginPath();
-          for (let x = 0; x <= S; x += 4) { const y = y0 + off + Math.sin((x / S) * 6.2832 * k1 + p1) * a1 + Math.sin((x / S) * 6.2832 * k2 + p2) * a2; x ? c.lineTo(x, y) : c.moveTo(x, y); }
-          c.stroke();
-        }
-      }
-    } else if (T.kind === 'linen') {
-      for (let i = 0; i < 2600; i++) { c.fillStyle = r() < 0.5 ? 'rgba(120,100,70,0.12)' : 'rgba(255,255,255,0.18)'; const x = r() * S, y = r() * S; r() < 0.5 ? c.fillRect(x, y, 6 + r() * 10, 1) : c.fillRect(x, y, 1, 6 + r() * 10); }
-    } else if (T.kind === 'marble') {
-      for (let i = 0; i < 14; i++) {
-        c.strokeStyle = `rgba(200,190,220,${0.03 + r() * 0.08})`; c.lineWidth = 0.5 + r() * 2.5;
-        let x = r() * S, y = 0; c.beginPath(); c.moveTo(x, y);
-        while (y < S) { x += (n(x / 90, y / 90 + i) - 0.5) * 22; y += 8; c.lineTo(x, y); }
-        c.stroke();
-      }
-    }
-    const img = c.getImageData(0, 0, S, S), d = img.data;
-    for (let i = 0; i < d.length; i += 4) { const v = (r() - 0.5) * (T.kind === 'felt' ? 22 : 12); d[i] += v; d[i + 1] += v; d[i + 2] += v; }
-    c.putImageData(img, 0, 0);
-    return cv;
-  }
+  /* las mesas son materiales procedurales: ver js/engine/tables.js */
+  const TABLES = NX.mesas.TABLES;
 
   class Engine {
     constructor(canvas, trayCanvas, hooks) {
@@ -217,9 +180,13 @@
       const tr = this.trayCv.getBoundingClientRect();
       this.tw = Math.max(1, tr.width); this.th = Math.max(1, tr.height);
       this.trayCv.width = Math.round(this.tw * dpr); this.trayCv.height = Math.round(this.th * dpr);
-      this.dirty = true; this._drawTray();
+      this.lightCv = null; this.dirty = true; this._drawTray();
     }
-    setTable(id) { this.tableId = TABLES[id] ? id : 'nogal'; this.tableTex = tableTexture(this.tableId); this.tablePat = null; this.dirty = true; }
+    setTable(id) {
+      this.tableId = TABLES[id] ? id : 'nogal';
+      this.texQ = (this.dpr || window.devicePixelRatio || 1) >= 1.5 ? 2 : 1;       // tesela de 512 px CSS a la densidad real
+      this.tableTex = NX.mesas.texture(this.tableId, 512 * this.texQ); this.tablePat = null; this.lightCv = null; this.dirty = true;
+    }
     bounds() {
       let x0 = 0, y0 = 0, x1 = this.W, y1 = this.H;
       for (const g of this.groups.values()) {
@@ -297,8 +264,12 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       if (!this.tablePat) this.tablePat = ctx.createPattern(this.tableTex, 'repeat');
       const ex = dpr * (this.w / 2 - this.cam.x * z), ey = dpr * (this.h / 2 - this.cam.y * z);
-      try { this.tablePat.setTransform(new DOMMatrix([dpr, 0, 0, dpr, ex % (512 * dpr), ey % (512 * dpr)])); } catch (e) {}
+      const tq = dpr / (this.texQ || 1);
+      try { this.tablePat.setTransform(new DOMMatrix([tq, 0, 0, tq, ex % (512 * dpr), ey % (512 * dpr)])); } catch (e) {}
       ctx.fillStyle = this.tablePat; ctx.fillRect(0, 0, this.cv.width, this.cv.height);
+      // luz de lámpara y viñeteado (fijos en pantalla, como la luz de una habitación)
+      if (!this.lightCv || this.lightCv.width !== this.cv.width || this.lightCv.height !== this.cv.height) this.lightCv = NX.mesas.light(this.tableId, this.cv.width, this.cv.height);
+      ctx.drawImage(this.lightCv, 0, 0);
       const k = dpr * z;
       ctx.setTransform(k, 0, 0, k, ex, ey);
       // marco
@@ -918,5 +889,5 @@
   NX.Engine = Engine;
   NX.TABLES = TABLES;
   NX.TRAY_NAMES = TRAY_NAMES;
-  NX.tableTexture = tableTexture;
+  NX.tableTexture = (id) => NX.mesas.texture(id, 512);
 })();

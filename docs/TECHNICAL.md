@@ -54,3 +54,7 @@ Selección automática en `backend.init()`:
 
 ## Accesibilidad
 Navegación por teclado (Tab, Intro, Escape, atajos en partida), foco visible, `aria-label` en controles, textos de estado con `aria-live`, alto contraste, movimiento reducido (también respeta `prefers-reduced-motion`), escala de texto y tema claro.
+
+## Mesas de juego
+
+`js/engine/tables.js` genera las 10 mesas por código, sin imágenes: madera en tablones (vetas, poros y juntas), fieltro, lino tejido, pizarra, baldosa de terracota, mármol con vetas, cuero granulado (celdas de Worley), terciopelo y tapete astral. Cada textura es periódica: usa ruido de valor con una rejilla que se repite y un hash entero por punto. Se genera a 512 px CSS por la densidad real de la pantalla (hasta 1024 px) y se guarda en caché. El motor añade encima una luz de lámpara y un viñeteado propios de cada mesa. Las miniaturas de la tienda y de la personalización salen del mismo generador.
