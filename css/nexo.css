@@ -690,3 +690,61 @@ body[data-playing="done"] #hud{z-index:90}
 #mapTitle{display:none!important}
 .wnode.hot .lab{bottom:auto;top:calc(50% + var(--r) * .42);transform:translate(-50%,0)}
 .wnode.hot:hover .lab{border-color:var(--goldhi)}
+/* ===== integración del arte pintado (v2) ===== */
+/* Vesper de pie delante del portal: tamaño de escena, sin contorno, iluminado por el portal y con sombra en el suelo */
+.hub{grid-template-columns:minmax(0,1fr) min(36vw,560px)}
+.hub #hero{position:relative;height:74vh;align-self:end;margin-bottom:5vh;animation:none!important}
+.screen.enter .hub #hero{animation:heroIn .9s cubic-bezier(.2,.8,.2,1) both!important}
+.hub #hero .vfig{position:relative;z-index:2;filter:brightness(.9) saturate(.95) contrast(1.04) drop-shadow(-6px 0 10px rgba(99,226,212,.22)) drop-shadow(0 18px 24px rgba(0,0,0,.55))}
+.hub #hero .backlight{position:absolute;z-index:1;left:50%;top:38%;width:120%;aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(120,230,220,.28),rgba(99,226,212,.08) 40%,transparent 68%);animation:breathe 5s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.7}}
+.hub #hero .ground{position:absolute;z-index:1;left:50%;bottom:-1.5%;width:62%;height:7%;transform:translateX(-50%);background:radial-gradient(ellipse,rgba(0,0,0,.75),transparent 70%)}
+#v-menu::before{background:linear-gradient(90deg,rgba(12,9,17,.88) 0,rgba(12,9,17,.62) 36%,rgba(12,9,17,.08) 62%),linear-gradient(0deg,rgba(12,9,17,.55),transparent 28%),url(../assets/art/ui-menu-santuario.jpg) 62% 60%/cover}
+/* los mosaicos son ventanas sobre el mismo mundo pintado */
+.tile{border-color:rgba(212,176,114,.45);box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 0 1px rgba(0,0,0,.6)}
+.tile::after{content:"";position:absolute;inset:4px;z-index:2;pointer-events:none;border:1px solid rgba(243,220,164,.18);border-radius:4px}
+.tile .ti-img::after{background:linear-gradient(180deg,rgba(14,10,20,0) 35%,rgba(14,10,20,.88))}
+.tile .ti-img canvas{filter:saturate(.95) brightness(.95)}
+@media(max-width:860px){.hub #hero{display:none}}
+/* ===== museo: sala pintada a pantalla completa ===== */
+#v-museum{overflow:hidden;padding-top:0!important}
+.mstage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:url(../assets/art/ui-museo-sala.jpg) center/100% 100% no-repeat;--u:9px}
+.mstage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(8,6,12,.55))}
+/* la pared verde ocupa aprox. x 22–80 %, y 26–72 % */
+.mwall{position:absolute;left:23%;width:56%;top:29%;height:36%;display:flex;align-items:center;justify-content:space-evenly;gap:calc(var(--u)*2);z-index:1}
+.mwork{position:relative;display:flex;flex-direction:column;align-items:center;transition:transform .25s}
+.mwork:hover,.mwork:focus-visible{transform:translateY(calc(var(--u)*-.4));outline:none}
+.mframe{display:block;padding:calc(var(--u)*.9);background:linear-gradient(135deg,#6b4d1c,#e2c071 28%,#8a6526 52%,#d4ae62 78%,#5e4318);box-shadow:0 calc(var(--u)*1.2) calc(var(--u)*2) rgba(0,0,0,.6),inset 0 0 0 2px #3e2b0f,inset 0 0 0 calc(var(--u)*.45) rgba(255,236,180,.22)}
+.mwork:hover .mframe,.mwork:focus-visible .mframe{box-shadow:0 calc(var(--u)*1.2) calc(var(--u)*2) rgba(0,0,0,.6),0 0 calc(var(--u)*3) rgba(255,220,140,.45),inset 0 0 0 2px #3e2b0f}
+.mframe canvas{display:block;height:calc(var(--u)*20);width:auto;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5)}
+.mwork.done .mframe::before{content:"";position:absolute;left:50%;top:calc(var(--u)*-7);width:calc(var(--u)*16);height:calc(var(--u)*30);transform:translateX(-50%);background:radial-gradient(ellipse at 50% 0,rgba(255,225,160,.22),transparent 65%);pointer-events:none}
+.veil{display:grid;place-items:center;height:calc(var(--u)*20);aspect-ratio:1;background:linear-gradient(100deg,rgba(255,255,255,.05) 0 8%,transparent 8% 20%,rgba(0,0,0,.25) 20% 28%,transparent 28% 44%,rgba(255,255,255,.06) 44% 52%,transparent 52% 70%,rgba(0,0,0,.28) 70% 78%,transparent 78%),linear-gradient(180deg,#5a1f2a,#3a1019);box-shadow:inset 0 calc(var(--u)*-2) calc(var(--u)*3) rgba(0,0,0,.45)}
+.veil span{padding:calc(var(--u)*.4) calc(var(--u)*1.2);font:600 calc(var(--u)*1.35) var(--hd);color:#f3dca4;background:rgba(20,10,12,.55);border:1px solid rgba(243,220,164,.35)}
+.veil .ico{width:calc(var(--u)*2.2);height:calc(var(--u)*2.2)}
+.mplaque{position:absolute;top:calc(100% + var(--u)*1.6);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(var(--u)*24);padding:calc(var(--u)*.6) calc(var(--u)*1.2);background:linear-gradient(#f1e3bf,#d9c595);color:#2a1f12;box-shadow:0 4px 10px rgba(0,0,0,.45);text-align:center;line-height:1.2}
+.mplaque b{display:block;font:600 calc(var(--u)*1.35) var(--hd)}
+.mplaque small{display:block;font-size:calc(var(--u)*1.05);color:#5a4630}
+.mplaque i{display:block;font-style:normal;font-size:calc(var(--u)*1);color:#8a6526;font-weight:700}
+.mhead{position:absolute;z-index:3;left:max(18px,2vw);top:76px;max-width:340px;padding:14px 18px}
+.mhead h1{font-size:28px;color:var(--goldhi)}
+.mhead p{margin:4px 0;color:var(--bone2)}
+.mhead small{display:flex;gap:6px;align-items:flex-start;color:var(--mute);font-size:12.5px}
+.mhead small .ico{width:14px;height:14px;flex:none;margin-top:2px}
+.mnav{position:absolute;z-index:3;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:8px;background:rgba(14,10,20,.8);border:1px solid var(--line);border-radius:6px;backdrop-filter:blur(4px)}
+.mroom{display:flex;flex-direction:column;align-items:center;min-width:220px}
+.mroom small{font:800 11px var(--bd);letter-spacing:.2em;text-transform:uppercase;color:var(--rift)}
+.mroom b{font:600 20px var(--hd);display:flex;gap:6px;align-items:center}
+.mroom .ico{width:16px;height:16px}
+@media(max-width:760px){.mhead{display:none}}
+.mwork.done .mframe::before{display:none}
+.mframe{position:relative}
+.mframe canvas,.veil{height:calc(var(--u)*14.5)!important;max-width:calc(var(--u)*24)}
+.mframe canvas{object-fit:cover}
+.mwall{justify-content:center;gap:calc(var(--u)*3.2)}
+.mwork::before{content:"";position:absolute;left:50%;bottom:100%;width:2px;height:calc(var(--u)*3.5);background:linear-gradient(#6b4d1c,#c9a45a);transform:translateX(-50%)}
+.mplaque{top:calc(100% + var(--u)*1.2)}
+.mframe canvas,.veil{height:calc(var(--u)*13)!important;max-width:calc(var(--u)*17)}
+.mwall{left:21%;width:60%}
+/* apertura de sobres: el sobre flota sobre la llama del altar */
+#opening #opEnv{margin-bottom:22vh;filter:drop-shadow(0 30px 30px rgba(0,0,0,.6)) drop-shadow(0 0 40px rgba(99,226,212,.35))}
+#opening::after{content:"";position:absolute;left:50%;bottom:16vh;width:34vw;height:30vh;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 80%,rgba(99,226,212,.35),transparent 65%);pointer-events:none;animation:breathe 2.4s ease-in-out infinite}

@@ -54,7 +54,7 @@
     return null;
   };
   /* Referencia corta de imagen → origen ('m:' = obra del museo) */
-  C.ref = (s) => (s.startsWith('m:') ? { t: 'museum', id: s.slice(2) } : s.startsWith('a:') ? { t: 'art', id: s.slice(2) } : { t: 'lib', id: s });
+  C.ref = (s) => (s.startsWith('m:') ? { t: 'museum', id: s.slice(2) } : s.startsWith('a:') ? (s.includes('#') ? { t: 'art', id: s.slice(2, s.indexOf('#')), crop: s.slice(s.indexOf('#') + 1).split(',').map(Number) } : { t: 'art', id: s.slice(2) }) : { t: 'lib', id: s });
 
   C.load = async function () {
     if (C.ready) return;
@@ -108,7 +108,7 @@
   /* Carga de la imagen de una carta como lienzo listo para cortar */
   const cache = new Map();
   C.image = function (src) {
-    const key = JSON.stringify(src);
+    const key = C.url(src);
     if (cache.has(key)) return cache.get(key);
     const p = new Promise((res, rej) => {
       const url = C.url(src);
@@ -127,9 +127,10 @@
   C.render = async function (src, W, H) {
     const img = await C.image(src);
     const cv = NX.canvas(W, H), c = cv.getContext('2d');
-    const sc = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+    const [cx, cy, cw, ch] = src.crop || [0, 0, img.naturalWidth, img.naturalHeight];
+    const sc = Math.max(W / cw, H / ch);
     c.imageSmoothingQuality = 'high';
-    c.drawImage(img, (W - img.naturalWidth * sc) / 2, (H - img.naturalHeight * sc) / 2, img.naturalWidth * sc, img.naturalHeight * sc);
+    c.drawImage(img, cx, cy, cw, ch, (W - cw * sc) / 2, (H - ch * sc) / 2, cw * sc, ch * sc);
     if (src.t === 'fx') return NX.styles.apply(src.fx, cv, NX.hash(src.id));
     return cv;
   };

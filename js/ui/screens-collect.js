@@ -266,22 +266,35 @@
 
   /* ======================= MUSEO ======================= */
   const TIERS = [50, 100, 200, 500];
+  /* El museo es una sala pintada a pantalla completa (ui-museo-sala). Las obras cuelgan en la pared verde a escala;
+     se recorre sala por sala. Las coordenadas están en % de la imagen (1536×1024). */
+  let roomIdx = 0;
   ui.register('museum', {
     music: 'galeria', amb: 'museo',
     show(el) {
-      const P = NX.profile.get(), full = !!(P.campaign.galeria || {}).restored;
-      const restored = Object.keys(P.museum).length;
-      el.innerHTML = `<div class="wrap">${ui.top(t('museum.title'), t('museum.sub') + ` · ${restored}/${NX.MUSEUM.length}`)}
-        ${full ? '' : `<p class="chip" style="margin-bottom:14px">${I('lock')} ${t('museum.lockedHint')}</p>`}
-        ${NX.MUSEUM_ROOMS.map((room, ri) => { const open = full || ri < 3; const works = NX.MUSEUM.filter((m) => m.room === ri); return `<h2 style="margin:26px 0 10px">${esc(L(room))}${open ? '' : ' ' + I('lock')}</h2><div class="hall"><div class="wall">${works.map((m) => {
+      const P = NX.profile.get(), full = !!(P.campaign.galeria || {}).restored, restored = Object.keys(P.museum).length;
+      const rooms = NX.MUSEUM_ROOMS.length;
+      roomIdx = NX.clamp(roomIdx, 0, rooms - 1);
+      const open = full || roomIdx < 3, works = NX.MUSEUM.filter((m) => m.room === roomIdx);
+      el.innerHTML = `<div class="mstage" id="mStage"><div class="mwall">${works.map((m) => {
           const r = P.museum[m.id];
-          return `<button class="exhibit" data-m="${m.id}" ${open ? '' : 'disabled'}><span class="spot"></span>${r ? `<span class="frame"><canvas data-mimg="${m.id}" height="240"></canvas></span>` : `<span class="frame empty"><span class="linen" style="--ar:${1}">${open ? t('museum.empty') : t('locked')}</span></span>`}<span class="plaque"><b>${esc(L(m.title))}</b><br>${esc(m.author)} · ${esc(m.date)}${r ? `<br><small>${r.tiers.sort((a, b) => a - b).join(' · ')} ${t('pieces')}</small>` : ''}</span></button>`;
-        }).join('')}</div></div>`; }).join('')}</div>`;
+          return `<button class="mwork ${r ? 'done' : 'veiled'}" data-m="${m.id}" ${open ? '' : 'disabled'} aria-label="${esc(L(m.title))}">
+            <span class="mframe">${r ? `<canvas data-mimg="${m.id}"></canvas>` : `<span class="veil" data-ar="${m.id}"><span>${open ? esc(t('museum.empty')) : I('lock')}</span></span>`}</span>
+            <span class="mplaque"><b>${esc(L(m.title))}</b><small>${esc(m.author)} · ${esc(m.date)}</small>${r ? `<i>✦ ${r.tiers.sort((x, y) => x - y).join(' · ')} ${t('pieces')}</i>` : ''}</span></button>`;
+        }).join('')}</div></div>
+        <div class="mhead glass"><h1>${t('museum.title')}</h1><p>${restored}/${NX.MUSEUM.length} ${L({ es: 'obras restauradas', en: 'works restored' })}</p>${full ? '' : `<small>${I('lock')} ${t('museum.lockedHint')}</small>`}</div>
+        <div class="mnav"><button class="hbtn" id="mPrev" ${roomIdx ? '' : 'disabled'} aria-label="${esc(L({ es: 'Sala anterior', en: 'Previous room' }))}">${I('back')}</button>
+          <div class="mroom"><small>${L({ es: 'Sala', en: 'Room' })} ${roomIdx + 1}/${rooms}</small><b>${esc(L(NX.MUSEUM_ROOMS[roomIdx]))}${open ? '' : ' ' + I('lock')}</b></div>
+          <button class="hbtn" id="mNext" ${roomIdx < rooms - 1 ? '' : 'disabled'} aria-label="${esc(L({ es: 'Sala siguiente', en: 'Next room' }))}" style="transform:scaleX(-1)">${I('back')}</button></div>`;
+      const fit = () => { const st = el.querySelector('#mStage'); if (!st) return; const W = innerWidth, H = innerHeight, k = Math.max(W / 1536, H / 1024); st.style.width = 1536 * k + 'px'; st.style.height = 1024 * k + 'px'; st.style.setProperty('--u', (1024 * k) / 100 + 'px'); };
+      fit(); window.addEventListener('resize', fit);
       el.querySelectorAll('[data-mimg]').forEach(async (cv) => {
-        try { const src = { t: 'museum', id: cv.dataset.mimg }, ar = await NX.catalog.aspect(src), H = 480, W = Math.round(H * ar); const r = await NX.catalog.render(src, W, H); cv.width = W; cv.height = H; cv.style.height = 'var(--h,240px)'; cv.getContext('2d').drawImage(r, 0, 0); } catch (e) {}
+        try { const src = { t: 'museum', id: cv.dataset.mimg }, ar = await NX.catalog.aspect(src), H = 520, W = Math.round(H * ar); const r = await NX.catalog.render(src, W, H); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(r, 0, 0); } catch (e) {}
       });
-      el.querySelectorAll('.linen').forEach(async (ln) => { const id = ln.closest('[data-m]').dataset.m; try { const ar = await NX.catalog.aspect({ t: 'museum', id }); ln.style.setProperty('--ar', ar.toFixed(3)); } catch (e) {} });
+      el.querySelectorAll('[data-ar]').forEach(async (v) => { try { const ar = await NX.catalog.aspect({ t: 'museum', id: v.dataset.ar }); v.style.aspectRatio = ar.toFixed(3); } catch (e) {} });
       el.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => ficha(b.dataset.m)));
+      el.querySelector('#mPrev').onclick = () => { roomIdx--; NX.audio.play('page'); ui.go('museum'); };
+      el.querySelector('#mNext').onclick = () => { roomIdx++; NX.audio.play('page'); ui.go('museum'); };
     },
   });
   function ficha(id) {
