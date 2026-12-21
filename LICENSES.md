@@ -26,6 +26,8 @@ Generadas por el autor con ChatGPT (OpenAI) a partir de los prompts del proyecto
 | `assets/art/cine-final-1.jpg` … `cine-final-3.jpg` | Cinemática del final |
 | `assets/art/mundo-santuario-fondo.jpg` | Fondo y cinemáticas del Santuario |
 | `assets/art/mundo-santuario-1.jpg` … `mundo-santuario-5.jpg` | Los 5 puzles de campaña del Santuario |
+| `assets/art/mundo-frostheim-fondo.jpg` | Fondo y cinemáticas de Frostheim |
+| `assets/art/mundo-frostheim-1.jpg` … `mundo-frostheim-5.jpg` | Los 5 puzles de campaña de Frostheim |
 
 ## Tipografías
 

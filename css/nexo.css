@@ -845,3 +845,4 @@ body[data-playing="done"] #hud{z-index:90}
 @keyframes reveal{0%{opacity:0;filter:brightness(.05)}35%{opacity:1;filter:brightness(.25)}100%{opacity:1;filter:none}}
 @keyframes glowUp{0%{opacity:0}100%{opacity:1}}
 @keyframes reveal{0%{opacity:0;filter:brightness(0)}12%{opacity:1;filter:brightness(.04)}45%{filter:brightness(.35)}100%{opacity:1;filter:none}}
+#v-world .wrap{padding-top:74px}
