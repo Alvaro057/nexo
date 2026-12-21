@@ -859,3 +859,25 @@ canvas.swatch.mesa{width:180px;height:120px;border-radius:10px;display:block;box
 /* retratos pintados: encuadre de busto, fondo oscuro con un halo del color del oro */
 img.pjface{width:100%;height:100%;object-fit:cover;object-position:50% 12%;display:block;transform:scale(1.42);transform-origin:50% 24%}
 .face:has(img.pjface){background:radial-gradient(circle at 50% 35%,#3a2c4a,#140f1c 75%)}
+/* ===== sobres pintados ===== */
+img.envimg{width:100%;height:100%;object-fit:contain;display:block;user-select:none;-webkit-user-drag:none}
+.mine-pack .env img.envimg{height:auto;filter:drop-shadow(0 8px 14px rgba(0,0,0,.6))}
+/* ===== cartas con marco pintado (2:3); la ilustración llena la ventana y el título va sobre ella ===== */
+.card{aspect-ratio:2/3;padding:0;border-radius:8px;background:#120d18;box-shadow:0 8px 18px rgba(0,0,0,.5);display:block;overflow:visible}
+.card.r5{background:#120d18}
+.card::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:url(../assets/art/carta-marco-comun.webp) center/100% 100% no-repeat}
+.card.r1::after{background-image:url(../assets/art/carta-marco-pococomun.webp)}
+.card.r2::after{background-image:url(../assets/art/carta-marco-raro.webp)}
+.card.r3::after{background-image:url(../assets/art/carta-marco-epico.webp)}
+.card.r4::after{background-image:url(../assets/art/carta-marco-legendario.webp)}
+.card.r5::after{background-image:url(../assets/art/carta-marco-mitico.webp)}
+.card .art{position:absolute;left:6.6%;right:6.5%;top:4.7%;bottom:4.6%;border-radius:0;box-shadow:none}
+.card::before{content:"";position:absolute;left:6.6%;right:6.5%;bottom:4.6%;height:36%;z-index:1;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(10,7,14,.72) 45%,rgba(10,7,14,.92))}
+.card .cn{position:absolute;z-index:2;left:11%;right:11%;bottom:calc(4.6% + 1.9em);margin:0;min-height:0;color:#f4ead4;text-shadow:0 1px 3px #000;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .cm{position:absolute;z-index:2;left:11%;right:11%;bottom:calc(4.6% + .55em);margin:0;text-shadow:0 1px 2px #000}
+.card .gem{width:12px;height:12px}
+.card .own{top:7.5%;right:10%;z-index:4}
+/* reverso pintado al abrir sobres */
+.flip{aspect-ratio:2/3}
+.flip .backf{background:url(../assets/art/carta-dorso.webp) center/100% 100% no-repeat,#1b1426;box-shadow:0 10px 30px rgba(0,0,0,.5);border-radius:14px}
+.mine-row{padding-top:12px}.mine-pack .n{top:2px;right:-4px;z-index:2}

@@ -212,7 +212,13 @@
   };
 
   /* ---------- sobres ---------- */
+  /* sobres pintados (assets/art/sobre-<tipo>.webp); el dibujo vectorial queda como respaldo */
+  const PACK_IMG = ['restaurador', 'mundos', 'artistico', 'historico', 'epico', 'legendario', 'temporada', 'misterioso'];
   B.envelope = function (type) {
+    if (PACK_IMG.includes(type)) return `<img class="envimg" src="assets/art/sobre-${type}.webp" alt="" draggable="false" decoding="async">`;
+    return B.envelopeSVG(type);
+  };
+  B.envelopeSVG = function (type) {
     const T = {
       restaurador: ['#3a2c55', '#d4b072', 'shard'], mundos: ['#1f4a5a', '#7fe0d0', 'map'], artistico: ['#5a2a3a', '#f0b8a0', 'brush'],
       historico: ['#4a3a22', '#e8d090', 'column'], epico: ['#3a1f6a', '#c9a0ff', 'star'], legendario: ['#6a4a10', '#ffe08a', 'crown'],
