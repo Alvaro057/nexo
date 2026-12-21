@@ -836,3 +836,12 @@ body[data-playing="done"] #hud{z-index:90}
 @keyframes spark{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(10px,-90px)}}
 @media (prefers-reduced-motion:reduce){.hub #hero .vbody,.hub #hero .orb{animation:none!important;opacity:1!important}.hub #hero .pflare{display:none}}
 .hub #hero .vbody:has(svg) .orb{display:none}
+/* ===== menú v3: sin desplazamientos. Vesper ya está ahí, en sombra; la luz del portal lo revela ===== */
+.hub #hero .pflare{display:none}
+.hub #hero.in .vbody{animation:reveal 1.8s ease-out forwards,breathe 6s ease-in-out 1.8s infinite}
+.hub #hero.in .backlight{animation:glowUp 1.8s ease-out forwards}
+.hub #hero.in .ground{animation:fadeIn 1.2s ease .6s forwards}
+.hub #hero.in .orb{animation:fadeIn 1.2s ease 1.2s forwards}
+@keyframes reveal{0%{opacity:0;filter:brightness(.05)}35%{opacity:1;filter:brightness(.25)}100%{opacity:1;filter:none}}
+@keyframes glowUp{0%{opacity:0}100%{opacity:1}}
+@keyframes reveal{0%{opacity:0;filter:brightness(0)}12%{opacity:1;filter:brightness(.04)}45%{filter:brightness(.35)}100%{opacity:1;filter:none}}
