@@ -225,7 +225,7 @@
     const env = ov.querySelector('#opEnv'); env.focus();
     const fx = sparks(ov.querySelector('#opCv'));
     let shakes = setInterval(() => NX.audio.play('packShake'), 700);
-    await new Promise((r) => { env.onclick = r; env.onkeydown = (e) => (e.key === 'Enter' || e.key === ' ') && r(); });
+    await new Promise((r) => { env.onclick = r; env.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') r(); }; });
     clearInterval(shakes);
     NX.audio.play('packTear'); fx.burst(innerWidth / 2, innerHeight / 2, '#f3dca4', 60);
     env.style.transition = 'transform .5s, opacity .5s'; env.style.transform = 'scale(1.3)'; env.style.opacity = '0';
@@ -245,7 +245,7 @@
       if (r.card.rar >= 2) fx.burst(rc.left + rc.width / 2, rc.top + rc.height / 2, GLOW[r.card.rar], 20 + r.card.rar * 18);
       if (!left) done();
     };
-    flips.forEach((f) => { f.onclick = () => reveal(f); f.onkeydown = (e) => (e.key === 'Enter' || e.key === ' ') && reveal(f); });
+    flips.forEach((f) => { f.onclick = () => reveal(f); f.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') reveal(f); }; });
     function done() {
       hint.remove();
       const d = document.createElement('div'); d.id = 'opDone'; d.className = 'row';

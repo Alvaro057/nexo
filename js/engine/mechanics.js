@@ -350,11 +350,32 @@
     return INFO[WORLD[worldId]] || null;
   }
 
+  /* los personajes de cada mundo explican su peculiaridad, con su voz, antes del primer puzle */
+  const TALK = {
+    santuario: [['oren', L('Este lugar aún recuerda cómo era. Fíjate: a veces dos piezas que van juntas se encienden a la vez. Es el Nexo, echándote una mano.', 'This place still remembers how it was. Look: sometimes two pieces that belong together light up at once. That is the Nexus, lending you a hand.')]],
+    frostheim: [['hilda', L('El frío de la Fractura ha congelado parte del tapiz. Si una pieza está atrapada en hielo, golpéala tres veces y se soltará.', 'The cold of the Fracture froze part of the tapestry. If a piece is trapped in ice, strike it three times and it will break free.')], ['yggr', L('Tres golpes. Ni uno menos. El hielo de aquí es antiguo.', 'Three strikes. Not one less. The ice here is old.')]],
+    nocturnia: [['morvaine', L('En mi casa no hay luz, querido. Solo tu farol. Y parpadea… a veces casi se apaga. No te asustes: vuelve.', 'There is no light in my house, dear. Only your lantern. And it flickers… sometimes it nearly dies. Do not be afraid: it comes back.')]],
+    akharet: [['neferu', L('El desierto no se está quieto. Cuando oigas el viento, llegará arena que empujará las piezas sueltas. Las que ya hayas unido pesan más y aguantan.', 'The desert never stays still. When you hear the wind, sand will push the loose pieces. The ones you have joined are heavier and hold.')]],
+    sylvaria: [['pip', L('¡Cuidado, que el bosque lo tapa todo de hojas! Algunas piezas están escondidas debajo. Levántalas y verás qué son.', 'Careful, the forest covers everything in leaves! Some pieces are hidden underneath. Pick them up and you will see what they are.')]],
+    neon: [['kaito', L('La señal de la ciudad va y viene. Cuando la pantalla se llene de ruido, espera unos segundos: se estabiliza sola.', 'The city signal comes and goes. When the screen fills with noise, wait a few seconds: it settles on its own.')], ['mira', L('Interferencia detectada. Recomendación: paciencia.', 'Interference detected. Recommendation: patience.')]],
+    abismo: [['marea', L('Aquí abajo todo flota en la corriente, también tus piezas. Las sueltas giran despacio alrededor del marco. Atrápalas al pasar.', 'Down here everything drifts in the current, your pieces too. Loose ones slowly circle the frame. Catch them as they pass.')]],
+    eldoria: [['calder', L('Ignar vigila sus tierras desde el cielo. Cuando lo veas pasar, la franja que cruce quedará chamuscada un rato. Une esas piezas y se limpiarán.', 'Ignar watches his lands from the sky. When you see him pass, the strip he crosses stays scorched for a while. Join those pieces and they will clean up.')]],
+    cronopolis: [['ada', L('Este barrio aún recuerda su pasado. De vez en cuando verás un eco: la imagen completa, solo un instante. Aprovéchalo.', 'This district still remembers its past. Every so often you will see an echo: the whole picture, just for a moment. Make the most of it.')]],
+    galeria: [['curador', L('Aurel le robó el color a mis cuadros. Cada pieza suelta está en gris; al unirla con su vecina, el color vuelve.', 'Aurel stole the colour from my paintings. Every loose piece is grey; join it to its neighbour and the colour returns.')]],
+    cosmos: [['solri', L('Aquí no hay gravedad, Restaurador. Si sueltas una pieza en movimiento, seguirá flotando hasta frenarse. Lánzalas con cuidado… o con puntería.', 'There is no gravity here, Restorer. If you let go of a moving piece, it keeps floating until it slows down. Throw them carefully… or with good aim.')]],
+    vacio: [['aurel', L('Aquí no hay un mundo: están todos. Cada imagen arrastra los males de los mundos que restauraste. ¿Los recuerdas?', 'There is no single world here: they are all here. Each picture carries the troubles of the worlds you restored. Do you remember them?')], ['vesper', L('Hielo, hojas, viento, fuego… Lo he visto todo antes. Puedo con ello.', 'Ice, leaves, wind, fire… I have seen it all before. I can handle it.')]],
+  };
+  function talk(worldId, k) {
+    const base = TALK[worldId]; if (!base) return [];
+    if (worldId !== 'vacio') return base;
+    const names = forPuzzle(worldId, k).map((m) => INFO[m].name);
+    return (k === 0 ? base : []).concat([['vesper', L('Este fragmento mezcla: ' + names.map((n) => n.es.toLowerCase()).join(', ') + '.', 'This fragment mixes: ' + names.map((n) => n.en.toLowerCase()).join(', ') + '.')]]);
+  }
   function make(ids, eng, saved) {
     const list = (Array.isArray(ids) ? ids : [ids]).filter((m) => DEFS[m]);
     if (!list.length) return null;
     const parts = list.map((m, i) => { const x = DEFS[m](eng, Array.isArray(saved) ? saved[i] : null); x.id = m; return x; });
     return parts.length === 1 ? Object.assign(parts[0], { parts }) : combine(parts);
   }
-  NX.MECH = { make, forPuzzle, infoFor, INFO, WORLD, VACIO };
+  NX.MECH = { make, forPuzzle, infoFor, talk, INFO, WORLD, VACIO };
 })();

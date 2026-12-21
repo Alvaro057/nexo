@@ -165,7 +165,7 @@
     box.querySelector('#rGo').onclick = () => NX.mp.create(RC.kind, RC.card, RC.n, RC.mods);
     box.querySelector('#rJoin').onclick = () => NX.mp.join(box.querySelector('#rCode').value);
     box.querySelector('#rSpec').onclick = () => NX.mp.join(box.querySelector('#rCode').value, { spectate: true });
-    box.querySelector('#rCode').onkeydown = (e) => e.key === 'Enter' && NX.mp.join(e.target.value);
+    box.querySelector('#rCode').onkeydown = (e) => { if (e.key === 'Enter') NX.mp.join(e.target.value); };
     NX.backend.listRooms().then(async (list) => {
       const l = box.querySelector('#rList'); if (!l) return;
       list = list || [];

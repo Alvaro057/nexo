@@ -87,7 +87,7 @@
     return new Promise((res) => {
       const b = ui.modal(`<h2>${L({ es: '¿Cómo te llamas, Restaurador?', en: 'What is your name, Restorer?' })}</h2><p class="muted">${L({ es: 'Lo verán los demás jugadores en salas y clasificaciones. Puedes cambiarlo en Ajustes.', en: 'Other players will see it in rooms and leaderboards. You can change it in Settings.' })}</p><div class="field"><input id="nmIn" class="inp" maxlength="24" autofocus placeholder="Vesper"></div><div class="acts"><button class="btn pri" id="nmOk">${t('confirm')}</button></div>`, { sticky: true });
       const ok = () => { const v = NX.backend.moderate(b.querySelector('#nmIn').value).replace(/•/g, '').trim().slice(0, 24); const P = NX.profile.get(); P.name = v; NX.profile.save(); NX.backend.pushCard(); ui.closeModal(); res(); };
-      b.querySelector('#nmOk').onclick = ok; b.querySelector('#nmIn').onkeydown = (e) => e.key === 'Enter' && ok();
+      b.querySelector('#nmOk').onclick = ok; b.querySelector('#nmIn').onkeydown = (e) => { if (e.key === 'Enter') ok(); };
     });
   }
   S.askName = askName;
@@ -203,7 +203,7 @@
             <div class="row" style="flex-direction:column;gap:6px">${open ? `<button class="btn ${done ? 'sm' : 'pri'}" data-play="${k}">${done ? L({ es: 'Rejugar', en: 'Replay' }) : t('restore')}</button>${done ? `<button class="btn sm" data-opts="${k}">${L({ es: 'Con opciones', en: 'With options' })}</button>` : ''}` : `<span class="muted">${I('lock')}</span>`}</div></div>`;
         }).join('')}</div>
         <div>
-          ${(() => { const mi = NX.MECH.infoFor(w.id, next < 0 ? 4 : next); return mi ? `<div class="side orn mechcard"><h3>${L({ es: 'Peculiaridad del mundo', en: 'World quirk' })}</h3><div class="row" style="gap:12px;align-items:flex-start"><span class="mech-ic">${mi.icon}</span><div><b>${esc(L(mi.name))}</b><p class="muted" style="margin:4px 0 0;font-size:14px">${esc(L(mi.desc))}</p></div></div></div>` : ''; })()}
+          ${(() => { const mi = NX.MECH.infoFor(w.id, next < 0 ? 4 : next); return mi ? `<div class="side orn mechcard"><h3>${L({ es: 'Peculiaridad del mundo', en: 'World quirk' })}</h3><div class="row" style="gap:12px;align-items:flex-start"><span class="mech-ic">${mi.icon}</span><div><b>${esc(L(mi.name))}</b><p class="muted" style="margin:4px 0 0;font-size:14px">${esc(L(mi.desc))}</p><button class="btn sm" id="mechTalk" style="margin-top:8px">${L({ es: 'Que me lo expliquen', en: 'Explain it to me' })}</button></div></div></div>` : ''; })()}
           <div class="side orn"><h3>${t('world.cast')}</h3><div class="cast">${w.chars.map((id) => { const ch = NX.CHARS[id]; return `<div class="who"><div class="face">${NX.brand.portrait(ch.p)}</div><div><b>${esc(L(ch.name))}</b><span class="muted" style="font-size:14px">${esc(L(ch.role))}</span></div></div>`; }).join('')}</div></div>
           <div class="side orn"><h3>${t('world.side')}</h3>${w.side.map((s) => { const st = sideState(w, s); return `<div class="qrow ${st.ok ? 'ok' : ''}"><i></i><div class="sp">${esc(L(s.t))}${st.prog ? `<div class="muted" style="font-size:13px">${st.prog}</div>` : ''}</div>${st.ok && !c.side[s.id] ? `<button class="btn sm pri" data-side="${s.id}">${t('chal.claim')}</button>` : c.side[s.id] ? `<span class="gold" style="font-size:13px">${t('chal.claimed')}</span>` : ''}</div>`; }).join('')}</div>
           <div class="side orn"><h3>${t('world.collect')}</h3><p class="muted" style="margin:0 0 8px">${have}/${cards.length} ${L({ es: 'ilustraciones de este mundo en tu álbum', en: 'illustrations from this world in your album' })}</p><div class="bar"><i style="width:${cards.length ? (have / cards.length) * 100 : 0}%"></i></div><div class="acts" style="justify-content:flex-start"><button class="btn sm" data-go="album" data-arg="w:${w.id}">${t('menu.album')}</button></div></div>
@@ -213,6 +213,7 @@
       await ui.bgImage(el.querySelector('#worldBg'), NX.catalog.HERO[w.id], { gray: c.restored ? 0 : 0.8 - c.done.length * 0.14, mid: 0.5 });
       if (c.restored && !c.secret) placeSecret(el, w);
       el.querySelectorAll('[data-play]').forEach((b) => (b.onclick = () => playCampaign(w, +b.dataset.play)));
+      const mt = el.querySelector('#mechTalk'); if (mt) mt.onclick = () => NX.story.dialogue(NX.MECH.talk(w.id, next < 0 ? 0 : next));
       el.querySelectorAll('[data-opts]').forEach((b) => (b.onclick = () => NX.screens.freeSetup({ card: NX.catalog.CAMPAIGN[w.id][+b.dataset.opts], world: w.id, back: 'world:' + w.id })));
       el.querySelectorAll('[data-side]').forEach((b) => (b.onclick = () => { const got = NX.profile.sideDone(w.id, b.dataset.side); if (got) { NX.audio.play('coin'); ui.toast(ui.gotText(got), 'gold'); NX.shell.flyGot(got, b); } ui.go('world', w.id, { instant: true }); }));
       if (next < 0 && !c.restored) {} // todos hechos y restaurado se marca en puzzleDone
@@ -243,6 +244,9 @@
   async function playCampaign(w, k) {
     const p = w.puzzles[k], ref = NX.catalog.CAMPAIGN[w.id][k], src = NX.catalog.ref(ref);
     if (p.pre && p.pre.length) await NX.story.dialogue(p.pre);
+    // la primera vez en cada mundo (y antes de cada puzle de El Vacío) un personaje explica la peculiaridad
+    const cw = NX.profile.world(w.id), seenK = w.id === 'vacio' ? 'mech' + k : 'mech';
+    if (!(cw.seen || {})[seenK]) { const lines = NX.MECH.talk(w.id, k); if (lines.length) await NX.story.dialogue(lines); cw.seen = Object.assign(cw.seen || {}, { [seenK]: 1 }); NX.profile.save(); }
     const cfg = await NX.game.make({ mode: 'campaign', key: p.id, n: NX.profile.campaignPieces(p.n), mods: NX.profile.campaignMods(p.final), mech: NX.MECH.forPuzzle(w.id, k), src, seed: p.seed, title: p.title, card: ref, world: w.id, k, back: 'world:' + w.id, museum: ref.startsWith('m:') ? ref.slice(2) : null, id: 'campaign:' + p.id + ':' + NX.profile.get().settings.campaignDiff });
     const saved = NX.LS.get('nexo.mr.save.' + cfg.id, null);
     NX.game.start(cfg, saved && saved.cfg ? saved : null);

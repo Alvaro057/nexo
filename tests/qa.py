@@ -39,9 +39,14 @@ async def next_after_done(pg):
         await pg.wait_for_timeout(300)
     await pg.click('#dNext')
 async def dismiss_dialogue(pg):
-    for _ in range(20):
-        if not await pg.evaluate("document.querySelector('#dlg').classList.contains('on')"): return
-        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
+    # puede haber varios diálogos seguidos (el del puzle y el de la peculiaridad del mundo)
+    idle = 0
+    for _ in range(40):
+        if not await pg.evaluate("document.querySelector('#dlg').classList.contains('on')"):
+            idle += 1
+            if idle >= 3: return
+            await pg.wait_for_timeout(250); continue
+        idle = 0; await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
 
 async def t_boot(b):
     for loc, word in (('es-ES', 'Campaña'), ('en-US', 'Campaign')):
@@ -321,6 +326,13 @@ async def t_mobile(b):
     check('Móvil sin errores', not pg.errs, pg.errs)
     await ctx.close()
 
+async def t_name(b):
+    pg = await page(b); await skip_intros(pg)
+    await pg.evaluate("void NX.screens.askName()"); await pg.wait_for_timeout(400)
+    await pg.click('#nmIn'); await pg.keyboard.type('Álvaro Pérez', delay=30); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(400)
+    check('Se puede escribir el nombre completo', await pg.evaluate("NX.profile.get().name") == 'Álvaro Pérez', await pg.evaluate("NX.profile.get().name"))
+    await pg.context.close()
+
 async def t_epic(b):
     pg = await page(b); await skip_intros(pg)
     await pg.evaluate("(()=>{const P=NX.profile.get();P.settings.campaignDiff='epic';NX.profile.save();NX.ui.go('world','santuario',{instant:true})})()"); await pg.wait_for_timeout(800)
@@ -379,11 +391,15 @@ async def t_mech(b):
         if w == 'galeria': await pg.screenshot(path=f'{OUT}/mech_galeria.png')
         check(f'Peculiaridad de {w}: {expect[w]}', ok, (ids, extra))
         await pg.evaluate("NX.game.exit()"); await pg.wait_for_timeout(400)
-    # en partida libre no hay peculiaridad
+    await pg.evaluate("(()=>{const c=NX.profile.world('eldoria');c.seen={};c.done=[];NX.profile.save();window.__said=[];const o=NX.story.dialogue;NX.story.dialogue=(l)=>{window.__said.push(...l.map(x=>NX.L(x[1])));return o(l)};NX.ui.go('world','eldoria',{instant:true})})()"); await pg.wait_for_timeout(600)
+    await pg.click('[data-play="0"]'); await pg.wait_for_timeout(300); await dismiss_dialogue(pg)
+    said = ' '.join(await pg.evaluate("window.__said"))
+    check('Un personaje explica la peculiaridad del mundo la primera vez', 'Ignar' in said and 'chamuscada' in said, said[-300:])
+    await ready(pg); await pg.evaluate("NX.game.exit()"); await pg.wait_for_timeout(400)
     check('Peculiaridades sin errores', not pg.errs, pg.errs)
     await pg.context.close()
 
-GROUPS = dict(boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech)
+GROUPS = dict(boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name)
 async def main():
     sel = sys.argv[1:] or list(GROUPS)
     async with async_playwright() as p:

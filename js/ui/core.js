@@ -117,7 +117,7 @@
     d.innerHTML = `<span class="loader"></span><button class="ibtn x" aria-label="${NX.t('close')}">${I('x')}</button>${caption ? `<div class="cap">${caption}</div>` : ''}`;
     document.body.appendChild(d); d.focus();
     const close = () => d.remove();
-    d.querySelector('.x').onclick = close; d.onkeydown = (e) => e.key === 'Escape' && close();
+    d.querySelector('.x').onclick = close; d.onkeydown = (e) => { if (e.key === 'Escape') close(); };
     try {
       const img = await NX.catalog.image(src);
       const W = Math.min(img.naturalWidth, 2000), H = Math.round(W / (img.naturalWidth / img.naturalHeight));
