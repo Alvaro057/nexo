@@ -297,6 +297,7 @@
     const rng = (k, label) => `<div class="setRow"><label for="s_${k}">${label}</label><input type="range" id="s_${k}" min="0" max="1" step="0.05" value="${s[k]}"></div>`;
     const chk = (k, label) => `<div class="setRow"><label for="s_${k}">${label}</label><input type="checkbox" id="s_${k}" ${s[k] ? 'checked' : ''}></div>`;
     const svc = B.kind === 'supabase' ? `Supabase · ${B.anonymous ? L({ es: 'cuenta anónima en este dispositivo', en: 'anonymous account on this device' }) : esc(B.email)}` : B.kind === 'platform' ? L({ es: 'claude.ai (cuenta de Claude)', en: 'claude.ai (Claude account)' }) : L({ es: 'Sin servidor: todo se guarda solo en este navegador', en: 'No server: everything is stored in this browser only' });
+    const GLOGO = '<svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
     const b = ui.modal(`<h2>${t('set.title')}</h2>
       <div class="setRow"><label for="s_name">${t('set.name')}</label><input id="s_name" class="inp" maxlength="24" value="${esc(P.name || '')}" style="max-width:220px"></div>
       <div class="setRow"><label for="s_lang">${t('set.lang')}</label><select id="s_lang"><option value="es" ${NX.i18n.lang === 'es' ? 'selected' : ''}>Español</option><option value="en" ${NX.i18n.lang === 'en' ? 'selected' : ''}>English</option></select></div>
@@ -307,8 +308,8 @@
       <div class="setRow"><span>${t('set.full')}</span><button class="btn sm" id="s_full">${t('set.full')}</button></div>
       <div class="setRow"><span>${t('set.tutorial')}</span><button class="btn sm" id="s_tut">${t('set.tutorial')}</button></div>
       <div class="setRow"><span>${t('set.services')}</span><span class="muted" style="text-align:right;font-size:14px">${svc}${B.status.sync === 'ok' ? ' · ' + t('set.sync') + ' ✓' : ''}</span></div>
-      ${B.kind === 'supabase' && B.anonymous ? `<div class="setRow"><label for="s_mail">${L({ es: 'Guardar la cuenta con tu correo (enlace mágico)', en: 'Save your account with your email (magic link)' })}</label><span class="row"><input id="s_mail" class="inp" type="email" style="max-width:200px" placeholder="tu@correo.com"><button class="btn sm" id="s_mailGo">OK</button></span></div>` : ''}
-      ${B.kind === 'supabase' && !B.anonymous ? `<div class="setRow"><span>${t('set.account')}</span><button class="btn sm" id="s_out">${L({ es: 'Cerrar sesión', en: 'Sign out' })}</button></div>` : ''}
+      ${B.canLogin && (B.kind !== 'supabase' || B.anonymous) ? `<div class="setRow"><span>${L({ es: 'Guarda tu progreso en la nube y recupéralo en cualquier dispositivo', en: 'Save your progress in the cloud and get it back on any device' })}</span><button class="btn sm gbtn" id="s_google">${GLOGO}${L({ es: 'Continuar con Google', en: 'Continue with Google' })}</button></div>` : ''}
+      ${B.kind === 'supabase' && !B.anonymous ? `<div class="setRow"><span>${L({ es: 'Cuenta', en: 'Account' })}: <b>${esc(B.account || B.email || '')}</b></span><button class="btn sm" id="s_out">${L({ es: 'Cerrar sesión', en: 'Sign out' })}</button></div>` : ''}
       <div class="setRow"><span>${t('set.reset')}</span><button class="btn sm" id="s_reset" style="color:var(--bad)">${t('set.reset')}</button></div>
       <div class="acts"><button class="btn pri" id="s_ok">${t('close')}</button></div>`);
     const apply = () => S.applySettings();
@@ -320,7 +321,7 @@
     b.querySelector('#s_name').onchange = (e) => { const P2 = NX.profile.get(); P2.name = NX.backend.moderate(e.target.value).replace(/•/g, '').trim().slice(0, 24); NX.profile.save(); NX.backend.pushCard(); };
     b.querySelector('#s_full').onclick = S.fullscreen;
     b.querySelector('#s_tut').onclick = () => { NX.game.replayTutorial(); ui.toast(L({ es: 'El tutorial aparecerá en tu próxima partida.', en: 'The tutorial will appear in your next game.' })); };
-    const mg = b.querySelector('#s_mailGo'); if (mg) mg.onclick = async () => { try { await NX.backend.signInEmail(b.querySelector('#s_mail').value.trim()); ui.toast(L({ es: 'Revisa tu correo para confirmar.', en: 'Check your email to confirm.' })); } catch (e) { ui.toast(String(e.message || e)); } };
+    const gg = b.querySelector('#s_google'); if (gg) gg.onclick = async () => { gg.disabled = true; if (NX.backend.flush) await NX.backend.flush(); try { await NX.backend.signInGoogle(); } catch (e) { gg.disabled = false; ui.toast(L({ es: 'No se pudo abrir Google: ', en: 'Could not open Google: ' }) + String(e.message || e)); } };
     const so = b.querySelector('#s_out'); if (so) so.onclick = () => NX.backend.signOut();
     b.querySelector('#s_reset').onclick = async () => { if (await ui.confirm(t('set.resetQ'), t('set.resetD'), t('set.reset'))) { NX.profile.reset(); location.reload(); } };
     b.querySelector('#s_ok').onclick = ui.closeModal;

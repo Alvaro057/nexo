@@ -115,12 +115,29 @@
     async init(cfg) {
       const mod = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');
       SB.c = mod.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } });
+      B.canLogin = true;
+      // Vuelta de Google con una cuenta que ya existía: se entra en esa cuenta en vez de vincularla.
+      const back = new URLSearchParams(location.hash.slice(1) + '&' + location.search.slice(1));
+      if (back.get('error_code') === 'identity_already_exists') { history.replaceState(null, '', location.pathname); await SB.c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: SB.home() } }); throw new Error('redirect'); }
+      if (back.get('error')) { B.authError = back.get('error_description') || back.get('error'); history.replaceState(null, '', location.pathname); }
       let { data } = await SB.c.auth.getSession();
       if (!data.session) { const r = await SB.c.auth.signInAnonymously(); if (r.error) throw r.error; data = { session: r.data.session }; }
       SB.user = data.session.user; B.uid = SB.user.id;
       B.status.auth = 'ok'; B.status.db = 'ok'; B.status.room = 'ok';
-      B.anonymous = !!SB.user.is_anonymous; B.email = SB.user.email || '';
-      SB.c.auth.onAuthStateChange((_e, s) => { if (s && s.user) { SB.user = s.user; B.uid = s.user.id; B.anonymous = !!s.user.is_anonymous; B.email = s.user.email || ''; fire(); } });
+      SB.who(SB.user);
+      SB.c.auth.onAuthStateChange((_e, s) => { if (s && s.user) { SB.user = s.user; B.uid = s.user.id; SB.who(s.user); fire(); } });
+    },
+    home() { return location.origin + location.pathname; },
+    who(u) {
+      const m = u.user_metadata || {};
+      B.anonymous = !!u.is_anonymous && !(u.identities || []).some((i) => i.provider !== 'anonymous');
+      B.email = u.email || m.email || ''; B.account = m.full_name || m.name || B.email;
+    },
+    async signInGoogle() {
+      const o = { provider: 'google', options: { redirectTo: SB.home() } };
+      // Invitado: se vincula Google a la cuenta actual y el progreso se queda. Sin sesión: se entra con Google.
+      const r = SB.user && B.anonymous ? await SB.c.auth.linkIdentity(o) : await SB.c.auth.signInWithOAuth(o);
+      if (r.error) throw r.error;
     },
     async names(ids) {
       const need = ids.filter((i) => i && !nameCache.has(i));
@@ -197,6 +214,8 @@
 
   /* =================================== interfaz común =================================== */
   let A = null;
+  // Login con Google aunque la cuenta de invitado no esté disponible (cliente de Supabase ya cargado).
+  B.signInGoogle = () => (SB.c ? SB.signInGoogle() : Promise.reject(new Error('Supabase no está configurado')));
   B.init = async function () {
     const cfg = window.NEXO_CONFIG || {};
     try {
@@ -205,6 +224,7 @@
       else { B.kind = 'local'; B.status = { auth: 'no', db: 'no', room: 'no' }; }
     } catch (e) {
       console.warn('nexo backend', e); B.error = String(e && e.message || e);
+      if (B.error === 'redirect') return B.kind;
       B.kind = 'local'; A = null; B.status = { auth: 'no', db: 'no', room: 'no' };
     }
     fire();
@@ -245,13 +265,19 @@
     if (!B.uid) return;
     try {
       const remote = await A.pullProfile(), local = NX.profile.get();
-      if (remote && remote.p && (remote.updatedAt || 0) > (local.updatedAt || 0)) NX.profile.replace(JSON.parse(JSON.stringify(remote.p)));
+      // Si este navegador guardaba el progreso de otra cuenta (p. ej. un invitado) y entras en una cuenta que ya tiene
+      // progreso en la nube, manda la nube: así nunca se pisa tu partida buena con una de invitado recién empezada.
+      let owner = null; try { owner = localStorage.getItem('nexo_owner'); } catch (e) {}
+      const other = owner && owner !== B.uid;
+      if (remote && remote.p && (other || (remote.updatedAt || 0) > (local.updatedAt || 0))) NX.profile.replace(JSON.parse(JSON.stringify(remote.p)));
+      try { localStorage.setItem('nexo_owner', B.uid); } catch (e) {}
       ready = true; B.status.sync = 'ok'; fire();
       NX.profile.on(NX.debounce(push, 3000));
-      if (!remote || (remote.updatedAt || 0) < (local.updatedAt || 0)) push();
+      if (!remote || (!other && (remote.updatedAt || 0) < (local.updatedAt || 0))) push();
       pushCard();
     } catch (e) { B.status.sync = 'no'; fire(); }
   }
+  B.flush = () => push();
   async function push() {
     if (!ready) return;
     if (writing) { again = true; return; }

@@ -18,7 +18,14 @@
   await NX.catalog.load();
   NX.profile.unlockCheck();
   NX.game.init();
-  NX.backend.init().then(() => { if (NX.ui.cur === 'menu') NX.ui.go('menu', null, { instant: true, noHash: true }); else NX.shell.renderHud(); });
+  NX.backend.init().then(() => {
+    const B = NX.backend, L = (o) => o[NX.i18n.lang] || o.es;
+    if (B.authError) setTimeout(() => NX.ui.toast(L({ es: 'No se pudo entrar con Google: ', en: 'Google sign-in failed: ' }) + B.authError), 1200);
+    else if (B.kind === 'supabase' && !B.anonymous && sessionStorage.getItem('nexo_hi') !== B.uid) {
+      try { sessionStorage.setItem('nexo_hi', B.uid); } catch (e) {}
+      setTimeout(() => NX.ui.toast(L({ es: 'Sesión iniciada: ', en: 'Signed in: ' }) + (B.account || B.email)), 1200);
+    }
+    if (NX.ui.cur === 'menu') NX.ui.go('menu', null, { instant: true, noHash: true }); else NX.shell.renderHud(); });
 
   NX.shell.initBg();
   await NX.ui.go('title', null, { instant: true, noHash: true });
