@@ -36,6 +36,8 @@ Generadas por el autor con ChatGPT (OpenAI) a partir de los prompts del proyecto
 | `assets/art/mundo-sylvaria-1.jpg` … `mundo-sylvaria-5.jpg` | Los 5 puzles de campaña de Sylvaria |
 | `assets/art/mundo-neon-fondo.jpg` | Fondo y cinemáticas de Neon City |
 | `assets/art/mundo-neon-1.jpg` … `mundo-neon-5.jpg` | Los 5 puzles de campaña de Neon City |
+| `assets/art/mundo-abismo-fondo.jpg` | Fondo y cinemáticas del Abismo |
+| `assets/art/mundo-abismo-1.jpg` … `mundo-abismo-5.jpg` | Los 5 puzles de campaña del Abismo |
 
 ## Tipografías
 
