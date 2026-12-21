@@ -748,3 +748,14 @@ body[data-playing="done"] #hud{z-index:90}
 /* apertura de sobres: el sobre flota sobre la llama del altar */
 #opening #opEnv{margin-bottom:22vh;filter:drop-shadow(0 30px 30px rgba(0,0,0,.6)) drop-shadow(0 0 40px rgba(99,226,212,.35))}
 #opening::after{content:"";position:absolute;left:50%;bottom:16vh;width:34vw;height:30vh;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 80%,rgba(99,226,212,.35),transparent 65%);pointer-events:none;animation:breathe 2.4s ease-in-out infinite}
+/* Vesper de medio cuerpo: sale del borde inferior, como retrato de personaje */
+.hub{grid-template-columns:minmax(0,1fr) min(42vw,680px);padding-bottom:0}
+.hub #hero{height:84vh;margin-bottom:0;align-self:end}
+.hub #hero .ground{display:none}
+.hub #hero .vfig{object-position:bottom center;-webkit-mask-image:linear-gradient(180deg,#000 78%,transparent 99%);mask-image:linear-gradient(180deg,#000 78%,transparent 99%);filter:brightness(.98) contrast(1.05) drop-shadow(-8px 0 18px rgba(99,226,212,.18)) drop-shadow(0 0 2px rgba(0,0,0,.6))}
+.hub #hero .backlight{top:42%;width:105%}
+.hub~#menuFoot,#menuFoot{z-index:4}
+.hints{z-index:4}
+.vfig{filter:contrast(1.04) drop-shadow(0 20px 30px rgba(0,0,0,.5))}
+.dress .stage{background:radial-gradient(circle at 50% 42%,rgba(99,226,212,.18),transparent 62%),radial-gradient(circle at 50% 70%,#2a2038,#140f1c)!important}
+.dress .stage .vfig{object-position:bottom center;-webkit-mask-image:linear-gradient(180deg,#000 82%,transparent);mask-image:linear-gradient(180deg,#000 82%,transparent)}
