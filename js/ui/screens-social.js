@@ -60,7 +60,7 @@
         if (await ui.confirm(t('custom.unlock'), `${b.title} · ${price}`, t('custom.unlock'))) { if (NX.profile.buy(c.id)) { NX.audio.play('coin'); NX.backend.pushCard(); } else { NX.audio.play('error'); ui.toast(L({ es: 'No tienes suficiente.', en: 'You don\'t have enough.' })); } }
       } else ui.toast(`${t('custom.howto')}: ${b.querySelector('.p').textContent}`);
       stage(el); body(el);
-      const top = el.querySelector('.topbar .row'); if (top) top.outerHTML = ui.wallet();
+      
     }));
   }
 
@@ -101,7 +101,7 @@
         <div class="orn box" style="columns:2 320px;column-gap:28px">${NX.profile.ACH.map((a) => `<div class="ach ${P.ach[a.id] ? 'ok' : 'lock'}" style="break-inside:avoid"><span class="ic">${I(P.ach[a.id] ? 'star' : 'lock')}</span><div><b>${esc(L(a.name))}</b><br><small>${esc(L(a.desc))} · ${esc(ui.gotText(Object.entries(a.reward).flatMap(([k, v]) => (k === 'packs' ? Object.entries(v).map(([x, y]) => ['pack', x, y]) : k === 'title' ? [['title', v]] : v ? [[k, v]] : []))))}</small></div></div>`).join('')}</div></div>`;
       ui.thumbs(el);
       el.querySelector('#dGo').onclick = S.startDaily;
-      el.querySelectorAll('[data-claim]').forEach((b) => (b.onclick = () => { const got = NX.profile.claim(b.dataset.claim); if (got) { NX.audio.play('coin'); ui.toast(ui.gotText(got), 'gold'); ui.go('chal', null, { instant: true }); } }));
+      el.querySelectorAll('[data-claim]').forEach((b) => (b.onclick = () => { const got = NX.profile.claim(b.dataset.claim); if (got) { NX.audio.play('coin'); ui.toast(ui.gotText(got), 'gold'); NX.shell.flyGot(got, b); ui.go('chal', null, { instant: true }); } }));
       el.querySelectorAll('[data-ev]').forEach((cv) => { const id = cv.dataset.ev, gen = { navidad: 'winterVillage', halloween: 'pumpkinNight', verano: 'summerBeach' }[id]; cv.width = 640; cv.height = 300; try { const g = NX.art.scene(gen, 7, 640, 300); const x = cv.getContext('2d'); x.drawImage(g, 0, 0); x.fillStyle = 'rgba(20,15,28,.62)'; x.fillRect(0, 0, 640, 300); } catch (e) {} });
       el.querySelectorAll('[data-evp]').forEach((b) => (b.onclick = () => startEvent(...b.dataset.evp.split(/:(.+)/))));
       dailyBoard(el.querySelector('#dBoard'), day);

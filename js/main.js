@@ -18,10 +18,10 @@
   await NX.catalog.load();
   NX.profile.unlockCheck();
   NX.game.init();
-  NX.backend.init().then(() => { if (NX.ui.cur === 'menu') NX.ui.go('menu', null, { instant: true, noHash: true }); });
+  NX.backend.init().then(() => { if (NX.ui.cur === 'menu') NX.ui.go('menu', null, { instant: true, noHash: true }); else NX.shell.renderHud(); });
 
-  const h = (location.hash || '').slice(1), ok = ['menu', 'map', 'free', 'album', 'packs', 'museum', 'custom', 'chal', 'multi'];
-  await NX.ui.go(ok.includes(h) ? h : 'menu', null, { instant: true });
+  NX.shell.initBg();
+  await NX.ui.go('title', null, { instant: true, noHash: true });
   const boot = $('#boot'); boot.style.opacity = 0; setTimeout(() => boot.remove(), 600);
   window.NEXO_READY = true;
 })().catch((e) => { console.error(e); const b = document.getElementById('boot'); if (b) b.textContent = 'Error: ' + e.message; });

@@ -22,6 +22,8 @@ async def page(b, mock=False, w=1440, h=900, locale='es-ES', fresh=True, ctx=Non
     pg.on('pageerror', lambda e: pg.errs.append('PE ' + str(e)))
     pg.on('console', lambda m: pg.errs.append(m.text) if m.type == 'error' and 'favicon' not in m.text else None)
     await pg.goto(URL); await pg.wait_for_function('window.NEXO_READY', timeout=30000)
+    pg.title_seen = await pg.evaluate("NX.ui.cur==='title'")
+    await pg.evaluate("NX.ui.cur==='title' && NX.ui.go('menu',undefined,{instant:true})"); await pg.wait_for_timeout(300)
     await pg.evaluate(HELP)
     return pg
 async def skip_intros(pg):
@@ -30,6 +32,12 @@ async def ready(pg):
     await pg.wait_for_function('NX.game.active && document.querySelector("#loading").classList.contains("hide")', timeout=60000); await pg.evaluate(HELP); await pg.wait_for_timeout(300)
 async def drag(pg, a, b):
     await pg.mouse.move(*a); await pg.mouse.down(); await pg.mouse.move(b[0], b[1], steps=12); await pg.mouse.up(); await pg.wait_for_timeout(150)
+async def next_after_done(pg):
+    for _ in range(30):
+        if await pg.evaluate("!!document.querySelector('.lvup')"): await pg.click('.lvup', force=True); await pg.wait_for_timeout(500); continue
+        if await pg.evaluate("!!document.querySelector('#dNext')"): break
+        await pg.wait_for_timeout(300)
+    await pg.click('#dNext')
 async def dismiss_dialogue(pg):
     for _ in range(20):
         if not await pg.evaluate("document.querySelector('#dlg').classList.contains('on')"): return
@@ -38,7 +46,8 @@ async def dismiss_dialogue(pg):
 async def t_boot(b):
     for loc, word in (('es-ES', 'Campaña'), ('en-US', 'Campaign')):
         pg = await page(b, locale=loc)
-        txt = await pg.inner_text('#menuNav')
+        check(f'Pantalla de título al arrancar ({loc})', pg.title_seen)
+        txt = await pg.inner_text('#v-menu')
         check(f'Arranque sin errores ({loc})', not pg.errs, pg.errs)
         check(f'Menú en el idioma del navegador ({loc})', word in txt)
         n = await pg.evaluate('NX.catalog.cards.length')
@@ -82,12 +91,14 @@ async def t_campaign(b):
     await pg.screenshot(path=f'{OUT}/game_campaign.png')
     xp0 = await pg.evaluate('NX.profile.get().xp')
     await pg.evaluate('T.solve()'); await pg.wait_for_timeout(3500)
+    for _ in range(10):
+        if await pg.evaluate("!!document.querySelector('.lvup')"): await pg.click('.lvup', force=True); await pg.wait_for_timeout(600)
     done = await pg.evaluate("!document.querySelector('#modal').classList.contains('hide') && document.querySelector('#modal').innerText")
     check('Ventana de fragmento restaurado', bool(done), (done or '')[:80])
     st = await pg.evaluate(f"({{xp:NX.profile.get().xp, card:!!NX.profile.get().cards['{cfg['card']}'], done:NX.profile.get().campaign.santuario.done}})")
     check('Recompensa: experiencia, carta al álbum y progreso de campaña', st['xp'] > xp0 and st['card'] and 0 in st['done'], st)
     await pg.screenshot(path=f'{OUT}/game_done.png')
-    await pg.click('#dNext'); await pg.wait_for_timeout(600); await dismiss_dialogue(pg); await pg.wait_for_timeout(1500)
+    await next_after_done(pg); await pg.wait_for_timeout(600); await dismiss_dialogue(pg); await pg.wait_for_timeout(1500)
     check('Vuelve a la pantalla del mundo', await pg.evaluate("NX.ui.cur==='world' && !NX.game.active"))
     check('El siguiente puzle queda desbloqueado', await pg.evaluate("!!document.querySelector('[data-play=\"1\"]')"))
     check('Campaña sin errores', not pg.errs, pg.errs)
@@ -103,8 +114,9 @@ async def t_save(b):
     await pg.evaluate("NX.game.exit()"); await pg.wait_for_timeout(800)
     saves = await pg.evaluate("NX.game.listSaves().length")
     check('Guardado automático al salir', saves >= 1, saves)
-    await pg.reload(); await pg.wait_for_function('window.NEXO_READY')
-    await pg.evaluate("NX.ui.go('menu',undefined,{instant:true})"); await pg.wait_for_timeout(500)
+    await pg.reload(); await pg.wait_for_function('window.NEXO_READY'); await pg.wait_for_timeout(400)
+    await pg.keyboard.press('Enter'); await pg.wait_for_timeout(1500)
+    check('Pulsar una tecla en el título lleva al menú', await pg.evaluate("NX.ui.cur==='menu'"))
     await pg.click('[data-mi="continue"]'); await ready(pg)
     after = await pg.evaluate(f"(()=>{{const g=[...T.E().groups.values()].find(x=>x.ids.includes({g['id']})); return [Math.round(g.x),Math.round(g.y)]}})()")
     check('«Continuar aventura» reanuda con las piezas en el mismo sitio', before == after, (before, after))
@@ -117,7 +129,7 @@ async def t_world(b):
         await pg.click(f'[data-play="{k}"]'); await pg.wait_for_timeout(300); await dismiss_dialogue(pg); await ready(pg)
         await pg.evaluate("NX.profile.get().settings.campaignDiff='relaxed'")
         await pg.evaluate('T.solve()'); await pg.wait_for_timeout(2600)
-        await pg.click('#dNext'); await pg.wait_for_timeout(500); await dismiss_dialogue(pg); await pg.wait_for_timeout(900)
+        await next_after_done(pg); await pg.wait_for_timeout(500); await dismiss_dialogue(pg); await pg.wait_for_timeout(900)
     await pg.wait_for_timeout(2500)
     await pg.screenshot(path=f'{OUT}/world_restoring.png')
     for _ in range(40):
@@ -173,7 +185,7 @@ async def t_museum(b):
     await pg.evaluate('T.solve()'); await pg.wait_for_timeout(2600)
     r = await pg.evaluate("NX.profile.get().museum['gran-ola']")
     check('Obra del museo restaurada y registrada', r and 50 in r['tiers'], r)
-    await pg.click('#dNext'); await pg.wait_for_timeout(1500)
+    await next_after_done(pg); await pg.wait_for_timeout(1500)
     check('La obra se expone en el museo', await pg.evaluate("NX.ui.cur==='museum' && !!document.querySelector('[data-mimg=\"gran-ola\"]')"))
     await pg.wait_for_timeout(800); await pg.screenshot(path=f'{OUT}/museum_hall.png')
     await pg.context.close()
@@ -209,7 +221,7 @@ async def t_settings(b):
     await pg.evaluate("document.querySelector('#s_music').dispatchEvent(new Event('input'))")
     r = await pg.evaluate("({c:document.documentElement.dataset.contrast, fs:getComputedStyle(document.documentElement).getPropertyValue('--fs').trim(), m:NX.profile.get().settings.music, a:NX.audio.get().music})")
     check('Ajustes: alto contraste, tamaño de texto y volumen de música independiente', r['c'] == 'high' and r['fs'] == '1.3' and abs(r['m'] - 0.2) < 1e-6 and abs(r['a'] - 0.2) < 1e-6, r)
-    await pg.select_option('#s_lang', 'en'); await pg.wait_for_timeout(600)
+    await pg.select_option('#s_lang', 'en'); await pg.wait_for_timeout(900)
     check('Cambio de idioma en caliente', 'Campaign' in await pg.inner_text('#v-menu'))
     await pg.reload(); await pg.wait_for_function('window.NEXO_READY')
     check('Ajustes persistentes tras recargar', await pg.evaluate("NX.i18n.lang==='en' && document.documentElement.dataset.contrast==='high'"))

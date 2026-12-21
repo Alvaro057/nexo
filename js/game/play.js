@@ -114,7 +114,8 @@
     NX.ui.closeModal();
     G.cfg = cfg; G.room = room || null;
     G.st = { elapsed: saved ? saved.elapsed || 0 : 0, moves: saved ? saved.moves || 0 : 0, hints: saved ? saved.hints || 0 : 0, links: 0, done: false, last: performance.now(), locked: false };
-    G.pct = 0; G.active = true; G.run = saved && saved.run ? saved.run : null; G.from = NX.ui.cur;
+    G.pct = 0; G.active = true; document.body.dataset.playing = '1';
+    const tips = TIPS[NX.i18n.lang] || TIPS.es; $('#loadTip').textContent = tips[Math.floor(Math.random() * tips.length)]; G.run = saved && saved.run ? saved.run : null; G.from = NX.ui.cur;
     if (!room) NX.LS.set('nexo.mr.active', cfg.id); else NX.LS.del('nexo.mr.active');
     const play = $('#play');
     play.classList.remove('hide'); play.classList.toggle('zen', cfg.mode === 'zen'); play.classList.toggle('spect', cfg.mode === 'spectate');
@@ -149,7 +150,7 @@
   };
   G.exit = function (silent, to) {
     if (G.active && !silent) G.saveNow();
-    G.active = false;
+    G.active = false; document.body.dataset.playing = '';
     NX.LS.del('nexo.mr.active');
     if (G.eng) G.eng.stop();
     NX.mp.leave();
@@ -219,6 +220,11 @@
     if (force || el.dataset.v !== txt + sub) { el.dataset.v = txt + sub; el.innerHTML = esc(txt) + (sub ? `<small>${esc(sub)}</small>` : ''); }
   }
 
+  const TIPS = {
+    es: ['Las piezas se quedan donde las sueltas: organiza tu mesa como quieras.', 'Empieza por los bordes o por las zonas de color más reconocibles.', 'Usa «Ordenar → Clasificar por color» para repartir las piezas en las bandejas.', 'Mayús + arrastrar selecciona varias piezas a la vez.', 'Los puzles con modificadores dan más experiencia y monedas.', 'Cada ilustración que completas se guarda en tu álbum con su autor y su historia.', 'El desafío diario es el mismo para todos: compara tu tiempo en la clasificación.', 'Los duplicados de los sobres se convierten en polvo para fabricar cartas.'],
+    en: ['Pieces stay where you drop them: arrange your table however you like.', 'Start with the edges or the most recognisable colour areas.', 'Use “Sort → By colour” to split pieces into the trays.', 'Shift + drag selects several pieces at once.', 'Puzzles with modifiers give more experience and coins.', 'Every illustration you complete is saved in your album with its author and story.', 'The daily challenge is the same for everyone: compare your time on the leaderboard.', 'Duplicate cards turn into dust you can use to craft cards.'],
+  };
+
   /* ---------- final ---------- */
   async function onComplete() {
     if (!G.cfg || G.st.done) return;
@@ -261,8 +267,11 @@
     }
   }
   G.sideCheck = sideCheck;
-  function showDone(res, ms, race, camp, ver) {
+  async function showDone(res, ms, race, camp, ver) {
     const cfg = G.cfg; if (!cfg) return;
+    if (res && res.levelUps && NX.shell) for (const l of res.levelUps) await NX.shell.levelUp(l.l, l.got);
+    if (!G.cfg) return;
+    document.body.dataset.playing = 'done'; if (NX.shell) NX.shell.renderHud();
     const thumb = (() => { try { const tc = NX.canvas(560, Math.round(560 * G.image.height / G.image.width)); tc.getContext('2d').drawImage(G.image, 0, 0, tc.width, tc.height); return tc.toDataURL('image/jpeg', 0.82); } catch (e) { return ''; } })();
     let body = '';
     if (res) {
@@ -281,7 +290,7 @@
     const isCamp = cfg.mode === 'campaign';
     const box = NX.ui.modal(`<h2>${t('done.title')}</h2><p class="muted" style="margin:0 0 12px">${esc(NX.L(cfg.title))} · ${NX.fmtNum(cfg.n)} ${t('pieces')}</p>${thumb ? `<img src="${thumb}" alt="" style="width:100%;border-radius:3px;display:block">` : ''}${body}
       <div class="acts"><button class="btn" id="dAdmire">${t('done.admire')}</button>${race ? `<button class="btn" id="dAgain">${NX.L({ es: 'Revancha', en: 'Rematch' })}</button>` : ''}<button class="btn" id="dHome">${t('done.home')}</button><button class="btn pri" id="dNext">${t('done.next')}</button></div>`, { sticky: true });
-    if (res && res.coins) NX.audio.play('coin');
+    if (res && res.coins) { NX.audio.play('coin'); const rw = box.querySelector('.rew'); if (NX.shell) setTimeout(() => { NX.shell.fly('coins', res.coins, rw); if (res.shards) NX.shell.fly('shards', res.shards, rw); }, 350); }
     box.querySelector('#dAdmire').onclick = () => { NX.ui.closeModal(); G.eng.fit(false, true); showAdmireBar(); };
     box.querySelector('#dHome').onclick = () => G.exit(true, 'menu');
     box.querySelector('#dNext').onclick = async () => {

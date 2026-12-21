@@ -4,93 +4,96 @@ Fecha de ejecución: 2026-12-21 · Entorno: Chrome (headless, Playwright) en Lin
 
 Comando: `python3 -m http.server 8770` en la raíz y `python3 tests/qa.py`. Capturas en `tests/out/`.
 
-## 1. Pruebas EJECUTADAS (76/76 superadas)
+## 1. Pruebas EJECUTADAS (79/79 superadas)
 
 | # | Prueba | Resultado | Detalle |
 |---|---|---|---|
-| 1 | Arranque sin errores (es-ES) | ✅ superada | [] |
-| 2 | Menú en el idioma del navegador (es-ES) | ✅ superada |  |
-| 3 | Catálogo de ilustraciones cargado (>150 cartas) | ✅ superada | 189 |
-| 4 | Toda carta tiene fuente y licencia | ✅ superada | [] |
-| 5 | Arranque sin errores (en-US) | ✅ superada | [] |
-| 6 | Menú en el idioma del navegador (en-US) | ✅ superada |  |
-| 7 | Catálogo de ilustraciones cargado (>150 cartas) | ✅ superada | 189 |
-| 8 | Toda carta tiene fuente y licencia | ✅ superada | [] |
-| 9 | Pantalla «map» se muestra | ✅ superada |  |
-| 10 | Pantalla «world:santuario» se muestra | ✅ superada |  |
-| 11 | Pantalla «free» se muestra | ✅ superada |  |
-| 12 | Pantalla «album» se muestra | ✅ superada |  |
-| 13 | Pantalla «packs» se muestra | ✅ superada |  |
-| 14 | Pantalla «museum» se muestra | ✅ superada |  |
-| 15 | Pantalla «custom» se muestra | ✅ superada |  |
-| 16 | Pantalla «chal» se muestra | ✅ superada |  |
-| 17 | Pantalla «multi» se muestra | ✅ superada |  |
-| 18 | Ningún botón visible sin acción | ✅ superada | [] |
-| 19 | Pantallas sin errores de consola | ✅ superada | [] |
-| 20 | Diálogo previo al puzle de campaña | ✅ superada |  |
-| 21 | Puzle de campaña cargado con imagen real | ✅ superada | {'n': 15, 'mode': 'campaign', 'src': {'t': 'lib', 'id': 'santuario-ruinas-2'}, 'card': 'sa |
-| 22 | La pieza se queda donde se suelta (no vuelve a la bandeja) | ✅ superada | ({'tray': -1, 's': [700.000001816599, 419.99999725574946]}, 3.2910398089905524e-06) |
-| 23 | Pieza sigue en su sitio tras 1,5 s | ✅ superada |  |
-| 24 | Ventana de fragmento restaurado | ✅ superada | ¡Fragmento restaurado!
+| 1 | Pantalla de título al arrancar (es-ES) | ✅ superada |  |
+| 2 | Arranque sin errores (es-ES) | ✅ superada | [] |
+| 3 | Menú en el idioma del navegador (es-ES) | ✅ superada |  |
+| 4 | Catálogo de ilustraciones cargado (>150 cartas) | ✅ superada | 189 |
+| 5 | Toda carta tiene fuente y licencia | ✅ superada | [] |
+| 6 | Pantalla de título al arrancar (en-US) | ✅ superada |  |
+| 7 | Arranque sin errores (en-US) | ✅ superada | [] |
+| 8 | Menú en el idioma del navegador (en-US) | ✅ superada |  |
+| 9 | Catálogo de ilustraciones cargado (>150 cartas) | ✅ superada | 189 |
+| 10 | Toda carta tiene fuente y licencia | ✅ superada | [] |
+| 11 | Pantalla «map» se muestra | ✅ superada |  |
+| 12 | Pantalla «world:santuario» se muestra | ✅ superada |  |
+| 13 | Pantalla «free» se muestra | ✅ superada |  |
+| 14 | Pantalla «album» se muestra | ✅ superada |  |
+| 15 | Pantalla «packs» se muestra | ✅ superada |  |
+| 16 | Pantalla «museum» se muestra | ✅ superada |  |
+| 17 | Pantalla «custom» se muestra | ✅ superada |  |
+| 18 | Pantalla «chal» se muestra | ✅ superada |  |
+| 19 | Pantalla «multi» se muestra | ✅ superada |  |
+| 20 | Ningún botón visible sin acción | ✅ superada | [] |
+| 21 | Pantallas sin errores de consola | ✅ superada | [] |
+| 22 | Las probabilidades de cada sobre suman 100 % | ✅ superada | {'restaurador': True, 'mundos': True, 'artistico': True, 'historico': True, 'epico': True, |
+| 23 | Distribución real de rarezas cercana a la publicada (común 50-62 %) | ✅ superada | {'pct': [57.9, 24.7, 11, 4.9, 1.3, 0.3], 'worstEpic': 9} |
+| 24 | Garantía: nunca más de 10 sobres seguidos sin épica | ✅ superada | {'pct': [57.9, 24.7, 11, 4.9, 1.3, 0.3], 'worstEpic': 9} |
+| 25 | Abrir un sobre añade cartas al álbum | ✅ superada | (0, 4) |
+| 26 | Fabricar una carta con polvo | ✅ superada | {'ok': True, 'owned': True, 'dust': 60} |
+| 27 | Comprar sobre con monedas del juego (sin dinero real) | ✅ superada | {'ok': True, 'coins': 0} |
+| 28 | Sobres sin errores | ✅ superada | [] |
+| 29 | Modificadores: niebla, sin referencia, sin ayudas, piezas giradas | ✅ superada | {'fog': True, 'ref': True, 'hint': True, 'sort': True, 'rotated': True} |
+| 30 | Dificultad 12 piezas → 12 | ✅ superada | 12 |
+| 31 | Dificultad 25 piezas → 24 | ✅ superada | 24 |
+| 32 | Dificultad 50 piezas → 48 | ✅ superada | 48 |
+| 33 | Dificultad 100 piezas → 99 | ✅ superada | 99 |
+| 34 | Dificultad 200 piezas → 208 | ✅ superada | 208 |
+| 35 | Dificultad 500 piezas → 500 | ✅ superada | 500 |
+| 36 | Dificultad 1000 piezas → 1008 | ✅ superada | 1008 |
+| 37 | Desafío diario determinista (mismo puzle para todos el mismo día) | ✅ superada | ('navidad-nieve-1', 'realista-courbet-2') |
+| 38 | Primer desafío del día: Sobre Misterioso | ✅ superada | {'daily': ['2026-12-21'], 'pack': 2} |
+| 39 | Ajustes: alto contraste, tamaño de texto y volumen de música independiente | ✅ superada | {'c': 'high', 'fs': '1.3', 'm': 0.2, 'a': 0.2} |
+| 40 | Cambio de idioma en caliente | ✅ superada |  |
+| 41 | Ajustes persistentes tras recargar | ✅ superada |  |
+| 42 | Diálogo previo al puzle de campaña | ✅ superada |  |
+| 43 | Puzle de campaña cargado con imagen real | ✅ superada | {'n': 15, 'mode': 'campaign', 'src': {'t': 'lib', 'id': 'santuario-ruinas-2'}, 'card': 'sa |
+| 44 | La pieza se queda donde se suelta (no vuelve a la bandeja) | ✅ superada | ({'tray': -1, 's': [700.000001816599, 419.99999725574946]}, 3.2910398089905524e-06) |
+| 45 | Pieza sigue en su sitio tras 1,5 s | ✅ superada |  |
+| 46 | Ventana de fragmento restaurado | ✅ superada | ¡Fragmento restaurado!
 
 El primer fragmento · 15 piezas
 
-0:02
+0:03
 tiempo
 +47
 experie |
-| 25 | Recompensa: experiencia, carta al álbum y progreso de campaña | ✅ superada | {'xp': 47, 'card': True, 'done': [0]} |
-| 26 | Vuelve a la pantalla del mundo | ✅ superada |  |
-| 27 | El siguiente puzle queda desbloqueado | ✅ superada |  |
-| 28 | Campaña sin errores | ✅ superada | [] |
-| 29 | Guardado automático al salir | ✅ superada | 1 |
-| 30 | «Continuar aventura» reanuda con las piezas en el mismo sitio | ✅ superada | ([-245, 214], [-245, 214]) |
-| 31 | Mundo restaurado al completar sus 5 puzles y se abre el siguiente | ✅ superada | {'restored': True, 'next': True, 'stage': 1} |
-| 32 | Aparece el secreto del mundo restaurado | ✅ superada |  |
-| 33 | Secreto encontrado y título obtenido | ✅ superada |  |
-| 34 | Mundo completo sin errores | ✅ superada | [] |
-| 35 | Las probabilidades de cada sobre suman 100 % | ✅ superada | {'restaurador': True, 'mundos': True, 'artistico': True, 'historico': True, 'epico': True, |
-| 36 | Distribución real de rarezas cercana a la publicada (común 50-62 %) | ✅ superada | {'pct': [57.7, 24.7, 10.8, 5.2, 1.4, 0.3], 'worstEpic': 9} |
-| 37 | Garantía: nunca más de 10 sobres seguidos sin épica | ✅ superada | {'pct': [57.7, 24.7, 10.8, 5.2, 1.4, 0.3], 'worstEpic': 9} |
-| 38 | Abrir un sobre añade cartas al álbum | ✅ superada | (0, 4) |
-| 39 | Fabricar una carta con polvo | ✅ superada | {'ok': True, 'owned': True, 'dust': 60} |
-| 40 | Comprar sobre con monedas del juego (sin dinero real) | ✅ superada | {'ok': True, 'coins': 0} |
-| 41 | Sobres sin errores | ✅ superada | [] |
-| 42 | Obra del museo restaurada y registrada | ✅ superada | {'tiers': [50], 'best': 513, 'at': 1797857021674} |
-| 43 | La obra se expone en el museo | ✅ superada |  |
-| 44 | Modificadores: niebla, sin referencia, sin ayudas, piezas giradas | ✅ superada | {'fog': True, 'ref': True, 'hint': True, 'sort': True, 'rotated': True} |
-| 45 | Dificultad 12 piezas → 12 | ✅ superada | 12 |
-| 46 | Dificultad 25 piezas → 24 | ✅ superada | 24 |
-| 47 | Dificultad 50 piezas → 48 | ✅ superada | 48 |
-| 48 | Dificultad 100 piezas → 99 | ✅ superada | 99 |
-| 49 | Dificultad 200 piezas → 208 | ✅ superada | 208 |
-| 50 | Dificultad 500 piezas → 500 | ✅ superada | 500 |
-| 51 | Dificultad 1000 piezas → 1008 | ✅ superada | 1008 |
-| 52 | Desafío diario determinista (mismo puzle para todos el mismo día) | ✅ superada | ('navidad-nieve-1', 'realista-courbet-2') |
-| 53 | Primer desafío del día: Sobre Misterioso | ✅ superada | {'daily': ['2026-12-21'], 'pack': 2} |
-| 54 | Ajustes: alto contraste, tamaño de texto y volumen de música independiente | ✅ superada | {'c': 'high', 'fs': '1.3', 'm': 0.2, 'a': 0.2} |
-| 55 | Cambio de idioma en caliente | ✅ superada |  |
-| 56 | Ajustes persistentes tras recargar | ✅ superada |  |
-| 57 | Servicios de plataforma detectados | ✅ superada |  |
-| 58 | Cooperativo: ambos en la misma sala con el mismo puzle | ✅ superada |  |
-| 59 | Cooperativo: presencia real de los dos jugadores | ✅ superada | 2 |
-| 60 | Cooperativo: el movimiento de A aparece en C (±2 px) | ✅ superada | ([-900, 752], [-900, 752]) |
-| 61 | Chat: llega el mensaje y se modera | ✅ superada | Anahola ••••••, mira [enlace]SilenciarDenunciar |
-| 62 | Espectador: ve el tablero en modo solo lectura | ✅ superada |  |
-| 63 | Cooperativo: el puzle se completa en ambos | ✅ superada |  |
-| 64 | Cooperativo: recompensa compartida | ✅ superada |  |
-| 65 | Competitivo: sala de espera en ambos | ✅ superada |  |
-| 66 | Competitivo: salida simultánea | ✅ superada |  |
-| 67 | Competitivo: un único ganador (el primero en terminar) | ✅ superada | (1, 0) |
-| 68 | Clasificación semanal con los dos jugadores | ✅ superada | 2 |
-| 69 | Amistad mutua registrada | ✅ superada | 1 |
-| 70 | Invitación recibida | ✅ superada | ['abc123'] |
-| 71 | Multijugador sin errores | ✅ superada | [] |
-| 72 | 500 piezas: carga 0.8 s, dibujo 1.3 ms (mediana) | ✅ superada | (817.7999999998137, 1.3000000002793968) |
-| 73 | 1000 piezas: carga 1.3 s, dibujo 2.2 ms (mediana) | ✅ superada | (1282.5, 2.1999999997206032) |
-| 74 | Móvil: ninguna pantalla se desborda en horizontal | ✅ superada | [] |
-| 75 | Móvil: arrastre táctil de piezas | ✅ superada | [200.00000157092526, 299.99998718420744] |
-| 76 | Móvil sin errores | ✅ superada | [] |
+| 47 | Recompensa: experiencia, carta al álbum y progreso de campaña | ✅ superada | {'xp': 47, 'card': True, 'done': [0]} |
+| 48 | Vuelve a la pantalla del mundo | ✅ superada |  |
+| 49 | El siguiente puzle queda desbloqueado | ✅ superada |  |
+| 50 | Campaña sin errores | ✅ superada | [] |
+| 51 | Guardado automático al salir | ✅ superada | 1 |
+| 52 | Pulsar una tecla en el título lleva al menú | ✅ superada |  |
+| 53 | «Continuar aventura» reanuda con las piezas en el mismo sitio | ✅ superada | ([107, -374], [107, -374]) |
+| 54 | Mundo restaurado al completar sus 5 puzles y se abre el siguiente | ✅ superada | {'restored': True, 'next': True, 'stage': 1} |
+| 55 | Aparece el secreto del mundo restaurado | ✅ superada |  |
+| 56 | Secreto encontrado y título obtenido | ✅ superada |  |
+| 57 | Mundo completo sin errores | ✅ superada | [] |
+| 58 | Obra del museo restaurada y registrada | ✅ superada | {'tiers': [50], 'best': 516, 'at': 1797873010201} |
+| 59 | La obra se expone en el museo | ✅ superada |  |
+| 60 | Servicios de plataforma detectados | ✅ superada |  |
+| 61 | Cooperativo: ambos en la misma sala con el mismo puzle | ✅ superada |  |
+| 62 | Cooperativo: presencia real de los dos jugadores | ✅ superada | 2 |
+| 63 | Cooperativo: el movimiento de A aparece en C (±2 px) | ✅ superada | ([-601, -179], [-601, -179]) |
+| 64 | Chat: llega el mensaje y se modera | ✅ superada | Anahola ••••••, mira [enlace]SilenciarDenunciar |
+| 65 | Espectador: ve el tablero en modo solo lectura | ✅ superada |  |
+| 66 | Cooperativo: el puzle se completa en ambos | ✅ superada |  |
+| 67 | Cooperativo: recompensa compartida | ✅ superada |  |
+| 68 | Competitivo: sala de espera en ambos | ✅ superada |  |
+| 69 | Competitivo: salida simultánea | ✅ superada |  |
+| 70 | Competitivo: un único ganador (el primero en terminar) | ✅ superada | (1, 0) |
+| 71 | Clasificación semanal con los dos jugadores | ✅ superada | 2 |
+| 72 | Amistad mutua registrada | ✅ superada | 1 |
+| 73 | Invitación recibida | ✅ superada | ['abc123'] |
+| 74 | Multijugador sin errores | ✅ superada | [] |
+| 75 | 500 piezas: carga 0.6 s, dibujo 0.8 ms (mediana) | ✅ superada | (587.5999999999767, 0.7999999999301508) |
+| 76 | 1000 piezas: carga 0.6 s, dibujo 1.5 ms (mediana) | ✅ superada | (595.5, 1.5) |
+| 77 | Móvil: ninguna pantalla se desborda en horizontal | ✅ superada | [] |
+| 78 | Móvil: arrastre táctil de piezas | ✅ superada | [199.99999715288934, 299.999993765642] |
+| 79 | Móvil sin errores | ✅ superada | [] |
 
 El multijugador se ha probado con un *mock* de la plataforma de artefactos (`tests/mock-platform.js`) que reproduce sus APIs `db`, `room` y `user` entre pestañas del mismo navegador (BroadcastChannel + localStorage). No hay jugadores simulados dentro del juego: el mock solo sustituye al servidor en las pruebas.
 

@@ -111,7 +111,7 @@
       <div class="cards">${col.cards.slice().sort((a, b) => a.rar - b.rar).map((c) => ui.cardHTML(c, { button: true })).join('')}</div>`;
     ui.thumbs(box);
     box.querySelectorAll('[data-card]').forEach((b) => (b.onclick = () => cardDetail(b.dataset.card)));
-    const cl = box.querySelector('#colClaim'); if (cl) cl.onclick = () => { P.collRew = P.collRew || {}; P.collRew[col.id] = Date.now(); const got = NX.profile.grant(rw); NX.profile.save(); NX.audio.play('coin'); ui.toast(ui.gotText(got), 'gold'); renderPage(el, col); };
+    const cl = box.querySelector('#colClaim'); if (cl) cl.onclick = () => { P.collRew = P.collRew || {}; P.collRew[col.id] = Date.now(); const got = NX.profile.grant(rw); NX.profile.save(); NX.audio.play('coin'); ui.toast(ui.gotText(got), 'gold'); NX.shell.flyGot(got, cl); renderPage(el, col); };
   }
   function cardDetail(id) {
     const c = NX.catalog.byId.get(id), P = NX.profile.get(), own = P.cards[id];

@@ -75,6 +75,8 @@
       if (r === 5) [523, 784, 1047].forEach((f) => tone(t + 0.6, f, 3, 'triangle', 0.05));
     },
     dust() { const t = ac.currentTime; for (let i = 0; i < 6; i++) tone(t + i * 0.03, 2000 + Math.random() * 2000, 0.08, 'sine', 0.025); },
+    whoosh() { const t = ac.currentTime; const src = ac.createBufferSource(); src.buffer = noiseBuf; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(3200, t + 0.28); const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.22, t + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4); src.connect(f); f.connect(g); g.connect(bus.sfx); src.start(t); src.stop(t + 0.45); },
+    start() { const t = ac.currentTime; SFX.whoosh(); [262, 392, 523, 659, 784].forEach((f, i) => { tone(t + 0.05 + i * 0.06, f, 1.6, 'triangle', 0.07); tone(t + 0.05 + i * 0.06, f * 2, 0.9, 'sine', 0.03); }); noise(t + 0.1, 1.4, 'highpass', 6000, 0.5, 0.05); },
     chat() { const t = ac.currentTime; tone(t, 880, 0.08, 'sine', 0.04); tone(t + 0.06, 1320, 0.1, 'sine', 0.03); },
   };
 

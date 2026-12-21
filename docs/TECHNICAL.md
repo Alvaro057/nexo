@@ -19,6 +19,7 @@ JavaScript sin dependencias ni compilación, organizado en módulos que cuelgan 
 | `game/play.js` | Controlador de partida: configuración (cuadrícula según aspecto), modificadores, HUD, guardado, reloj, tutorial, recompensas, verificación |
 | `net/backend.js` | Adaptadores `platform` / `supabase` / `local` con la misma interfaz |
 | `net/mp.js` | Salas cooperativas y competitivas, presencia, espectador, chat |
+| `ui/shell.js` | Capa de videojuego: pantalla de título, fondo animado persistente, HUD (nivel, XP, monedas con contador animado, sobres, ajustes), transición con esquirlas, aparición escalonada, monedas que vuelan al contador, subida de nivel a pantalla completa, notificaciones de logro, navegación con flechas y mando (Gamepad API: cruceta/stick, A, B, Start) |
 | `ui/*` | Navegación, pantallas, cinemáticas y diálogos |
 
 ## Motor de puzles

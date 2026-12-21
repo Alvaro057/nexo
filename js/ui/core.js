@@ -10,23 +10,29 @@
   ui.register = (id, def) => { ui.screens[id] = def; };
   ui.go = async function (id, arg, opts = {}) {
     const def = ui.screens[id]; if (!def) return;
-    NX.audio.play('page');
-    const cur = document.querySelector('.screen.on');
-    const curtain = $('#curtain');
-    if (cur && !opts.instant) { curtain.classList.add('on'); await NX.sleep(260); }
-    if (ui.cur && ui.screens[ui.cur] && ui.screens[ui.cur].leave) try { ui.screens[ui.cur].leave(); } catch (e) { console.error(e); }
-    document.querySelectorAll('.screen').forEach((s) => s.classList.remove('on'));
-    const el = $('#v-' + id);
-    ui.cur = id;
-    try { await def.show(el, arg); } catch (e) { console.error(e); ui.toast(String(e.message || e)); }
-    el.classList.add('on'); el.scrollTop = 0;
-    if (!opts.noHash) try { history.replaceState(null, '', '#' + id); } catch (e) {}
-    if (def.music) NX.audio.music(typeof def.music === 'function' ? def.music(arg) : def.music);
-    if (def.amb !== undefined) NX.audio.ambient(typeof def.amb === 'function' ? def.amb(arg) : def.amb);
-    curtain.classList.remove('on');
-    const h = el.querySelector('h1,h2'); if (h) { h.setAttribute('tabindex', '-1'); try { h.focus({ preventScroll: true }); } catch (e) {} }
+    if (ui._going) { ui._next = [id, arg, { ...opts, instant: true }]; return; } ui._going = true;
+    const swap = async () => {
+      if (ui.cur && ui.screens[ui.cur] && ui.screens[ui.cur].leave) try { ui.screens[ui.cur].leave(); } catch (e) { console.error(e); }
+      document.querySelectorAll('.screen').forEach((s) => s.classList.remove('on', 'enter', 'leaving'));
+      const el = $('#v-' + id);
+      ui.cur = id;
+      try { await def.show(el, arg); } catch (e) { console.error(e); ui.toast(String(e.message || e)); }
+      el.classList.add('on'); el.scrollTop = 0;
+      void el.offsetWidth; el.classList.add('enter');
+      document.body.dataset.screen = id;
+      const hud = $('#hud'); if (hud) { hud.classList.toggle('hide', def.hud === false); if (def.hud !== false && NX.shell) NX.shell.renderHud(); }
+      if (NX.shell) NX.shell.tint(id);
+      if (!opts.noHash) try { history.replaceState(null, '', '#' + id); } catch (e) {}
+      if (def.music) NX.audio.music(typeof def.music === 'function' ? def.music(arg) : def.music);
+      if (def.amb !== undefined) NX.audio.ambient(typeof def.amb === 'function' ? def.amb(arg) : def.amb);
+      const h = el.querySelector('h1,h2'); if (h) { h.setAttribute('tabindex', '-1'); try { h.focus({ preventScroll: true }); } catch (e) {} }
+    };
+    try {
+      const cur = document.querySelector('.screen.on');
+      if (cur && !opts.instant && NX.shell) await NX.shell.wipe(swap); else await swap();
+    } finally { ui._going = false; if (ui._next) { const n = ui._next; ui._next = null; ui.go(...n); } }
   };
-  ui.top = (title, sub, extra = '') => `<div class="topbar"><button class="back" data-go="menu">${I('back')}<span>${NX.t('back')}</span></button><span class="sp"></span>${extra}${ui.wallet()}</div><h1 class="stitle">${esc(title)}</h1>${sub ? `<p class="ssub">${esc(sub)}</p>` : ''}<div class="rule"></div>`;
+  ui.top = (title, sub, extra = '') => `<header class="shead"><h1 class="stitle">${esc(title)}</h1>${sub ? `<p class="ssub">${esc(sub)}</p>` : ''}${extra ? `<div class="sextra">${extra}</div>` : ''}</header>`;
   ui.wallet = function () {
     const P = NX.profile.get();
     return `<span class="row" style="gap:16px"><span class="chipv" title="${esc(NX.t('coins'))}">${I('coin')}${NX.fmtNum(P.coins)}</span><span class="chipv rift" title="${esc(NX.t('shards'))}">${I('shard')}${NX.fmtNum(P.shards)}</span><span class="chipv" style="color:#c9b8e0" title="${esc(NX.t('dust'))}">${I('dust')}${NX.fmtNum(P.dust)}</span></span>`;
@@ -75,8 +81,8 @@
     }).filter(Boolean).join(' · ');
   };
   ui.celebrate = function (ach, unlocked) {
-    for (const a of ach || []) { ui.toast(`🏆 ${NX.L(a.a.name)} · ${ui.gotText(a.got)}`, 'gold', 4500); NX.audio.play('level'); }
-    for (const c of unlocked || []) ui.toast(`${NX.L({ es: 'Desbloqueado', en: 'Unlocked' })}: ${ui.cosName(c)}`, 'gold', 4000);
+    for (const a of ach || []) { if (NX.shell) NX.shell.notify('star', NX.L({ es: 'Logro desbloqueado', en: 'Achievement unlocked' }) + ' · ' + NX.L(a.a.name), ui.gotText(a.got), true); else ui.toast(NX.L(a.a.name)); NX.audio.play('level'); }
+    for (const c of unlocked || []) { if (NX.shell) NX.shell.notify('custom', NX.L({ es: 'Nuevo objeto', en: 'New item' }), ui.cosName(c), false); else ui.toast(ui.cosName(c)); }
   };
   ui.cosName = (c) => (c.name ? NX.L(c.name) : c.kind === 'skin' ? NX.L(NX.brand.SKINS[c.key].name) : c.kind === 'table' ? NX.L(TABLE_NAMES[c.key] || { es: c.key, en: c.key }) : c.key);
   const TABLE_NAMES = { nogal: { es: 'Nogal', en: 'Walnut' }, roble: { es: 'Roble claro', en: 'Light oak' }, fieltro: { es: 'Fieltro verde', en: 'Green felt' }, pizarra: { es: 'Pizarra', en: 'Slate' }, lino: { es: 'Lino', en: 'Linen' }, noche: { es: 'Mármol nocturno', en: 'Night marble' }, terracota: { es: 'Terracota', en: 'Terracotta' } };

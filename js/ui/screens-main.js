@@ -6,41 +6,57 @@
   const S = (NX.screens = {});
 
   /* ======================= MENÚ PRINCIPAL ======================= */
-  let menuAnim = 0;
+  /* El menú es un «hub» de videojuego: mosaico principal para seguir jugando + mosaicos de modos con imágenes reales */
   ui.register('menu', {
     music: () => (S.menuMusic ? S.menuMusic() : 'menu'), amb: 'santuario',
     async show(el) {
-      const P = NX.profile.get(), li = NX.profile.levelInfo(), saves = NX.game.listSaves();
-      const started = P.seenPrologue || Object.keys(P.campaign).length > 0;
-      const items = [];
-      if (started) items.push(['continue', saves.length || nextCampaign() ? 'lead' : '']);
-      else items.push(['newgame', 'lead']);
-      items.push(['campaign'], ['free'], ['multi'], ['album'], ['museum'], ['packs'], ['custom'], ['challenges'], ['settings']);
+      const P = NX.profile.get(), saves = NX.game.listSaves();
+      const started = P.seenPrologue || saves.length > 0 || Object.keys(P.campaign).some((k) => (P.campaign[k].done || []).length);
       const packsN = Object.values(P.packs).reduce((a, b) => a + b, 0);
-      el.innerHTML = `<canvas id="menuCv" aria-hidden="true"></canvas>
-        <div id="hero">${NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), acc: Object.fromEntries(P.equip.acc.map((a) => [a, 1])), aura: P.equip.aura })}</div>
-        <nav id="menuNav" aria-label="${esc(L({ es: 'Menú principal', en: 'Main menu' }))}">
+      const w = nextCampaign() || NX.WORLDS[0], wc = P.campaign[w.id] || { done: [] };
+      const save = saves[0];
+      let hero;
+      if (!started) hero = { k: 'newgame', ref: 'cosmos-hubble-1', over: L({ es: 'Nueva partida', en: 'New game' }), title: t('menu.newgame'), sub: t('menu.newgame.sub'), pct: 0 };
+      else if (save) { const c = save.card && NX.catalog.byId.get(save.card); hero = { k: 'continue', ref: c ? (c.museum ? 'm:' + c.src.id : c.src.t === 'lib' ? c.src.id : NX.catalog.HERO[w.id]) : NX.catalog.HERO[w.id], over: t('menu.continue'), title: NX.L(save.title) || L({ es: 'Partida guardada', en: 'Saved game' }), sub: `${save.n} ${t('pieces')} · ${t('mode.' + save.mode)}`, pct: save.pct || 0 }; }
+      else hero = { k: 'continue', ref: NX.catalog.HERO[w.id], over: `${t('menu.continue')} · ${L({ es: 'Mundo', en: 'World' })} ${w.index + 1}`, title: L(w.name), sub: t('world.progress', { n: wc.done.length, m: 5 }), pct: wc.done.length / 5 };
+      const dc = NX.screens.dailyCard ? NX.screens.dailyCard() : null, dailyDone = !!P.daily[NX.dayKey()];
+      const owned = Object.keys(P.cards).length;
+      const tiles = [
+        ['campaign', 'cosmos-hubble-4', `${Object.values(P.campaign).filter((x) => x.restored).length}/12`],
+        ['free', 'impres-monet-2', ''],
+        ['multi', 'neon-tokio-3', NX.mp.available() ? L({ es: 'En línea', en: 'Online' }) : ''],
+        ['challenges', dc ? (dc.museum ? 'm:' + dc.src.id : dc.src.t === 'lib' ? dc.src.id : 'japones-hiroshige-1') : 'japones-hiroshige-1', dailyDone ? '✓' : L({ es: 'Diario', en: 'Daily' })],
+        ['album', 'japones-hiroshige-1', `${owned}/${NX.catalog.cards.length}`],
+        ['museum', 'm:gran-ola', `${Object.keys(P.museum).length}/14`],
+        ['packs', null, packsN ? String(packsN) : ''],
+        ['custom', null, ''],
+      ];
+      el.innerHTML = `<div class="hub">
+        <div class="hub-l">
           <div id="logoBox">${NX.brand.logo()}</div>
-          ${items.map(([k, cls]) => `<button class="mi ${cls || ''}" data-mi="${k}">${t('menu.' + k)}${k === 'packs' && packsN ? ` <span class="tag" style="background:var(--rift);color:#082522">${packsN}</span>` : ''}<small>${t('menu.' + k + '.sub')}</small></button>`).join('')}
-        </nav>
-        <button id="playerCard" title="${esc(L({ es: 'Tu perfil', en: 'Your profile' }))}">
-          <div class="lvring"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" fill="rgba(20,15,28,.8)" stroke="rgba(255,255,255,.1)" stroke-width="4"/><circle cx="26" cy="26" r="23" fill="none" stroke="var(--gold)" stroke-width="4" stroke-dasharray="${(li.pct * 144.5).toFixed(1)} 145" stroke-linecap="round"/></svg><b>${li.L}</b></div>
-          <div class="meta" style="text-align:left"><div class="nm">${esc(P.name || L({ es: 'Restaurador sin nombre', en: 'Unnamed Restorer' }))}</div><div class="tt">${esc(L(li.rank))} · ${esc(L(NX.profile.TITLES[P.equip.title] || ''))}</div></div>
-          <div class="curr">${ui.wallet()}</div>
-        </button>
-        <div id="menuFoot"><span id="svcState"></span><span>·</span><button class="link" id="langBtn">${NX.i18n.lang === 'es' ? 'English' : 'Español'}</button><span>·</span><button class="link" id="credBtn">${L({ es: 'Créditos y licencias', en: 'Credits & licences' })}</button></div>`;
+          <button class="tile hero-tile lead" data-mi="${hero.k}"><span class="ti-img" data-ref="${esc(hero.ref)}"></span><span class="sheen"></span>
+            <span class="ti-body"><small>${esc(hero.over)}</small><b>${esc(hero.title)}</b><em>${esc(hero.sub)}</em>${hero.pct ? `<i class="ti-bar"><u style="width:${(hero.pct * 100).toFixed(0)}%"></u></i>` : ''}<span class="ti-cta">${I('play')} ${esc(L({ es: 'Jugar', en: 'Play' }))}</span></span></button>
+          <div class="tiles">${tiles.map(([k, ref, badge]) => `<button class="tile" data-mi="${k}"><span class="ti-img" ${ref ? `data-ref="${esc(ref)}"` : ''}>${k === 'packs' ? `<span class="ti-art">${NX.brand.envelope('legendario')}</span>` : k === 'custom' ? `<span class="ti-art vesper">${NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), aura: P.equip.aura, still: true })}</span>` : ''}</span><span class="sheen"></span>
+            <span class="ti-ic">${I(k === 'challenges' ? 'challenges' : k)}</span>${badge ? `<span class="ti-badge ${k === 'packs' || (k === 'challenges' && !dailyDone) ? 'hot' : ''}">${esc(badge)}</span>` : ''}
+            <span class="ti-body"><b>${t('menu.' + k)}</b><em>${t('menu.' + k + '.sub')}</em></span></button>`).join('')}</div>
+        </div>
+        <div id="hero">${NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), acc: Object.fromEntries(P.equip.acc.map((a) => [a, 1])), aura: P.equip.aura })}</div>
+      </div>
+      <div id="menuFoot"><span id="svcState"></span><span>·</span><button class="link" id="langBtn">${NX.i18n.lang === 'es' ? 'English' : 'Español'}</button><span>·</span><button class="link" id="credBtn">${L({ es: 'Créditos y licencias', en: 'Credits & licences' })}</button></div>
+      <div class="hints"><span><kbd>←↑→↓</kbd> ${L({ es: 'Navegar', en: 'Navigate' })}</span><span><kbd>↵</kbd> ${L({ es: 'Elegir', en: 'Select' })}</span><span class="padonly"><kbd>A</kbd>/<kbd>B</kbd> ${L({ es: 'Mando', en: 'Controller' })}</span></div>`;
       svcState();
-      el.querySelectorAll('[data-mi]').forEach((b) => {
-        b.onmouseenter = () => NX.audio.play('hover');
-        b.onclick = () => menuAction(b.dataset.mi);
-      });
-      el.querySelector('#playerCard').onclick = () => ui.go('multi', 'profile');
+      el.querySelectorAll('[data-mi]').forEach((b) => (b.onclick = () => menuAction(b.dataset.mi)));
       el.querySelector('#langBtn').onclick = () => { NX.profile.setting('lang', NX.i18n.lang === 'es' ? 'en' : 'es'); NX.i18n.set(NX.profile.get().settings.lang); ui.go('menu', null, { instant: true }); };
       el.querySelector('#credBtn').onclick = credits;
-      paintMenuBg(el.querySelector('#menuCv'));
+      paintTiles(el);
     },
-    leave() { cancelAnimationFrame(menuAnim); },
   });
+  async function paintTiles(el) {
+    for (const h of el.querySelectorAll('.ti-img[data-ref]')) {
+      const r = h.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), W = Math.max(160, Math.round(r.width * d)), H = Math.max(120, Math.round(r.height * d));
+      try { const cv = await NX.catalog.render(NX.catalog.ref(h.dataset.ref), W, H); h.prepend(cv); } catch (e) {}
+    }
+  }
   function svcState() {
     const el = $('#svcState'); if (!el) return;
     const B = NX.backend;
@@ -73,41 +89,6 @@
     });
   }
   S.askName = askName;
-  /* Fondo del menú: grabado real del Santuario + motas de luz y fragmentos flotantes animados */
-  async function paintMenuBg(cv) {
-    const dpr = Math.min(1.5, devicePixelRatio || 1);
-    const W = (cv.width = Math.round(innerWidth * dpr)), H = (cv.height = Math.round(innerHeight * dpr));
-    let bg;
-    try { bg = await NX.catalog.render(NX.catalog.ref('realista-church-1'), W, H); } catch (e) { bg = null; }
-    const base = NX.canvas(W, H), b = base.getContext('2d');
-    if (bg) b.drawImage(bg, 0, 0);
-    let g = b.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(20,15,28,.94)'); g.addColorStop(0.45, 'rgba(20,15,28,.55)'); g.addColorStop(1, 'rgba(20,15,28,.2)'); b.fillStyle = g; b.fillRect(0, 0, W, H);
-    g = b.createRadialGradient(W * 0.78, H * 0.55, 0, W * 0.78, H * 0.55, H * 0.7); g.addColorStop(0, 'rgba(99,226,212,.16)'); g.addColorStop(1, 'rgba(99,226,212,0)'); b.fillStyle = g; b.fillRect(0, 0, W, H);
-    g = b.createLinearGradient(0, H * 0.7, 0, H); g.addColorStop(0, 'rgba(20,15,28,0)'); g.addColorStop(1, 'rgba(20,15,28,.9)'); b.fillStyle = g; b.fillRect(0, 0, W, H);
-    const r = NX.rng(7), motes = Array.from({ length: 70 }, () => ({ x: r() * W, y: r() * H, v: 0.1 + r() * 0.4, s: 0.6 + r() * 2.2, p: r() * 6.28 }));
-    const shards = Array.from({ length: 9 }, () => ({ x: W * (0.55 + r() * 0.42), y: H * (0.1 + r() * 0.75), s: (10 + r() * 26) * dpr, a: r() * 6.28, va: (r() - 0.5) * 0.004, p: r() * 6.28 }));
-    const reduced = NX.profile.get().settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const c = cv.getContext('2d');
-    cancelAnimationFrame(menuAnim);
-    const frame = (now) => {
-      c.drawImage(base, 0, 0);
-      const tt = now / 1000;
-      for (const m of motes) {
-        if (!reduced) { m.y -= m.v * dpr; if (m.y < -5) { m.y = H + 5; m.x = Math.random() * W; } }
-        c.fillStyle = `rgba(243,220,164,${0.25 + 0.25 * Math.sin(tt * 1.3 + m.p)})`; c.beginPath(); c.arc(m.x + Math.sin(tt * 0.5 + m.p) * 6, m.y, m.s * dpr, 0, 6.283); c.fill();
-      }
-      for (const s of shards) {
-        if (!reduced) s.a += s.va;
-        const y = s.y + Math.sin(tt * 0.6 + s.p) * 10 * dpr;
-        c.save(); c.translate(s.x, y); c.rotate(s.a);
-        c.fillStyle = 'rgba(99,226,212,.10)'; c.strokeStyle = 'rgba(99,226,212,.55)'; c.lineWidth = 1.2 * dpr;
-        c.beginPath(); c.moveTo(0, -s.s); c.lineTo(s.s * 0.55, -s.s * 0.1); c.lineTo(s.s * 0.2, s.s); c.lineTo(-s.s * 0.5, s.s * 0.3); c.closePath(); c.fill(); c.stroke();
-        c.restore();
-      }
-      if (!reduced) menuAnim = requestAnimationFrame(frame);
-    };
-    menuAnim = requestAnimationFrame(frame);
-  }
   function credits() {
     ui.modal(`<h2>${L({ es: 'Créditos y licencias', en: 'Credits & licences' })}</h2>
       <p>${L({ es: 'Diseño, código, música y sonido de NEXO son originales y se generan en el propio juego (música sintetizada con Web Audio, ilustraciones de Vesper y personajes dibujadas en SVG por código).', en: 'NEXO design, code, music and sound are original and generated in-game (music synthesised with Web Audio, Vesper and character art drawn in SVG by code).' })}</p>
@@ -125,7 +106,7 @@
     async show(el) {
       const P = NX.profile.get(), done = NX.WORLDS.filter((w) => (P.campaign[w.id] || {}).restored).length;
       el.innerHTML = `<div id="mapStage"><canvas id="mapCv"></canvas><div id="mapNodes"></div></div>
-        <div id="mapHud"><button class="ibtn" data-go="menu" aria-label="${t('back')}">${I('back')}</button><span class="chip">${I('map')} ${done}/12 ${L({ es: 'mundos restaurados', en: 'worlds restored' })}</span></div>
+        <div id="mapHud"><span class="chip">${I('map')} ${done}/12 ${L({ es: 'mundos restaurados', en: 'worlds restored' })}</span></div>
         <div id="mapTitle"><h1>${t('campaign.title')}</h1><p>${t('campaign.sub')}</p></div>
         <div class="mapcard glass orn">
           <div class="row" style="align-items:flex-start;gap:14px"><div style="width:84px;height:120px;flex:none">${NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), aura: P.equip.aura, acc: Object.fromEntries(P.equip.acc.map((a) => [a, 1])), still: true })}</div>
@@ -137,8 +118,9 @@
       nodes.style.width = VW + 'px'; nodes.style.height = VH + 'px';
       nodes.innerHTML = NX.WORLDS.map((w) => {
         const c = P.campaign[w.id] || {}, unl = NX.profile.worldUnlocked(w.index), n = (c.done || []).length;
-        return `<button class="wnode ${unl ? '' : 'locked'}" data-w="${w.id}" style="left:${w.pos[0] * VW}px;top:${w.pos[1] * VH + 80}px" aria-label="${esc(L(w.name))}">
-          <span class="isle ${c.restored ? 'restored-glow' : ''}" style="border-radius:50%"><canvas width="236" height="236" data-isle="${w.id}"></canvas>${c.restored ? `<svg class="seal" viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="#d4b072" stroke="#6a4c1a" stroke-width="2"/><path d="M10 17l5 5 9-10" stroke="#2a1a08" stroke-width="3" fill="none"/></svg>` : ''}</span>
+        const isNext = unl && !c.restored && !NX.WORLDS.slice(0, w.index).some((x) => !(P.campaign[x.id] || {}).restored) ;
+        return `<button class="wnode ${unl ? '' : 'locked'} ${isNext ? 'next' : ''}" data-w="${w.id}" style="left:${w.pos[0] * VW}px;top:${w.pos[1] * VH + 80}px" aria-label="${esc(L(w.name))}">
+          ${isNext ? `<span class="token">${NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), aura: P.equip.aura, still: true })}</span>` : ''}<span class="isle ${c.restored ? 'restored-glow' : ''}" style="border-radius:50%"><canvas width="236" height="236" data-isle="${w.id}"></canvas>${c.restored ? `<svg class="seal" viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="#d4b072" stroke="#6a4c1a" stroke-width="2"/><path d="M10 17l5 5 9-10" stroke="#2a1a08" stroke-width="3" fill="none"/></svg>` : ''}</span>
           <span class="wn">${esc(L(w.name))}</span><span class="ws">${unl ? (c.restored ? t('world.restored') : t('world.progress', { n, m: 5 })) : t('locked')}</span></button>`;
       }).join('');
       nodes.querySelectorAll('[data-isle]').forEach(async (cv) => {
@@ -221,7 +203,6 @@
       const next = w.puzzles.findIndex((p, k) => !c.done.includes(k));
       const cards = NX.catalog.cards.filter((x) => x.world === w.id), have = cards.filter((x) => P.cards[x.id]).length;
       el.innerHTML = `<div id="worldBg"></div><div class="wrap">
-        <div class="topbar"><button class="back" data-go="map">${I('back')}<span>${L({ es: 'Mapa', en: 'Map' })}</span></button><span class="sp"></span>${ui.wallet()}</div>
         <div class="wtop"><div><span class="chip" style="color:${w.col}">${esc(L(w.tag))}</span><h1>${esc(L(w.name))}</h1>
           <p class="ssub" style="color:var(--bone2)">${c.restored ? `<span class="gold">✦ ${t('world.restored')}</span> · ` : ''}${t('world.progress', { n: c.done.length, m: w.puzzles.length })}</p></div></div>
         <div class="wgrid"><div class="trail">${w.puzzles.map((p, k) => {
@@ -242,7 +223,7 @@
       if (c.restored && !c.secret) placeSecret(el, w);
       el.querySelectorAll('[data-play]').forEach((b) => (b.onclick = () => playCampaign(w, +b.dataset.play)));
       el.querySelectorAll('[data-opts]').forEach((b) => (b.onclick = () => NX.screens.freeSetup({ card: NX.catalog.CAMPAIGN[w.id][+b.dataset.opts], world: w.id, back: 'world:' + w.id })));
-      el.querySelectorAll('[data-side]').forEach((b) => (b.onclick = () => { const got = NX.profile.sideDone(w.id, b.dataset.side); if (got) { NX.audio.play('coin'); ui.toast(ui.gotText(got), 'gold'); } ui.go('world', w.id, { instant: true }); }));
+      el.querySelectorAll('[data-side]').forEach((b) => (b.onclick = () => { const got = NX.profile.sideDone(w.id, b.dataset.side); if (got) { NX.audio.play('coin'); ui.toast(ui.gotText(got), 'gold'); NX.shell.flyGot(got, b); } ui.go('world', w.id, { instant: true }); }));
       if (next < 0 && !c.restored) {} // todos hechos y restaurado se marca en puzzleDone
     },
   });
