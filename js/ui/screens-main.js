@@ -104,7 +104,7 @@
   /* Ilustración pintada del multiverso (ui-mapa-multiverso). Cada isla es un mundo; las coordenadas están en
      píxeles de la imagen (1536×1024). Los mundos sin restaurar se pintan en gris y recuperan el color al restaurarlos. */
   const VW = 1536, VH = 1024;
-  const ISLE = { santuario: [765, 470, 230], frostheim: [255, 205, 150], nocturnia: [540, 175, 120], akharet: [985, 185, 140], sylvaria: [1270, 215, 150], neon: [1345, 405, 140], abismo: [1310, 585, 140], eldoria: [1185, 790, 160], cronopolis: [745, 815, 160], galeria: [320, 775, 150], cosmos: [210, 580, 140], vacio: [765, 40, 95] };
+  const ISLE = { santuario: [765, 470, 230], frostheim: [255, 205, 150], nocturnia: [540, 175, 120], akharet: [985, 185, 140], sylvaria: [1270, 215, 150], neon: [1345, 405, 140], abismo: [1310, 585, 140], eldoria: [1185, 790, 160], cronopolis: [745, 815, 160], galeria: [320, 775, 150], cosmos: [210, 580, 140], vacio: [785, 118, 105] };
   let mapImg = null;
   ui.register('map', {
     music: 'menu', amb: 'espacio',

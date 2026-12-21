@@ -855,3 +855,4 @@ canvas.swatch.mesa{width:180px;height:120px;border-radius:10px;display:block;box
 .toast.mech{border-color:rgba(255,210,140,.55)}
 .toast.mech.big{font-size:15px;max-width:min(620px,90vw)}
 .mechcard .row{flex-wrap:nowrap}.mechcard .row>div{min-width:0}
+#v-map #mapStage{top:68px}
