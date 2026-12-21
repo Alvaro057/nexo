@@ -856,3 +856,6 @@ canvas.swatch.mesa{width:180px;height:120px;border-radius:10px;display:block;box
 .toast.mech.big{font-size:15px;max-width:min(620px,90vw)}
 .mechcard .row{flex-wrap:nowrap}.mechcard .row>div{min-width:0}
 #v-map #mapStage{top:68px}
+/* retratos pintados: encuadre de busto, fondo oscuro con un halo del color del oro */
+img.pjface{width:100%;height:100%;object-fit:cover;object-position:50% 12%;display:block;transform:scale(1.42);transform-origin:50% 24%}
+.face:has(img.pjface){background:radial-gradient(circle at 50% 35%,#3a2c4a,#140f1c 75%)}

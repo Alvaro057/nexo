@@ -48,6 +48,7 @@ Generadas por el autor con ChatGPT (OpenAI) a partir de los prompts del proyecto
 | `assets/art/mundo-cosmos-1.jpg` … `mundo-cosmos-5.jpg` | Los 5 puzles de campaña de Cosmos |
 | `assets/art/mundo-vacio-fondo.jpg` | Fondo y cinemáticas de El Vacío |
 | `assets/art/mundo-vacio-1.jpg` … `mundo-vacio-5.jpg` | Los 5 puzles de campaña de El Vacío |
+| `assets/art/pj-*.webp` (20) | Retratos de los personajes |
 
 ## Tipografías
 

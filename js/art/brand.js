@@ -236,3 +236,13 @@
     </svg>`;
   };
 })();
+
+/* Retratos pintados de los personajes (assets/art/pj-<id>.webp). Si falta alguno, se dibuja el retrato vectorial. */
+(function () {
+  const PJ = ['vesper', 'oren', 'hilda', 'yggr', 'morvaine', 'corvus', 'neferu', 'sekhem', 'pip', 'aelis', 'kaito', 'mira', 'marea', 'thalos', 'calder', 'ignar', 'ada', 'curador', 'solri', 'aurel'];
+  NX.brand.face = (id) => {
+    if (PJ.includes(id)) return `<img class="pjface" src="assets/art/pj-${id}.webp" alt="" loading="lazy" decoding="async">`;
+    const ch = NX.CHARS && NX.CHARS[id];
+    return NX.brand.portrait(ch ? ch.p : {});
+  };
+})();

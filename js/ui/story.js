@@ -70,7 +70,7 @@
       const done = () => { clearInterval(typing); el.classList.remove('on'); window.removeEventListener('keydown', key); el.onclick = null; setTimeout(resolve, 250); };
       const key = (e) => { if (e.key === 'Escape') done(); else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); adv(); } };
       function show() {
-        const [who, text] = lines[i], ch = NX.CHARS[who] || { name: { es: who, en: who }, p: {} }, face = who === 'vesper' ? '<img src="assets/art/vesper-busto.webp" alt="" style="width:100%;height:100%;object-fit:cover">' : NX.brand.portrait(ch.p);
+        const [who, text] = lines[i], ch = NX.CHARS[who] || { name: { es: who, en: who }, p: {} }, face = NX.brand.face(who);
         el.innerHTML = `<div class="face">${face}</div><div><b>${NX.esc(NX.L(ch.name))}</b> <span class="muted" style="font-size:13px">${NX.esc(NX.L(ch.role || ''))}</span><p></p></div><span class="more">${i + 1}/${lines.length} · ${NX.t('next')} ▸</span><button class="btn sm" style="position:absolute;right:14px;top:10px" data-skip>${NX.t('skip')}</button>`;
         const full = NX.L(text), p = el.querySelector('p'); let n = 0;
         clearInterval(typing); typing = setInterval(() => { n += 2; p.textContent = full.slice(0, n); if (n >= full.length) { clearInterval(typing); typing = null; } }, 22);
