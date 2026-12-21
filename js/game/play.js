@@ -29,7 +29,7 @@
     const seed = req.seed != null ? req.seed : Math.floor(Math.random() * 1e7);
     const mods = Object.assign({ rotate: false, noref: false, timed: false, fog: false, nohelp: false, noghost: false }, req.mods || {});
     const id = req.id || [req.mode, req.key || (req.src && (req.src.id || req.src.key)) || 'x', cols + 'x' + rows, seed, Object.keys(mods).filter((k) => mods[k]).join('')].join(':');
-    return { v: 2, id, mode: req.mode || 'free', key: req.key || '', n: cols * rows, size: n, cols, rows, s: G.sizeFor(cols, rows), seed, src: req.src, title: req.title || '', card: req.card || null, museum: req.museum || null, world: req.world || null, k: req.k, mods, daily: req.daily || null, event: req.event || null, start: 'mesa', lockPlaced: true, rotate: !!mods.rotate, back: req.back || null };
+    return { v: 2, id, mode: req.mode || 'free', key: req.key || '', n: cols * rows, size: n, cols, rows, s: G.sizeFor(cols, rows), seed, src: req.src, title: req.title || '', card: req.card || null, museum: req.museum || null, world: req.world || null, k: req.k, mods, mech: req.mech || null, daily: req.daily || null, event: req.event || null, start: 'mesa', lockPlaced: true, rotate: !!mods.rotate, back: req.back || null };
   };
 
   /* ---------- guardado ---------- */
@@ -95,6 +95,18 @@
         tutStep('drop');
       },
       onRotate: () => { NX.audio.play('rotate'); tutStep('rotate'); },
+      onMech: (kind) => {
+        const S = { crack: 'rotate', thaw: 'place', reveal: 'flip', gust: 'whoosh', storm: 'whoosh', fire: 'whoosh', dragon: 'whoosh', glitch: 'error', echo: 'page', blackout: 'dust', sparkle: 'hover' };
+        if (S[kind]) NX.audio.play(S[kind]);
+        const T = {
+          storm: { es: 'Se acerca una tormenta de arena…', en: 'A sandstorm is coming…' },
+          blackout: { es: 'El farol parpadea…', en: 'The lantern flickers…' },
+          dragon: { es: '¡Un dragón sobrevuela la mesa!', en: 'A dragon flies over the table!' },
+          glitch: { es: 'Interferencia en la señal', en: 'Signal interference' },
+          echo: { es: 'Un eco del pasado…', en: 'An echo of the past…' },
+        };
+        if (T[kind]) NX.ui.toast(NX.L(T[kind]), 'mech', 2200);
+      },
       onProgress: (p) => onProgress(p),
       onComplete: () => setTimeout(onComplete, 120),
       onTrays: (counts) => renderTrayTabs(counts),
@@ -141,6 +153,10 @@
     setupHud();
     G.eng.start();
     if (G.eng.completed) G.st.done = true;
+    if (G.eng.mech && !G.eng.completed) {
+      const mi = NX.MECH.infoFor(cfg.world, cfg.k);
+      if (mi) setTimeout(() => NX.ui.toast(`${mi.icon}  ${NX.L(mi.name)} · ${NX.L(mi.parts ? { es: mi.parts.map((x) => x.name.es).join(' + '), en: mi.parts.map((x) => x.name.en).join(' + ') } : mi.desc)}`, 'mech big', 6500), 700);
+    }
     if (!room) writeSave();
     // inicio de partida en el servidor (para resultados verificables)
     if (!G.run && !room && cfg.mode !== 'zen') NX.backend.startRun({ key: cfg.key || cfg.id, n: cfg.n, mode: cfg.mode, daily: cfg.daily }).then((r) => { if (G.cfg === cfg) { G.run = r; writeSave(); } });

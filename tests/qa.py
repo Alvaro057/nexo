@@ -339,7 +339,51 @@ async def t_epic(b):
     check('Épica sin errores', not pg.errs, pg.errs)
     await pg.context.close()
 
-GROUPS = dict(boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic)
+async def t_mech(b):
+    pg = await page(b); await skip_intros(pg)
+    W = ['santuario','frostheim','nocturnia','akharet','sylvaria','neon','abismo','eldoria','cronopolis','galeria','cosmos','vacio']
+    expect = dict(santuario='destellos', frostheim='hielo', nocturnia='apagon', akharet='arena', sylvaria='hojarasca', neon='interferencia', abismo='corriente', eldoria='dragon', cronopolis='ecos', galeria='gris', cosmos='ingravidez', vacio='hielo')
+    for i, w in enumerate(W):
+        await pg.evaluate(f"(()=>{{const P=NX.profile.get();P.settings.campaignDiff='relaxed';{''.join(f"P.campaign['{x}']={{done:[0,1,2,3,4],side:{{}},secret:false,restored:1,seenIntro:1}};" for x in W[:i])}P.campaign['{w}']={{done:[],side:{{}},secret:false,restored:0,seenIntro:1}};NX.profile.save();NX.ui.go('world','{w}',{{instant:true}})}})()")
+        await pg.wait_for_timeout(600)
+        card = await pg.evaluate("!!document.querySelector('#v-world .mechcard')")
+        await pg.click('[data-play="0"]'); await pg.wait_for_timeout(300); await dismiss_dialogue(pg); await ready(pg)
+        ids = await pg.evaluate("T.E().mech ? T.E().mech.parts.map(m=>m.id) : []")
+        ok = card and expect[w] in ids
+        extra = ''
+        if w == 'frostheim':
+            r = await pg.evaluate("""(()=>{const e=T.E(),m=e.mech;const n=m.count();const g=[...e.groups.values()].find(g=>!m.canPick(g));if(!g)return [n,false];const p=e.pieces[g.ids[0]];m.tap(g,p);m.tap(g,p);const blocked=!m.canPick(g);m.tap(g,p);return [n,blocked&&m.canPick(g)]})()""")
+            ok = ok and r[0] > 0 and r[1]; extra = r
+        if w == 'sylvaria':
+            r = await pg.evaluate("""(()=>{const e=T.E(),m=e.mech;const n=m.count();const g=[...e.groups.values()].find(g=>m.spriteFor(e.pieces[g.ids[0]],g));m.onPick([g]);return [n,m.count()===n-1]})()""")
+            ok = ok and r[0] > 0 and r[1]; extra = r
+        if w == 'galeria':
+            r = await pg.evaluate("(()=>{const e=T.E(),g=[...e.groups.values()].find(g=>g.ids.length===1);return !!e.mech.spriteFor(e.pieces[g.ids[0]],g)})()")
+            ok = ok and r; extra = r
+        if w == 'nocturnia':
+            r = await pg.evaluate("T.E().fog"); ok = ok and r; extra = r
+        if w == 'abismo':
+            a = await pg.evaluate("(()=>{const g=[...T.E().groups.values()].find(g=>!g.locked&&g.ids.length===1);return [g.id,g.x,g.y]})()")
+            await pg.wait_for_timeout(1200)
+            b2 = await pg.evaluate(f"(()=>{{const g=T.E().groups.get({a[0]});return [g.x,g.y]}})()")
+            ok = ok and abs(b2[0]-a[1]) + abs(b2[1]-a[2]) > 1; extra = (a, b2)
+        if w == 'cosmos':
+            r = await pg.evaluate("""(()=>{const e=T.E(),m=e.mech,g=[...e.groups.values()].find(g=>!g.locked&&g.ids.length===1);const x0=g.x;m.onDrop([g],0,{vx:e.s*8,vy:0,t:performance.now()});return [m.moving(),g.id,x0]})()""")
+            await pg.wait_for_timeout(700)
+            x1 = await pg.evaluate(f"(()=>{{const g=T.E().groups.get({r[1]});return g?g.x:null}})()")
+            ok = ok and r[0] == 1 and (x1 is None or x1 - r[2] > 1); extra = (r, x1)
+        if w == 'vacio':
+            ok = ok and 'hojarasca' in ids; extra = ids
+        if w == 'frostheim': await pg.screenshot(path=f'{OUT}/mech_frostheim.png')
+        if w == 'sylvaria': await pg.screenshot(path=f'{OUT}/mech_sylvaria.png')
+        if w == 'galeria': await pg.screenshot(path=f'{OUT}/mech_galeria.png')
+        check(f'Peculiaridad de {w}: {expect[w]}', ok, (ids, extra))
+        await pg.evaluate("NX.game.exit()"); await pg.wait_for_timeout(400)
+    # en partida libre no hay peculiaridad
+    check('Peculiaridades sin errores', not pg.errs, pg.errs)
+    await pg.context.close()
+
+GROUPS = dict(boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech)
 async def main():
     sel = sys.argv[1:] or list(GROUPS)
     async with async_playwright() as p:

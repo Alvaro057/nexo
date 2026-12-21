@@ -58,3 +58,22 @@ Navegación por teclado (Tab, Intro, Escape, atajos en partida), foco visible, `
 ## Mesas de juego
 
 `js/engine/tables.js` genera las 10 mesas por código, sin imágenes: madera en tablones (vetas, poros y juntas), fieltro, lino tejido, pizarra, baldosa de terracota, mármol con vetas, cuero granulado (celdas de Worley), terciopelo y tapete astral. Cada textura es periódica: usa ruido de valor con una rejilla que se repite y un hash entero por punto. Se genera a 512 px CSS por la densidad real de la pantalla (hasta 1024 px) y se guarda en caché. El motor añade encima una luz de lámpara y un viñeteado propios de cada mesa. Las miniaturas de la tienda y de la personalización salen del mismo generador.
+
+## Peculiaridades de cada mundo
+
+`js/engine/mechanics.js` añade a cada mundo de la campaña una mecánica ligada a su temática. Se juega en cualquier dificultad, pero solo en la campaña de un jugador; nunca en multijugador ni como espectador. Su estado (hielo, hojas) se guarda con la partida.
+
+| Mundo | Mecánica |
+|---|---|
+| Santuario | Destellos: brillan dos piezas que encajan |
+| Frostheim | Hielo: piezas congeladas, tres toques para liberarlas |
+| Nocturnia | Apagón: luz de farol que parpadea y casi se apaga |
+| Akharet | Tormenta de arena: una ráfaga arrastra las piezas sueltas |
+| Sylvaria | Hojarasca: piezas tapadas por hojas hasta levantarlas |
+| Neon City | Interferencia: la imagen falla unos segundos |
+| Abismo | Corriente: las piezas sueltas se mueven en remolino |
+| Eldoria | Aliento del dragón: una franja de piezas sale chamuscada |
+| Cronópolis | Ecos del pasado: la imagen completa aparece un instante |
+| La Galería Eterna | Sin color: piezas en gris hasta unirse |
+| Cosmos | Ingravidez: las piezas lanzadas siguen flotando |
+| El Vacío | Mezcla de 2 o 3 mecánicas por puzle |

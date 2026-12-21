@@ -80,6 +80,9 @@
       else this._initial();
       this.completed = this.groups.size === 1 && this.N > 1 ? true : !!(saved && saved.done);
       this.ghost = false;
+      this.fogScale = 1;
+      // peculiaridad del mundo (solo campaña de un jugador)
+      this.mech = cfg.mech && cfg.mech.length && NX.MECH ? NX.MECH.make(cfg.mech, this, saved && saved.mech) : null;
       this.resize();
       this.fit(true);
       this.dirty = true;
@@ -145,7 +148,9 @@
         const g = this.groups.get(id); if (!g) continue;
         groups.push([g.id, rd(g.x), rd(g.y), g.rot, g.tray, g.locked ? 1 : 0, g.ids.length === 1 ? g.ids[0] : g.ids.slice()]);
       }
-      return { groups, trays: this.trays.map((t) => t.list.slice()) };
+      const out = { groups, trays: this.trays.map((t) => t.list.slice()) };
+      if (this.mech) out.mech = this.mech.parts.map((m) => (m.save ? m.save() : null));
+      return out;
     }
     applyState(st) {
       this.groups.clear(); this.order = []; this.sel.clear();
@@ -238,6 +243,7 @@
         if (Math.abs(a.z - this.cam.z) / a.z < 0.002 && Math.hypot(a.x - this.cam.x, a.y - this.cam.y) < 1) { this.cam = { ...a }; this.camAnim = null; }
         this.dirty = true;
       }
+      if (this.mech && this.mech.tick && !this.completed && this.running && this.mech.tick(performance.now())) this.dirty = true;
       let anim = false;
       for (const g of this.groups.values()) {
         if (g.anim) {
@@ -278,6 +284,8 @@
       ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(0, 0, W, H);
       ctx.strokeStyle = 'rgba(255,240,220,0.22)'; ctx.lineWidth = Math.max(1 / z, s * 0.015); ctx.strokeRect(0, 0, W, H);
       if (this.ghost && this.image) { ctx.globalAlpha = 0.2; ctx.drawImage(this.image, 0, 0, W, H); ctx.globalAlpha = 1; }
+      const M = this.completed ? null : this.mech;
+      if (M && M.under) M.under(ctx);
       // vista para recorte
       const vx0 = this.cam.x - this.w / 2 / z, vy0 = this.cam.y - this.h / 2 / z, vx1 = vx0 + this.w / z, vy1 = vy0 + this.h / z;
       const lowDetail = s * z < 22;
@@ -301,7 +309,8 @@
           ctx.globalAlpha = 1;
         }
         ctx.setTransform(k * c, k * sn, -k * sn, k * c, ex + k * gx, ey + k * gy);
-        for (const pid of g.ids) { const p = this.pieces[pid]; ctx.drawImage(sprOf(p), p.c * s - pad, p.r * s - pad, sp2, sp2); }
+        for (const pid of g.ids) { const p = this.pieces[pid], alt = M && M.spriteFor ? M.spriteFor(p, g) : null; ctx.drawImage(alt || sprOf(p), p.c * s - pad, p.r * s - pad, sp2, sp2); }
+        if (M && M.decorate) for (const pid of g.ids) M.decorate(ctx, this.pieces[pid], g);
         if (this.sel.has(g.id) || g.held) {
           ctx.strokeStyle = g.held ? g.held.color : '#ff8a5c'; ctx.lineWidth = Math.max(2 / z, s * 0.03);
           for (const pid of g.ids) { const p = this.pieces[pid]; ctx.save(); ctx.translate(p.c * s, p.r * s); ctx.stroke(p.path); ctx.restore(); }
@@ -320,11 +329,12 @@
       // visibilidad reducida: solo se ve la mesa alrededor del puntero
       if (this.fog && !this.completed) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const hx = this.hover.sx >= 0 ? this.hover.sx : this.w / 2, hy = this.hover.sy >= 0 ? this.hover.sy : this.h / 2, R = Math.max(140, Math.min(this.w, this.h) * 0.24);
+        const hx = this.hover.sx >= 0 ? this.hover.sx : this.w / 2, hy = this.hover.sy >= 0 ? this.hover.sy : this.h / 2, R = Math.max(140, Math.min(this.w, this.h) * 0.24) * (this.fogScale || 1);
         const fg = ctx.createRadialGradient(hx, hy, R * 0.5, hx, hy, R);
         fg.addColorStop(0, 'rgba(8,6,12,0)'); fg.addColorStop(1, 'rgba(8,6,12,0.95)');
         ctx.fillStyle = fg; ctx.fillRect(0, 0, this.w, this.h);
       }
+      if (M && M.overlay) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); M.overlay(ctx, this.w, this.h, dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
       if (this.box) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         const b = this.box; ctx.fillStyle = 'rgba(255,138,92,0.12)'; ctx.strokeStyle = '#ff8a5c'; ctx.lineWidth = 1.5;
@@ -416,7 +426,7 @@
           if (this.drag && this.drag.set.has(g.id)) continue;
           c.setTransform(dpr, 0, 0, dpr, 0, 0);
           c.translate(x, y); c.rotate(g.rot * HALF_PI); c.scale(sc, sc); c.translate(-e.cx, -e.cy);
-          for (const pid of g.ids) { const p = this.pieces[pid]; c.drawImage(p.spr, p.c * s - pad, p.r * s - pad); }
+          for (const pid of g.ids) { const p = this.pieces[pid], alt = this.mech && this.mech.spriteFor ? this.mech.spriteFor(p, g) : null; c.drawImage(alt || p.spr, p.c * s - pad, p.r * s - pad); }
         }
       }
       if (!list.length) {
@@ -446,7 +456,7 @@
     sortToTrays() {
       const moved = [];
       for (const g of this.groups.values()) {
-        if (g.locked || g.ids.length > 1 || g.held || (g.tray > 0)) continue;
+        if (g.locked || g.ids.length > 1 || g.held || (g.tray > 0) || (this.mech && this.mech.canPick && !this.mech.canPick(g))) continue;
         const [h, sa, l] = this.pieces[g.ids[0]].col;
         let t;
         if (l < 0.22) t = 4; else if (l > 0.8 || (sa < 0.12 && l > 0.6)) t = 5; else if (sa < 0.12) t = 4;
@@ -460,7 +470,7 @@
     /* Ordena las piezas sueltas de la mesa en filas alrededor del marco, agrupadas por tono */
     arrange(byColor) {
       const loose = [];
-      for (const id of this.order) { const g = this.groups.get(id); if (g && g.tray < 0 && !g.locked && !g.held) loose.push(g); }
+      for (const id of this.order) { const g = this.groups.get(id); if (g && g.tray < 0 && !g.locked && !g.held && !(this.mech && this.mech.canPick && !this.mech.canPick(g))) loose.push(g); }
       if (byColor) loose.sort((a, b) => keyCol(this.pieces[a.ids[0]].col) - keyCol(this.pieces[b.ids[0]].col) || b.ids.length - a.ids.length);
       else loose.sort((a, b) => b.ids.length - a.ids.length);
       const singles = loose.filter((g) => g.ids.length === 1), multi = loose.filter((g) => g.ids.length > 1);
@@ -541,6 +551,7 @@
         else this.pan = { id: e.pointerId, sx, sy, cx: this.cam.x, cy: this.cam.y };
         return;
       }
+      if (hit && !hit.g.locked && !hit.g.held && this.mech && this.mech.canPick && !this.mech.canPick(hit.g)) { this.mech.tap(hit.g, hit.p); return; }
       if (hit && !hit.g.locked && !hit.g.held) {
         if (e.ctrlKey || e.metaKey) { this.sel.has(hit.g.id) ? this.sel.delete(hit.g.id) : this.sel.add(hit.g.id); this.dirty = true; return; }
         // doble toque táctil = rotar
@@ -559,6 +570,9 @@
       this.pan = { id: e.pointerId, sx, sy, cx: this.cam.x, cy: this.cam.y };
     }
     _startDrag(list, wx, wy, pid, sx, sy) {
+      if (this.mech && this.mech.canPick) list = list.filter((g) => this.mech.canPick(g));
+      if (!list.length) return;
+      if (this.mech && this.mech.onPick) this.mech.onPick(list);
       const set = new Set(list.map((g) => g.id));
       this.drag = { id: pid, set, items: list.map((g) => ({ g, ox: g.x - wx, oy: g.y - wy })), sx, sy, moved: false, wx, wy };
       for (const g of list) { g.anim = null; g.rx = g.x; g.ry = g.y; this._toTop(g.id); }
@@ -603,6 +617,9 @@
         const d = this.drag;
         if (!d.moved && Math.hypot(sx - d.sx, sy - d.sy) > 3) d.moved = true;
         for (const it of d.items) { it.g.x = it.g.rx = wx + it.ox; it.g.y = it.g.ry = wy + it.oy; if (it.g.anim) { it.g.anim.px += wx - d.wx; it.g.anim.py += wy - d.wy; } }
+        const tt = performance.now();
+        if (d.lt && tt > d.lt) { const dt = (tt - d.lt) / 1000; d.vx = (d.vx || 0) * 0.5 + ((wx - d.wx) / dt) * 0.5; d.vy = (d.vy || 0) * 0.5 + ((wy - d.wy) / dt) * 0.5; }
+        d.lt = tt;
         d.wx = wx; d.wy = wy;
         const over = this.hooks.trayHover ? this.hooks.trayHover(e.clientX, e.clientY) : -1;
         d.overTray = over;
@@ -644,6 +661,7 @@
         } else {
           let joined = 0; const merges = [];
           for (const g of groups) { if (!this.groups.has(g.id) && !this.groups.has(this.pieces[g.ids[0]].g)) continue; const res = this._snap(this.groups.get(this.pieces[g.ids[0]].g)); joined += res.joined; merges.push(...res.merges); }
+          if (this.mech && this.mech.onDrop) this.mech.onDrop(groups, joined, d.lt ? { vx: d.vx || 0, vy: d.vy || 0, t: d.lt } : null);
           this.hooks.onDrop && this.hooks.onDrop(groups, joined, false);
           this._emit({ type: 'move', ids: groups.map((g) => this.pieces[g.ids[0]].g), merges, joined });
           if (d.fromTray) this._drawTray();
@@ -655,7 +673,7 @@
         const b = this.box; this.box = null;
         const [ax, ay] = this.toWorld(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1)), [bx, by] = this.toWorld(Math.max(b.x0, b.x1), Math.max(b.y0, b.y1));
         for (const g of this.groups.values()) {
-          if (g.tray >= 0 || g.locked || g.held) continue;
+          if (g.tray >= 0 || g.locked || g.held || (this.mech && this.mech.canPick && !this.mech.canPick(g))) continue;
           const [cx, cy] = this._center(g); if (cx >= ax && cx <= bx && cy >= ay && cy <= by) this.sel.add(g.id);
         }
         this.hooks.onSelect && this.hooks.onSelect(this.sel.size);
@@ -696,7 +714,7 @@
       const h = this.pickAt(this.hover.x, this.hover.y);
       if (h) this.rotate([h.g], dir, [this.hover.x, this.hover.y]);
     }
-    selectAll() { for (const g of this.groups.values()) if (g.tray < 0 && !g.locked && !g.held) this.sel.add(g.id); this.dirty = true; return this.sel.size; }
+    selectAll() { for (const g of this.groups.values()) if (g.tray < 0 && !g.locked && !g.held && !(this.mech && this.mech.canPick && !this.mech.canPick(g))) this.sel.add(g.id); this.dirty = true; return this.sel.size; }
     clearSel() { this.sel.clear(); this.dirty = true; }
 
     /* ======================= encaje ======================= */
