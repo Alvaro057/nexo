@@ -252,3 +252,6 @@
     return NX.brand.portrait(ch ? ch.p : {});
   };
 })();
+
+/* Insignias pintadas de los 8 rangos (assets/art/rango-1..8.webp) */
+NX.brand.rankImg = (lv, cls = 'rankimg') => `<img class="${cls}" src="assets/art/rango-${NX.profile.rankIdx(lv) + 1}.webp" alt="" draggable="false" decoding="async">`;

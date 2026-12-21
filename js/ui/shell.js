@@ -74,7 +74,7 @@
     const back = id && id !== 'menu' && id !== 'title';
     h.innerHTML = `<div class="hl">${back ? `<button class="hbtn back" id="hBack" aria-label="${esc(t('back'))}">${I('back')}<kbd>Esc</kbd></button><span class="crumb">${esc(t(NAMES[id] || 'menu.campaign'))}</span>` : ''}</div>
       <div class="hr">
-        <button class="lvl" id="hLvl" title="${esc(L(li.rank))}"><span class="hav">${sh.vesperBust()}</span><span class="badge"><svg viewBox="0 0 40 40"><path d="M20 2l16 9v18l-16 9-16-9V11z" fill="rgba(20,15,28,.9)" stroke="var(--gold)" stroke-width="2"/></svg><b>${li.L}</b></span><span class="who"><b>${esc(P.name || L({ es: 'Restaurador', en: 'Restorer' }))}</b><i><em style="width:${(li.pct * 100).toFixed(1)}%"></em></i><small>${esc(L(li.rank))}</small></span></button>
+        <button class="lvl" id="hLvl" title="${esc(L(li.rank))}"><span class="hav">${sh.vesperBust()}</span><span class="badge rk">${NX.brand.rankImg(li.L)}<b>${li.L}</b></span><span class="who"><b>${esc(P.name || L({ es: 'Restaurador', en: 'Restorer' }))}</b><i><em style="width:${(li.pct * 100).toFixed(1)}%"></em></i><small>${esc(L(li.rank))}</small></span></button>
         <span class="cur" data-cur="coins" title="${esc(t('coins'))}">${I('coin')}<b>${NX.fmtNum(P.coins)}</b></span>
         <span class="cur rift" data-cur="shards" title="${esc(t('shards'))}">${I('shard')}<b>${NX.fmtNum(P.shards)}</b></span>
         <span class="cur dust" data-cur="dust" title="${esc(t('dust'))}">${I('dust')}<b>${NX.fmtNum(P.dust)}</b></span>
@@ -121,7 +121,7 @@
   sh.levelUp = function (lv, got) {
     return new Promise((res) => {
       const d = document.createElement('div'); d.className = 'lvup';
-      d.innerHTML = `<div class="rays"></div><div class="in"><small>${esc(L({ es: '¡Subes de nivel!', en: 'Level up!' }))}</small><div class="num"><svg viewBox="0 0 40 40"><path d="M20 2l16 9v18l-16 9-16-9V11z" fill="rgba(20,15,28,.9)" stroke="var(--goldhi)" stroke-width="1.6"/></svg><b>${lv}</b></div><h2>${esc(L(NX.profile.rank(lv)))}</h2><p>${esc(ui.gotText(got))}</p><span class="tap">${esc(L({ es: 'Toca para continuar', en: 'Tap to continue' }))}</span></div>`;
+      d.innerHTML = `<div class="rays"></div><div class="in"><small>${esc(L({ es: '¡Subes de nivel!', en: 'Level up!' }))}</small><div class="num rk">${NX.brand.rankImg(lv)}<b>${lv}</b></div><h2>${esc(L(NX.profile.rank(lv)))}</h2><p>${esc(ui.gotText(got))}</p><span class="tap">${esc(L({ es: 'Toca para continuar', en: 'Tap to continue' }))}</span></div>`;
       document.body.appendChild(d); NX.audio.play('level'); setTimeout(() => NX.audio.play('restore'), 250);
       const close = () => { d.classList.add('out'); setTimeout(() => { d.remove(); res(); }, 350); window.removeEventListener('keydown', k); };
       const k = (e) => { if (['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); close(); } };

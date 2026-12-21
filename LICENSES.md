@@ -51,6 +51,7 @@ Generadas por el autor con ChatGPT (OpenAI) a partir de los prompts del proyecto
 | `assets/art/pj-*.webp` (20) | Retratos de los personajes |
 | `assets/art/sobre-*.webp` (8) | Los 8 tipos de sobre |
 | `assets/art/carta-marco-*.webp` (6) y `carta-dorso.webp` | Marcos de carta por rareza y reverso |
+| `assets/art/rango-1.webp` … `rango-8.webp` | Insignias de los 8 rangos |
 
 ## Tipografías
 

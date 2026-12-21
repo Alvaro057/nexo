@@ -190,7 +190,7 @@
   const api = (NX.profile = {
     SIZES, RANKS, MODS, COSMETICS, TITLES, ACH, MISSIONS,
     get: () => P, save, on: (f) => (subs.add(f), () => subs.delete(f)),
-    level, rank: (l) => rankOf(l)[1], xpFor, grant, addCard, checkAch, unlockCheck,
+    level, rank: (l) => rankOf(l)[1], rankIdx: (l = level()) => RANKS.indexOf(rankOf(l)), xpFor, grant, addCard, checkAch, unlockCheck,
     levelInfo() { const l = level(), a = xpFor(l), b = xpFor(l + 1); return { L: l, rank: rankOf(l)[1], cur: P.xp - a, need: b - a, pct: (P.xp - a) / (b - a) }; },
     stage() { const n = Object.values(P.campaign).filter((w) => w.restored).length; return Math.min(4, 1 + Math.floor(n / 3)); },
     missions() { rollMissions(); const m = (l) => l.map((x) => ({ ...x, def: mdef(x.id) })).filter((x) => x.def); return { daily: m(P.missions.daily), weekly: m(P.missions.weekly) }; },
