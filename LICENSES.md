@@ -22,6 +22,8 @@ Generadas por el autor con ChatGPT (OpenAI) a partir de los prompts del proyecto
 | `assets/art/ui-mapa-multiverso.jpg` | Mapa de la campaña |
 | `assets/art/ui-sala-sobres.jpg` | Fondo de la Tienda y altar de apertura de sobres |
 | `assets/art/ui-museo-sala.jpg` | Pared de las salas del museo |
+| `assets/art/cine-prologo-1.jpg` … `cine-prologo-4.jpg` | Cinemática del prólogo |
+| `assets/art/cine-final-1.jpg` … `cine-final-3.jpg` | Cinemática del final |
 
 ## Tipografías
 

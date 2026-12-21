@@ -759,3 +759,10 @@ body[data-playing="done"] #hud{z-index:90}
 .vfig{filter:contrast(1.04) drop-shadow(0 20px 30px rgba(0,0,0,.5))}
 .dress .stage{background:radial-gradient(circle at 50% 42%,rgba(99,226,212,.18),transparent 62%),radial-gradient(circle at 50% 70%,#2a2038,#140f1c)!important}
 .dress .stage .vfig{object-position:bottom center;-webkit-mask-image:linear-gradient(180deg,#000 82%,transparent);mask-image:linear-gradient(180deg,#000 82%,transparent)}
+/* Vesper de cuerpo entero (v3): de pie sobre el suelo del santuario, delante del portal */
+.hub{grid-template-columns:minmax(0,1fr) min(36vw,560px);padding-bottom:0}
+.hub #hero{height:78vh;margin-bottom:3vh;align-self:end}
+.hub #hero .ground{display:block;bottom:0;width:70%;height:6%}
+.hub #hero .vfig{object-position:bottom center;-webkit-mask-image:none;mask-image:none;filter:brightness(1.05) contrast(1.05) drop-shadow(-6px -4px 14px rgba(99,226,212,.25)) drop-shadow(0 16px 20px rgba(0,0,0,.6))}
+.hub #hero .backlight{top:36%;width:130%}
+.dress .stage .vfig{-webkit-mask-image:none;mask-image:none}
