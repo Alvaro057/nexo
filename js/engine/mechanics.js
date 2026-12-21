@@ -343,7 +343,9 @@
   };
   /* mecánica de cada mundo; El Vacío repasa todas las anteriores, una por puzle */
   const WORLD = { santuario: 'destellos', frostheim: 'hielo', nocturnia: 'apagon', akharet: 'arena', sylvaria: 'hojarasca', neon: 'interferencia', abismo: 'corriente', eldoria: 'dragon', cronopolis: 'ecos', galeria: 'gris', cosmos: 'ingravidez' };
-  const VACIO = [['hielo', 'hojarasca'], ['arena', 'gris'], ['corriente', 'interferencia'], ['dragon', 'ingravidez'], ['apagon', 'hielo', 'gris']];
+  // cada puzle de El Vacío junta dos mundos (como su ilustración) y sus dos peculiaridades;
+  // la Primera Imagen reúne el color perdido de la Galería, la corriente del Abismo y los destellos del Santuario
+  const VACIO = [['hielo', 'apagon'], ['arena', 'hojarasca'], ['interferencia', 'corriente'], ['dragon', 'ecos'], ['gris', 'corriente', 'destellos']];
   function forPuzzle(worldId, k) { if (worldId === 'vacio') return VACIO[k] || VACIO[0]; return WORLD[worldId] ? [WORLD[worldId]] : []; }
   function infoFor(worldId, k) {
     if (worldId === 'vacio') return { icon: '✺', name: L('Todo el multiverso', 'The whole multiverse'), desc: L('Cada puzle mezcla las peculiaridades de los mundos que has restaurado.', 'Each puzzle mixes the quirks of the worlds you restored.'), parts: forPuzzle(worldId, k).map((m) => INFO[m]) };

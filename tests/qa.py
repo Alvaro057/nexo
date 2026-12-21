@@ -354,7 +354,7 @@ async def t_epic(b):
 async def t_mech(b):
     pg = await page(b); await skip_intros(pg)
     W = ['santuario','frostheim','nocturnia','akharet','sylvaria','neon','abismo','eldoria','cronopolis','galeria','cosmos','vacio']
-    expect = dict(santuario='destellos', frostheim='hielo', nocturnia='apagon', akharet='arena', sylvaria='hojarasca', neon='interferencia', abismo='corriente', eldoria='dragon', cronopolis='ecos', galeria='gris', cosmos='ingravidez', vacio='hielo')
+    expect = dict(santuario='destellos', frostheim='hielo', nocturnia='apagon', akharet='arena', sylvaria='hojarasca', neon='interferencia', abismo='corriente', eldoria='dragon', cronopolis='ecos', galeria='gris', cosmos='ingravidez', vacio='apagon')
     for i, w in enumerate(W):
         await pg.evaluate(f"(()=>{{const P=NX.profile.get();P.settings.campaignDiff='relaxed';{''.join(f"P.campaign['{x}']={{done:[0,1,2,3,4],side:{{}},secret:false,restored:1,seenIntro:1}};" for x in W[:i])}P.campaign['{w}']={{done:[],side:{{}},secret:false,restored:0,seenIntro:1}};NX.profile.save();NX.ui.go('world','{w}',{{instant:true}})}})()")
         await pg.wait_for_timeout(600)
@@ -385,7 +385,7 @@ async def t_mech(b):
             x1 = await pg.evaluate(f"(()=>{{const g=T.E().groups.get({r[1]});return g?g.x:null}})()")
             ok = ok and r[0] == 1 and (x1 is None or x1 - r[2] > 1); extra = (r, x1)
         if w == 'vacio':
-            ok = ok and 'hojarasca' in ids; extra = ids
+            ok = ok and ids == ['hielo', 'apagon']; extra = ids
         if w == 'frostheim': await pg.screenshot(path=f'{OUT}/mech_frostheim.png')
         if w == 'sylvaria': await pg.screenshot(path=f'{OUT}/mech_sylvaria.png')
         if w == 'galeria': await pg.screenshot(path=f'{OUT}/mech_galeria.png')

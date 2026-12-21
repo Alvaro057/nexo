@@ -20,10 +20,10 @@
     cronopolis: ['a:mundo-cronopolis-1.jpg', 'a:mundo-cronopolis-2.jpg', 'a:mundo-cronopolis-3.jpg', 'a:mundo-cronopolis-4.jpg', 'a:mundo-cronopolis-5.jpg'],
     galeria: ['a:mundo-galeria-1.jpg', 'a:mundo-galeria-2.jpg', 'a:mundo-galeria-3.jpg', 'a:mundo-galeria-4.jpg', 'a:mundo-galeria-5.jpg'],
     cosmos: ['a:mundo-cosmos-1.jpg', 'a:mundo-cosmos-2.jpg', 'a:mundo-cosmos-3.jpg', 'a:mundo-cosmos-4.jpg', 'a:mundo-cosmos-5.jpg'],
-    vacio: ['vacio-pilares-2', 'surreal-bosch-1', 'vacio-redon-2', 'cosmos-webb-1', 'vacio-pilares-1'],
+    vacio: ['a:mundo-vacio-1.jpg', 'a:mundo-vacio-2.jpg', 'a:mundo-vacio-3.jpg', 'a:mundo-vacio-4.jpg', 'a:mundo-vacio-5.jpg'],
   };
   /* Imagen principal de cada mundo (mapa, cabecera y fondo) */
-  C.HERO = { santuario: 'a:mundo-santuario-fondo.jpg', frostheim: 'a:mundo-frostheim-fondo.jpg', nocturnia: 'a:mundo-nocturnia-fondo.jpg', akharet: 'a:mundo-akharet-fondo.jpg', sylvaria: 'a:mundo-sylvaria-fondo.jpg', neon: 'a:mundo-neon-fondo.jpg', abismo: 'a:mundo-abismo-fondo.jpg', eldoria: 'a:mundo-eldoria-fondo.jpg', cronopolis: 'a:mundo-cronopolis-fondo.jpg', galeria: 'a:mundo-galeria-fondo.jpg', cosmos: 'a:mundo-cosmos-fondo.jpg', vacio: 'vacio-pilares-1' };
+  C.HERO = { santuario: 'a:mundo-santuario-fondo.jpg', frostheim: 'a:mundo-frostheim-fondo.jpg', nocturnia: 'a:mundo-nocturnia-fondo.jpg', akharet: 'a:mundo-akharet-fondo.jpg', sylvaria: 'a:mundo-sylvaria-fondo.jpg', neon: 'a:mundo-neon-fondo.jpg', abismo: 'a:mundo-abismo-fondo.jpg', eldoria: 'a:mundo-eldoria-fondo.jpg', cronopolis: 'a:mundo-cronopolis-fondo.jpg', galeria: 'a:mundo-galeria-fondo.jpg', cosmos: 'a:mundo-cosmos-fondo.jpg', vacio: 'a:mundo-vacio-fondo.jpg' };
   const SKIP = new Set(['santuario-robert-3', 'abismo-mar-1', 'japones-hokusai-1', 'japones-hokusai-3']);
   const FX = {
     pixel: ['neon-tokio-2', 'eldoria-neu-2', 'frostheim-fiordo-4', 'cronopolis-roma-2', 'akharet-templo-4', 'sylvaria-bosque-2'],

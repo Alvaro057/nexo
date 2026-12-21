@@ -76,4 +76,4 @@ Navegación por teclado (Tab, Intro, Escape, atajos en partida), foco visible, `
 | Cronópolis | Ecos del pasado: la imagen completa aparece un instante |
 | La Galería Eterna | Sin color: piezas en gris hasta unirse |
 | Cosmos | Ingravidez: las piezas lanzadas siguen flotando |
-| El Vacío | Mezcla de 2 o 3 mecánicas por puzle |
+| El Vacío | Cada puzle junta las mecánicas de los dos mundos que muestra su imagen (hielo + apagón, arena + hojarasca, interferencia + corriente, dragón + ecos). El final añade sin color, corriente y destellos |
