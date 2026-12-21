@@ -27,7 +27,7 @@
     if (!aspect) aspect = 4 / 3;
     const { cols, rows } = G.grid(n, aspect);
     const seed = req.seed != null ? req.seed : Math.floor(Math.random() * 1e7);
-    const mods = Object.assign({ rotate: false, noref: false, timed: false, fog: false, nohelp: false }, req.mods || {});
+    const mods = Object.assign({ rotate: false, noref: false, timed: false, fog: false, nohelp: false, noghost: false }, req.mods || {});
     const id = req.id || [req.mode, req.key || (req.src && (req.src.id || req.src.key)) || 'x', cols + 'x' + rows, seed, Object.keys(mods).filter((k) => mods[k]).join('')].join(':');
     return { v: 2, id, mode: req.mode || 'free', key: req.key || '', n: cols * rows, size: n, cols, rows, s: G.sizeFor(cols, rows), seed, src: req.src, title: req.title || '', card: req.card || null, museum: req.museum || null, world: req.world || null, k: req.k, mods, daily: req.daily || null, event: req.event || null, start: 'mesa', lockPlaced: true, rotate: !!mods.rotate, back: req.back || null };
   };
@@ -77,7 +77,8 @@
   const allow = (what) => {
     const m = (G.cfg && G.cfg.mods) || {}, mode = G.cfg && G.cfg.mode;
     if (mode === 'spectate') return what === 'ref';
-    if (what === 'ref' || what === 'ghost') return !m.noref;
+    if (what === 'ref') return !m.noref;
+    if (what === 'ghost') return !m.noref && !m.noghost;
     if (what === 'hint' || what === 'sort') return !m.nohelp && mode !== 'race';
     return true;
   };

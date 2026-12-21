@@ -4,7 +4,7 @@ Fecha de ejecución: 2026-12-21 · Entorno: Chrome (headless, Playwright) en Lin
 
 Comando: `python3 -m http.server 8770` en la raíz y `python3 tests/qa.py`. Capturas en `tests/out/`.
 
-## 1. Pruebas EJECUTADAS (79/79 superadas)
+## 1. Pruebas EJECUTADAS (83/83 superadas)
 
 | # | Prueba | Resultado | Detalle |
 |---|---|---|---|

@@ -8,7 +8,7 @@
   const KEY = 'nexo.mr.profile.v1';
   const SIZES = [12, 25, 50, 100, 200, 500, 1000];
   const RANKS = [[1, L('Aprendiz', 'Apprentice')], [5, L('Recolector', 'Gatherer')], [10, L('Explorador', 'Explorer')], [16, L('Restaurador', 'Restorer')], [24, L('Guardián dimensional', 'Dimensional Guardian')], [34, L('Maestro del Nexo', 'Master of the Nexus')], [46, L('Arquitecto del Multiverso', 'Architect of the Multiverse')], [60, L('Restaurador legendario', 'Legendary Restorer')]];
-  const MODS = { rotate: 1.25, noref: 1.2, timed: 1.1, fog: 1.4, nohelp: 1.15 };
+  const MODS = { rotate: 1.25, noref: 1.2, timed: 1.1, fog: 1.4, nohelp: 1.15, noghost: 1.1 };
 
   /* Cosméticos: cómo se consiguen. cost = fragmentos dimensionales (shards) o monedas (coins) */
   const COSMETICS = [
@@ -244,6 +244,8 @@
     /* Campaña */
     world: (id) => P.campaign[id] || (P.campaign[id] = { done: [], side: {}, secret: false, restored: 0 }),
     worldUnlocked(i) { if (i === 0) return true; const prev = NX.WORLDS[i - 1]; return !!(P.campaign[prev.id] || {}).restored; },
+    /* reglas de la dificultad épica: piezas giradas, sin ayudas ni imagen tenue; el puzle final, además, con niebla */
+    campaignMods(final) { return P.settings.campaignDiff === 'epic' ? { rotate: true, nohelp: true, noghost: true, fog: !!final } : {}; },
     campaignPieces(n) { const k = { relaxed: 0.5, normal: 1, epic: 2 }[P.settings.campaignDiff] || 1; const t = n * k; return SIZES.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a), 12); },
     puzzleDone(wid, k) {
       const w = api.world(wid), first = !w.done.includes(k), out = { first, restoredNow: false, rewards: [] };

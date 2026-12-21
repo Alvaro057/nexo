@@ -116,9 +116,9 @@
         <div class="mapcard glass orn">
           <div class="row" style="align-items:flex-start;gap:14px"><div style="width:96px;height:96px;flex:none;border-radius:50%;overflow:hidden;border:2px solid var(--gold);background:#1d1628">${NX.shell.vesperBust()}</div>
           <div class="sp"><b style="font-family:var(--hd);font-size:20px">Vesper</b><div class="muted" style="font-size:14px">${L({ es: 'Etapa', en: 'Stage' })} ${NX.profile.stage()}/4 · ${done}/12</div><div class="bar" style="margin:8px 0"><i style="width:${(done / 12) * 100}%"></i></div>
-          <label class="muted" style="font-size:13px">${t('campaign.diff')}</label><div class="pills" style="margin-top:4px">${['relaxed', 'normal', 'epic'].map((d) => `<button class="pill ${P.settings.campaignDiff === d ? 'on' : ''}" data-cd="${d}">${t('campaign.' + d)}</button>`).join('')}</div></div></div>
+          <label class="muted" style="font-size:13px">${t('campaign.diff')}</label><div class="pills" style="margin-top:4px">${['relaxed', 'normal', 'epic'].map((d) => `<button class="pill ${P.settings.campaignDiff === d ? 'on' : ''}" data-cd="${d}">${t('campaign.' + d)}</button>`).join('')}</div><p class="muted" id="cdInfo" style="font-size:12.5px;margin:6px 0 0;line-height:1.4">${esc(t('campaign.' + P.settings.campaignDiff + '.d'))}</p></div></div>
         </div>`;
-      el.querySelectorAll('[data-cd]').forEach((b) => (b.onclick = () => { NX.profile.setting('campaignDiff', b.dataset.cd); el.querySelectorAll('[data-cd]').forEach((x) => x.classList.toggle('on', x === b)); }));
+      el.querySelectorAll('[data-cd]').forEach((b) => (b.onclick = () => { NX.profile.setting('campaignDiff', b.dataset.cd); el.querySelectorAll('[data-cd]').forEach((x) => x.classList.toggle('on', x === b)); el.querySelector('#cdInfo').textContent = t('campaign.' + b.dataset.cd + '.d'); }));
       const nodes = el.querySelector('#mapNodes');
       nodes.style.width = VW + 'px'; nodes.style.height = VH + 'px';
       nodes.insertAdjacentHTML('beforeend', NX.WORLDS.map((w) => {
@@ -199,7 +199,7 @@
           const done = c.done.includes(k), open = k === 0 || c.done.includes(k - 1) || done, n = NX.profile.campaignPieces(p.n);
           const cls = [done ? 'done' : '', !done && open ? 'next' : '', !open ? 'locked' : '', p.final ? 'final' : ''].join(' ');
           return `<div class="step ${cls}"><div class="th">${open ? `<div data-thumb="${esc(NX.catalog.CAMPAIGN[w.id][k])}" style="width:100%;height:100%"></div>` : ''}</div>
-            <div><h3>${p.final ? '✦ ' : ''}${esc(L(p.title))}</h3><p>${n} ${t('pieces')} · ${esc(t('r' + p.rar))}${p.final ? ' · ' + t('world.final') : ''}${done ? ' · ✓' : ''}</p></div>
+            <div><h3>${p.final ? '✦ ' : ''}${esc(L(p.title))}</h3><p>${n} ${t('pieces')} · ${esc(t('r' + p.rar))}${p.final ? ' · ' + t('world.final') : ''}${done ? ' · ✓' : ''}</p>${P.settings.campaignDiff === 'epic' ? `<p class="epic-tag">⚔ ${esc(t('campaign.epic'))}: ${esc([t('mod.rotate'), t('mod.nohelp'), t('mod.noghost')].concat(p.final ? [t('mod.fog')] : []).join(' · '))}</p>` : ''}</div>
             <div class="row" style="flex-direction:column;gap:6px">${open ? `<button class="btn ${done ? 'sm' : 'pri'}" data-play="${k}">${done ? L({ es: 'Rejugar', en: 'Replay' }) : t('restore')}</button>${done ? `<button class="btn sm" data-opts="${k}">${L({ es: 'Con opciones', en: 'With options' })}</button>` : ''}` : `<span class="muted">${I('lock')}</span>`}</div></div>`;
         }).join('')}</div>
         <div>
@@ -242,7 +242,7 @@
   async function playCampaign(w, k) {
     const p = w.puzzles[k], ref = NX.catalog.CAMPAIGN[w.id][k], src = NX.catalog.ref(ref);
     if (p.pre && p.pre.length) await NX.story.dialogue(p.pre);
-    const cfg = await NX.game.make({ mode: 'campaign', key: p.id, n: NX.profile.campaignPieces(p.n), src, seed: p.seed, title: p.title, card: ref, world: w.id, k, back: 'world:' + w.id, museum: ref.startsWith('m:') ? ref.slice(2) : null, id: 'campaign:' + p.id + ':' + NX.profile.get().settings.campaignDiff });
+    const cfg = await NX.game.make({ mode: 'campaign', key: p.id, n: NX.profile.campaignPieces(p.n), mods: NX.profile.campaignMods(p.final), src, seed: p.seed, title: p.title, card: ref, world: w.id, k, back: 'world:' + w.id, museum: ref.startsWith('m:') ? ref.slice(2) : null, id: 'campaign:' + p.id + ':' + NX.profile.get().settings.campaignDiff });
     const saved = NX.LS.get('nexo.mr.save.' + cfg.id, null);
     NX.game.start(cfg, saved && saved.cfg ? saved : null);
   }

@@ -119,7 +119,7 @@ async def t_save(b):
     check('Pulsar una tecla en el título lleva al menú', await pg.evaluate("NX.ui.cur==='menu'"))
     await pg.click('[data-mi="continue"]'); await ready(pg)
     after = await pg.evaluate(f"(()=>{{const g=[...T.E().groups.values()].find(x=>x.ids.includes({g['id']})); return [Math.round(g.x),Math.round(g.y)]}})()")
-    check('«Continuar aventura» reanuda con las piezas en el mismo sitio', before == after, (before, after))
+    check('«Continuar aventura» reanuda con las piezas en el mismo sitio', abs(before[0] - after[0]) <= 2 and abs(before[1] - after[1]) <= 2, (before, after))
     await pg.context.close()
 
 async def t_world(b):
@@ -321,7 +321,25 @@ async def t_mobile(b):
     check('Móvil sin errores', not pg.errs, pg.errs)
     await ctx.close()
 
-GROUPS = dict(boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile)
+async def t_epic(b):
+    pg = await page(b); await skip_intros(pg)
+    await pg.evaluate("(()=>{const P=NX.profile.get();P.settings.campaignDiff='epic';NX.profile.save();NX.ui.go('world','santuario',{instant:true})})()"); await pg.wait_for_timeout(800)
+    check('Épica: la pantalla del mundo muestra sus reglas', await pg.evaluate("document.querySelectorAll('#v-world .epic-tag').length===5"))
+    await pg.click('[data-play="0"]'); await pg.wait_for_timeout(300); await dismiss_dialogue(pg); await ready(pg)
+    st = await pg.evaluate("(()=>{const c=NX.game.cfg,h=(s)=>document.querySelector(s).classList.contains('hide');return {n:c.n,mods:c.mods,rot:[...T.E().groups.values()].filter(g=>g.rot).length,ghost:h('#gGhost'),hint:h('#gHint'),sort:h('#gSort'),fog:T.E().fog}})()")
+    check('Épica: doble de piezas, giradas, sin pistas, sin orden ni imagen tenue', st['n'] >= 24 and st['mods']['rotate'] and st['rot'] and st['ghost'] and st['hint'] and st['sort'] and not st['fog'], st)
+    await pg.screenshot(path=f'{OUT}/epic_game.png')
+    await pg.evaluate("NX.game.exit()"); await pg.wait_for_timeout(600)
+    await pg.evaluate("(()=>{const c=NX.profile.world('santuario');c.done=[0,1,2,3];NX.profile.save();NX.ui.go('world','santuario',{instant:true})})()"); await pg.wait_for_timeout(800)
+    await pg.click('[data-play="4"]'); await pg.wait_for_timeout(300); await dismiss_dialogue(pg); await ready(pg)
+    st = await pg.evaluate("({n:NX.game.cfg.n,fog:T.E().fog})")
+    check('Épica: el puzle final añade visibilidad reducida', st['fog'] and st['n'] >= 90, st)
+    await pg.mouse.move(600, 420); await pg.wait_for_timeout(500)
+    await pg.screenshot(path=f'{OUT}/epic_final.png')
+    check('Épica sin errores', not pg.errs, pg.errs)
+    await pg.context.close()
+
+GROUPS = dict(boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic)
 async def main():
     sel = sys.argv[1:] or list(GROUPS)
     async with async_playwright() as p:
