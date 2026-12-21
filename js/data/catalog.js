@@ -12,7 +12,7 @@
     santuario: ['a:mundo-santuario-1.jpg', 'a:mundo-santuario-2.jpg', 'a:mundo-santuario-3.jpg', 'a:mundo-santuario-4.jpg', 'a:mundo-santuario-5.jpg'],
     frostheim: ['a:mundo-frostheim-1.jpg', 'a:mundo-frostheim-2.jpg', 'a:mundo-frostheim-3.jpg', 'a:mundo-frostheim-4.jpg', 'a:mundo-frostheim-5.jpg'],
     nocturnia: ['a:mundo-nocturnia-1.jpg', 'a:mundo-nocturnia-2.jpg', 'a:mundo-nocturnia-3.jpg', 'a:mundo-nocturnia-4.jpg', 'a:mundo-nocturnia-5.jpg'],
-    akharet: ['akharet-piramide-1', 'akharet-templo-1', 'akharet-templo-2', 'akharet-templo-3', 'akharet-roberts-1'],
+    akharet: ['a:mundo-akharet-1.jpg', 'a:mundo-akharet-2.jpg', 'a:mundo-akharet-3.jpg', 'a:mundo-akharet-4.jpg', 'a:mundo-akharet-5.jpg'],
     sylvaria: ['sylvaria-bosque-3', 'sylvaria-oleo-3', 'sylvaria-oleo-2', 'sylvaria-bosque-1', 'sylvaria-met-1'],
     neon: ['neon-tokio-1', 'neon-tokio-2', 'neon-foto-1', 'neon-noche-5', 'neon-tokio-3'],
     abismo: ['abismo-peces-1', 'abismo-homer-1', 'abismo-peces-2', 'abismo-aivazovsky-1', 'abismo-gulf-1'],
@@ -23,7 +23,7 @@
     vacio: ['vacio-pilares-2', 'surreal-bosch-1', 'vacio-redon-2', 'cosmos-webb-1', 'vacio-pilares-1'],
   };
   /* Imagen principal de cada mundo (mapa, cabecera y fondo) */
-  C.HERO = { santuario: 'a:mundo-santuario-fondo.jpg', frostheim: 'a:mundo-frostheim-fondo.jpg', nocturnia: 'a:mundo-nocturnia-fondo.jpg', akharet: 'akharet-templo-4', sylvaria: 'sylvaria-met-1', neon: 'neon-tokio-3', abismo: 'abismo-aivazovsky-1', eldoria: 'eldoria-neu-1', cronopolis: 'cronopolis-vedute-1', galeria: 'm:escuela-atenas', cosmos: 'cosmos-anillo-1', vacio: 'vacio-pilares-1' };
+  C.HERO = { santuario: 'a:mundo-santuario-fondo.jpg', frostheim: 'a:mundo-frostheim-fondo.jpg', nocturnia: 'a:mundo-nocturnia-fondo.jpg', akharet: 'a:mundo-akharet-fondo.jpg', sylvaria: 'sylvaria-met-1', neon: 'neon-tokio-3', abismo: 'abismo-aivazovsky-1', eldoria: 'eldoria-neu-1', cronopolis: 'cronopolis-vedute-1', galeria: 'm:escuela-atenas', cosmos: 'cosmos-anillo-1', vacio: 'vacio-pilares-1' };
   const SKIP = new Set(['santuario-robert-3', 'abismo-mar-1', 'japones-hokusai-1', 'japones-hokusai-3']);
   const FX = {
     pixel: ['neon-tokio-2', 'eldoria-neu-2', 'frostheim-fiordo-4', 'cronopolis-roma-2', 'akharet-templo-4', 'sylvaria-bosque-2'],
