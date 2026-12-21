@@ -183,7 +183,7 @@ async def t_packs(b):
 
 async def t_museum(b):
     pg = await page(b)
-    await pg.evaluate("NX.ui.go('museum',undefined,{instant:true})"); await pg.wait_for_timeout(800)
+    await pg.evaluate("NX.ui.go('museum','master',{instant:true})"); await pg.wait_for_timeout(800)
     await pg.click('[data-m="gran-ola"]'); await pg.wait_for_timeout(900)
     await pg.screenshot(path=f'{OUT}/museum_ficha.png')
     await pg.click('[data-tier="50"]'); await ready(pg)
@@ -193,6 +193,8 @@ async def t_museum(b):
     await next_after_done(pg); await pg.wait_for_timeout(1500)
     check('La obra se expone en el museo', await pg.evaluate("NX.ui.cur==='museum' && !!document.querySelector('[data-mimg=\"gran-ola\"]')"))
     await pg.wait_for_timeout(800); await pg.screenshot(path=f'{OUT}/museum_hall.png')
+    await pg.evaluate("NX.ui.go('museum','mine',{instant:true})"); await pg.wait_for_timeout(800)
+    check('El puzle terminado cuelga en tu galería', await pg.evaluate("!!document.querySelector('[data-mine=\"m:gran-ola\"]')"))
     await pg.context.close()
 
 async def t_mods(b):

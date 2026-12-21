@@ -102,7 +102,9 @@
   /* Colecciones del álbum */
   C.collections = function () {
     const list = [];
-    for (const w of NX.WORLDS) list.push({ id: 'w:' + w.id, group: 'world', name: w.name, cards: C.cards.filter((c) => c.world === w.id) });
+    // cada mundo: sus ilustraciones propias; aparte, las obras y fotos reales que lo inspiraron
+    for (const w of NX.WORLDS) list.push({ id: 'w:' + w.id, group: 'world', name: w.name, cards: C.cards.filter((c) => c.world === w.id && c.id.startsWith('a:')) });
+    for (const w of NX.WORLDS) list.push({ id: 'i:' + w.id, group: 'inspo', name: w.name, cards: C.cards.filter((c) => c.world === w.id && !c.id.startsWith('a:') && !c.museum) });
     list.push({ id: 'museo', group: 'museum', name: L('Museo del Multiverso', 'Museum of the Multiverse'), cards: C.cards.filter((c) => c.museum) });
     for (const s of NX.styles.LIST) list.push({ id: 's:' + s.id, group: 'style', name: { es: s.es, en: s.en }, cards: C.cards.filter((c) => c.styles && c.styles.includes(s.id)) });
     for (const [id, e] of Object.entries(EVENTS)) list.push({ id: 'ev:' + id, group: 'event', name: e.name, cards: C.cards.filter((c) => c.event === id) });

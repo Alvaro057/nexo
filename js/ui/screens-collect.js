@@ -91,7 +91,7 @@
       if (arg) albumSel = arg;
       if (!albumSel || !cols.find((c) => c.id === albumSel)) albumSel = cols[0].id;
       const total = NX.catalog.cards.length, own = Object.keys(P.cards).filter((id) => NX.catalog.byId.has(id)).length;
-      const groups = [['world', L({ es: 'Mundos', en: 'Worlds' })], ['museum', L({ es: 'Museo', en: 'Museum' })], ['style', L({ es: 'Estilos artísticos', en: 'Art styles' })], ['event', t('chal.events')]];
+      const groups = [['world', L({ es: 'Mundos', en: 'Worlds' })], ['inspo', L({ es: 'Inspiraciones reales', en: 'Real-world inspirations' })], ['museum', L({ es: 'Museo', en: 'Museum' })], ['style', L({ es: 'Estilos artísticos', en: 'Art styles' })], ['event', t('chal.events')]];
       const cnt = (c) => c.cards.filter((x) => P.cards[x.id]).length;
       el.innerHTML = `<div class="wrap">${ui.top(t('album.title'), t('album.sub') + ` · ${own}/${total}`)}
         <div class="album"><nav class="toc orn">${groups.map(([g, name]) => `<h4>${esc(name.toUpperCase())}</h4>` + cols.filter((c) => c.group === g).map((c) => `<button class="${c.id === albumSel ? 'on' : ''}" data-col="${esc(c.id)}"><span>${esc(L(c.name))}</span><span class="muted">${cnt(c)}/${c.cards.length}</span></button>`).join('')).join('')}</nav>
@@ -105,7 +105,7 @@
     const P = NX.profile.get(), box = el.querySelector('#albPage'), have = col.cards.filter((x) => P.cards[x.id]).length, done = have === col.cards.length;
     const claimed = (P.collRew || {})[col.id];
     const rw = collReward(col);
-    box.innerHTML = `<div class="row"><h2 style="font-size:32px">${esc(L(col.name))}</h2><span class="sp"></span><span class="chip">${have}/${col.cards.length}</span></div>
+    box.innerHTML = `<div class="row"><h2 style="font-size:32px">${col.group === 'inspo' ? `<small class="muted" style="display:block;font:600 14px var(--bd);letter-spacing:.06em">${L({ es: 'INSPIRACIONES REALES DE', en: 'REAL-WORLD INSPIRATIONS OF' })}</small>` : ''}${esc(L(col.name))}</h2><span class="sp"></span><span class="chip">${have}/${col.cards.length}</span></div>${col.group === 'inspo' ? `<p class="muted" style="margin:6px 0 0">${L({ es: 'Obras y fotografías reales de dominio público que inspiraron este mundo. Se consiguen en sobres.', en: 'Real public-domain works and photographs that inspired this world. Found in packs.' })}</p>` : ''}
       <div class="bar" style="margin:10px 0"><i style="width:${(have / col.cards.length) * 100}%"></i></div>
       <p class="muted" style="margin:0">${t('album.reward')}: ${esc(ui.gotText([['coins', rw.coins], ['shards', rw.shards], ...Object.entries(rw.packs).filter(([, n]) => n).map(([k, n]) => ['pack', k, n])]))} ${claimed ? `· <span class="gold">${t('chal.claimed')}</span>` : done ? `<button class="btn sm pri" id="colClaim">${t('chal.claim')}</button>` : ''}</p>
       <div class="cards">${col.cards.slice().sort((a, b) => a.rar - b.rar).map((c) => ui.cardHTML(c, { button: true })).join('')}</div>`;
@@ -269,35 +269,72 @@
   const TIERS = [50, 100, 200, 500];
   /* El museo es una sala pintada a pantalla completa (ui-museo-sala). Las obras cuelgan en la pared verde a escala;
      se recorre sala por sala. Las coordenadas están en % de la imagen (1536×1024). */
-  let roomIdx = 0;
+  let roomIdx = 0, mineIdx = 0, mMode = 'mine';
+  const PER_WALL = 4;
+  /* Tus puzles montados: cada carta que has completado al menos una vez, de la más reciente a la más antigua */
+  const myWorks = () => { const P = NX.profile.get(); return NX.catalog.cards.filter((c) => P.cards[c.id] && P.cards[c.id].restored).sort((a, b) => P.cards[b.id].restored - P.cards[a.id].restored); };
   ui.register('museum', {
     music: 'galeria', amb: 'museo',
-    show(el) {
-      const P = NX.profile.get(), full = !!(P.campaign.galeria || {}).restored, restored = Object.keys(P.museum).length;
-      const rooms = NX.MUSEUM_ROOMS.length;
-      roomIdx = NX.clamp(roomIdx, 0, rooms - 1);
-      const open = full || roomIdx < 3, works = NX.MUSEUM.filter((m) => m.room === roomIdx);
-      el.innerHTML = `<div class="mstage" id="mStage"><div class="mwall">${works.map((m) => {
+    show(el, arg) {
+      if (arg === 'mine' || arg === 'master') mMode = arg;
+      const P = NX.profile.get(), full = !!(P.campaign.galeria || {}).restored, restored = Object.keys(P.museum).length, mine = myWorks();
+      const tabs = `<div class="mtabs"><button class="pill ${mMode === 'mine' ? 'on' : ''}" data-mm="mine">${L({ es: 'Tus puzles', en: 'Your puzzles' })} · ${mine.length}</button><button class="pill ${mMode === 'master' ? 'on' : ''}" data-mm="master">${L({ es: 'Obras maestras', en: 'Masterpieces' })} · ${restored}/${NX.MUSEUM.length}</button></div>`;
+      let wall, head, rooms, idx, roomName, open = true;
+      if (mMode === 'mine') {
+        rooms = Math.max(1, Math.ceil(mine.length / PER_WALL)); mineIdx = NX.clamp(mineIdx, 0, rooms - 1); idx = mineIdx;
+        const list = mine.slice(idx * PER_WALL, idx * PER_WALL + PER_WALL);
+        wall = list.length ? list.map((c) => {
+          const r = P.cards[c.id], sizes = (r.diffs || []).slice().sort((x, y) => x - y), best = Math.min(...Object.values(r.best || {}), Infinity);
+          return `<button class="mwork done" data-mine="${esc(c.id)}" aria-label="${esc(L(c.title))}"><span class="mframe r${c.rar}"><canvas data-cimg="${esc(c.id)}"></canvas></span>
+            <span class="mplaque"><b>${esc(L(c.title))}</b><small>${esc(sizes.length ? Math.max(...sizes) + ' ' + t('pieces') : '')}${best < Infinity ? ' · ' + NX.fmtTime(best) : ''}</small><i>${esc(new Date(r.restored).toLocaleDateString(NX.i18n.lang))}</i></span></button>`;
+        }).join('') : `<div class="mempty glass"><b>${L({ es: 'Tu galería está vacía', en: 'Your gallery is empty' })}</b><p>${L({ es: 'Cada puzle que termines se colgará aquí enmarcado, con tu mejor tiempo.', en: 'Every puzzle you finish will hang here, framed, with your best time.' })}</p><button class="btn pri" data-go="map">${L({ es: 'Ir a la campaña', en: 'Go to the campaign' })}</button></div>`;
+        head = `<h1>${L({ es: 'Tu galería', en: 'Your gallery' })}</h1><p>${L({ es: 'Los puzles que has montado, enmarcados', en: 'The puzzles you have completed, framed' })}</p>`;
+        roomName = L({ es: 'Pared', en: 'Wall' });
+      } else {
+        rooms = NX.MUSEUM_ROOMS.length; roomIdx = NX.clamp(roomIdx, 0, rooms - 1); idx = roomIdx;
+        open = full || roomIdx < 3;
+        const works = NX.MUSEUM.filter((m) => m.room === roomIdx);
+        wall = works.map((m) => {
           const r = P.museum[m.id];
           return `<button class="mwork ${r ? 'done' : 'veiled'}" data-m="${m.id}" ${open ? '' : 'disabled'} aria-label="${esc(L(m.title))}">
             <span class="mframe">${r ? `<canvas data-mimg="${m.id}"></canvas>` : `<span class="veil" data-ar="${m.id}"><span>${open ? esc(t('museum.empty')) : I('lock')}</span></span>`}</span>
             <span class="mplaque"><b>${esc(L(m.title))}</b><small>${esc(m.author)} · ${esc(m.date)}</small>${r ? `<i>✦ ${r.tiers.sort((x, y) => x - y).join(' · ')} ${t('pieces')}</i>` : ''}</span></button>`;
-        }).join('')}</div></div>
-        <div class="mhead glass"><h1>${t('museum.title')}</h1><p>${restored}/${NX.MUSEUM.length} ${L({ es: 'obras restauradas', en: 'works restored' })}</p>${full ? '' : `<small>${I('lock')} ${t('museum.lockedHint')}</small>`}</div>
-        <div class="mnav"><button class="hbtn" id="mPrev" ${roomIdx ? '' : 'disabled'} aria-label="${esc(L({ es: 'Sala anterior', en: 'Previous room' }))}">${I('back')}</button>
-          <div class="mroom"><small>${L({ es: 'Sala', en: 'Room' })} ${roomIdx + 1}/${rooms}</small><b>${esc(L(NX.MUSEUM_ROOMS[roomIdx]))}${open ? '' : ' ' + I('lock')}</b></div>
-          <button class="hbtn" id="mNext" ${roomIdx < rooms - 1 ? '' : 'disabled'} aria-label="${esc(L({ es: 'Sala siguiente', en: 'Next room' }))}" style="transform:scaleX(-1)">${I('back')}</button></div>`;
+        }).join('');
+        head = `<h1>${t('museum.title')}</h1><p>${L({ es: 'Obras reales de dominio público tapadas por la Fractura. Toca una y móntala para descubrirla.', en: 'Real public-domain works veiled by the Fracture. Tap one and complete it to reveal it.' })}</p>${full ? '' : `<small>${I('lock')} ${t('museum.lockedHint')}</small>`}`;
+        roomName = L(NX.MUSEUM_ROOMS[roomIdx]);
+      }
+      el.innerHTML = `<div class="mstage" id="mStage"><div class="mwall">${wall}</div></div>
+        <div class="mhead glass">${head}${tabs}</div>
+        <div class="mnav"><button class="hbtn" id="mPrev" ${idx ? '' : 'disabled'} aria-label="${esc(L({ es: 'Anterior', en: 'Previous' }))}">${I('back')}</button>
+          <div class="mroom"><small>${mMode === 'mine' ? roomName + ' ' + (idx + 1) + '/' + rooms : L({ es: 'Sala', en: 'Room' }) + ' ' + (idx + 1) + '/' + rooms}</small><b>${mMode === 'mine' ? esc(L({ es: 'Tu galería', en: 'Your gallery' })) : esc(roomName) + (open ? '' : ' ' + I('lock'))}</b></div>
+          <button class="hbtn" id="mNext" ${idx < rooms - 1 ? '' : 'disabled'} aria-label="${esc(L({ es: 'Siguiente', en: 'Next' }))}" style="transform:scaleX(-1)">${I('back')}</button></div>`;
       const fit = () => { const st = el.querySelector('#mStage'); if (!st) return; const W = innerWidth, H = innerHeight, k = Math.max(W / 1536, H / 1024); st.style.width = 1536 * k + 'px'; st.style.height = 1024 * k + 'px'; st.style.setProperty('--u', (1024 * k) / 100 + 'px'); };
       fit(); window.addEventListener('resize', fit);
-      el.querySelectorAll('[data-mimg]').forEach(async (cv) => {
-        try { const src = { t: 'museum', id: cv.dataset.mimg }, ar = await NX.catalog.aspect(src), H = 520, W = Math.round(H * ar); const r = await NX.catalog.render(src, W, H); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(r, 0, 0); } catch (e) {}
-      });
+      const paint = async (cv, src) => { try { const ar = await NX.catalog.aspect(src), H = 520, W = Math.round(H * ar); const r = await NX.catalog.render(src, W, H); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(r, 0, 0); } catch (e) {} };
+      el.querySelectorAll('[data-mimg]').forEach((cv) => paint(cv, { t: 'museum', id: cv.dataset.mimg }));
+      el.querySelectorAll('[data-cimg]').forEach((cv) => { const c = NX.catalog.byId.get(cv.dataset.cimg); if (c) paint(cv, c.src); });
       el.querySelectorAll('[data-ar]').forEach(async (v) => { try { const ar = await NX.catalog.aspect({ t: 'museum', id: v.dataset.ar }); v.style.aspectRatio = ar.toFixed(3); } catch (e) {} });
       el.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => ficha(b.dataset.m)));
-      el.querySelector('#mPrev').onclick = () => { roomIdx--; NX.audio.play('page'); ui.go('museum'); };
-      el.querySelector('#mNext').onclick = () => { roomIdx++; NX.audio.play('page'); ui.go('museum'); };
+      el.querySelectorAll('[data-mine]').forEach((b) => (b.onclick = () => mineFicha(b.dataset.mine)));
+      el.querySelectorAll('[data-mm]').forEach((b) => (b.onclick = () => { if (mMode === b.dataset.mm) return; mMode = b.dataset.mm; NX.audio.play('page'); ui.go('museum'); }));
+      el.querySelector('#mPrev').onclick = () => { mMode === 'mine' ? mineIdx-- : roomIdx--; NX.audio.play('page'); ui.go('museum'); };
+      el.querySelector('#mNext').onclick = () => { mMode === 'mine' ? mineIdx++ : roomIdx++; NX.audio.play('page'); ui.go('museum'); };
     },
   });
+  /* Ficha de un puzle tuyo colgado en la galería */
+  function mineFicha(id) {
+    const c = NX.catalog.byId.get(id), r = NX.profile.get().cards[id]; if (!c || !r) return;
+    const sizes = (r.diffs || []).slice().sort((x, y) => x - y);
+    const b = ui.modal(`<div class="row" style="align-items:flex-start;gap:22px;flex-wrap:wrap"><div id="mfImg" style="flex:1 1 380px;min-width:260px"></div>
+      <div style="flex:1 1 240px"><h2>${esc(L(c.title))}</h2><p class="muted" style="margin:0 0 10px">${esc(c.artist || '')}${c.date ? ' · ' + esc(c.date) : ''}</p>
+      <dl><dt>${L({ es: 'Montado por primera vez', en: 'First completed' })}</dt><dd>${esc(new Date(r.restored).toLocaleDateString(NX.i18n.lang))}</dd>
+      <dt>${L({ es: 'Tamaños completados', en: 'Sizes completed' })}</dt><dd>${sizes.map((n) => n + ' ' + t('pieces')).join(' · ') || '—'}</dd></dl>
+      ${sizes.length ? `<table class="tbl" style="margin-top:8px"><tbody>${sizes.map((n) => `<tr><td>${n} ${t('pieces')}</td><td style="text-align:right">${r.best && r.best[n] ? NX.fmtTime(r.best[n]) : '—'}</td></tr>`).join('')}</tbody></table>` : ''}
+      <div class="acts" style="margin-top:16px"><button class="btn" id="mfAlb">${L({ es: 'Ver carta', en: 'View card' })}</button><button class="btn pri" id="mfPlay">${L({ es: 'Volver a montar', en: 'Play again' })}</button></div></div></div>`, { wide: true });
+    NX.catalog.aspect(c.src).then(async (ar) => { const W = 760, cv = await NX.catalog.render(c.src, W, Math.round(W / ar)); cv.style.cssText = 'width:100%;display:block;box-shadow:0 0 0 6px #b58a3c,0 0 0 8px #3e2b0f,0 14px 30px rgba(0,0,0,.5)'; b.querySelector('#mfImg').appendChild(cv); }).catch(() => {});
+    b.querySelector('#mfPlay').onclick = () => { ui.closeModal(); S.freeSetup({ card: id, world: null, back: 'museum' }); };
+    b.querySelector('#mfAlb').onclick = () => { ui.closeModal(); S.cardDetail ? S.cardDetail(id) : ui.go('album'); };
+  }
   function ficha(id) {
     const m = NX.MUSEUM.find((x) => x.id === id), P = NX.profile.get(), r = P.museum[id], c = NX.catalog.byId.get('m:' + id) || {};
     const page = safeUrl(c.page);

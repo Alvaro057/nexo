@@ -22,11 +22,11 @@
       const dc = NX.screens.dailyCard ? NX.screens.dailyCard() : null, dailyDone = !!P.daily[NX.dayKey()];
       const owned = Object.keys(P.cards).length;
       const tiles = [
-        ['campaign', 'a:ui-mapa-multiverso.jpg#470,170,600,560', `${Object.values(P.campaign).filter((x) => x.restored).length}/12`],
-        ['free', 'a:ui-mapa-multiverso.jpg#1080,80,430,330', ''],
-        ['multi', 'a:ui-mapa-multiverso.jpg#1160,280,360,300', NX.mp.available() ? L({ es: 'En línea', en: 'Online' }) : ''],
-        ['challenges', 'a:ui-mapa-multiverso.jpg#520,630,450,360', dailyDone ? '✓' : L({ es: 'Diario', en: 'Daily' })],
-        ['museum', 'a:ui-museo-sala.jpg#250,120,1050,720', `${Object.keys(P.museum).length}/14`],
+        ['campaign', 'a:tile-campana.jpg', `${Object.values(P.campaign).filter((x) => x.restored).length}/12`],
+        ['free', 'a:tile-libre.jpg', ''],
+        ['multi', 'a:tile-multijugador.jpg', NX.mp.available() ? L({ es: 'En línea', en: 'Online' }) : ''],
+        ['challenges', 'a:tile-desafios.jpg', dailyDone ? '✓' : L({ es: 'Diario', en: 'Daily' })],
+        ['museum', 'a:ui-museo-sala.jpg#250,120,1050,720', `${Object.values(P.cards).filter((c) => c.restored).length}`],
       ];
       const dock = [['album', `${owned}/${NX.catalog.cards.length}`], ['packs', packsN ? String(packsN) : ''], ['custom', '']];
       el.innerHTML = `<div class="hub">

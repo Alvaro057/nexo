@@ -121,7 +121,7 @@
   sh.levelUp = function (lv, got) {
     return new Promise((res) => {
       const d = document.createElement('div'); d.className = 'lvup';
-      d.innerHTML = `<div class="rays"></div><div class="in"><small>${esc(L({ es: '¡Subes de nivel!', en: 'Level up!' }))}</small><div class="num rk">${NX.brand.rankImg(lv)}<b>${lv}</b></div><h2>${esc(L(NX.profile.rank(lv)))}</h2><p>${esc(ui.gotText(got))}</p><span class="tap">${esc(L({ es: 'Toca para continuar', en: 'Tap to continue' }))}</span></div>`;
+      d.innerHTML = `<div class="rays"></div><div class="in"><small>${esc(L({ es: '¡Subes de nivel!', en: 'Level up!' }))}</small><div class="num em"><img src="assets/art/emblema-nivel.webp" alt=""><b>${lv}</b></div><h2 class="rkh">${NX.brand.rankImg(lv, 'rankimg sm')}${esc(L(NX.profile.rank(lv)))}</h2><p>${esc(ui.gotText(got))}</p><span class="tap">${esc(L({ es: 'Toca para continuar', en: 'Tap to continue' }))}</span></div>`;
       document.body.appendChild(d); NX.audio.play('level'); setTimeout(() => NX.audio.play('restore'), 250);
       const close = () => { d.classList.add('out'); setTimeout(() => { d.remove(); res(); }, 350); window.removeEventListener('keydown', k); };
       const k = (e) => { if (['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); close(); } };
@@ -131,7 +131,7 @@
   sh.notify = function (icon, title, sub, gold) {
     const box = $('#notes'); if (!box) return;
     const n = document.createElement('div'); n.className = 'note' + (gold ? ' gold' : ''); n.setAttribute('role', 'status');
-    n.innerHTML = `<span class="ic">${I(icon)}</span><span><b>${esc(title)}</b><small>${esc(sub || '')}</small></span>`;
+    n.innerHTML = `<span class="ic${icon === 'star' ? ' emb' : ''}">${icon === 'star' ? '<img src="assets/art/emblema-logro.webp" alt="">' : I(icon)}</span><span><b>${esc(title)}</b><small>${esc(sub || '')}</small></span>`;
     box.appendChild(n); while (box.children.length > 3) box.firstChild.remove();
     setTimeout(() => n.classList.add('out'), 4200); setTimeout(() => n.remove(), 4700);
   };

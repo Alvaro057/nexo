@@ -892,3 +892,27 @@ img.rankimg{width:100%;height:100%;object-fit:contain;display:block;filter:drop-
 .rkline{display:flex;align-items:center;gap:10px}
 img.rankimg.sm{width:56px;height:56px;flex:none}
 @media (max-width:700px){#hud .lvl .badge.rk{width:34px;height:34px}}
+/* ===== galería: tus puzles montados ===== */
+.mtabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.mframe.r1{background:linear-gradient(135deg,#2f4a2a,#7fa06a 30%,#35502c 55%,#6e8f5c 80%,#263c22)}
+.mframe.r2{background:linear-gradient(135deg,#5d6670,#d9e0e8 28%,#7d8792 52%,#c6ced7 78%,#4f5862)}
+.mframe.r3{background:linear-gradient(135deg,#3d2350,#a17bc4 30%,#4e2d66 55%,#8e66b2 80%,#2f1a40)}
+.mframe.r5{background:linear-gradient(135deg,#8a8fa8,#f4eaff 25%,#9fd8e0 45%,#f3d6f0 65%,#a9b3d0 85%)}
+.mempty{max-width:calc(var(--u)*40);padding:calc(var(--u)*2.2);text-align:center;border-radius:6px}
+.mempty b{display:block;font:600 calc(var(--u)*2.2) var(--hd);margin-bottom:6px}
+.mempty p{margin:0 0 14px;color:var(--bone2)}
+/* ===== imágenes de menú, carga, nivel y logros ===== */
+#loading{background:linear-gradient(rgba(10,7,14,.55),rgba(10,7,14,.8)),url(../assets/art/fondo-titulo.jpg) center/cover}
+.dock .dk[data-mi="packs"]{background:linear-gradient(90deg,rgba(14,10,20,.92) 30%,rgba(14,10,20,.35)),url(../assets/art/tile-sobres.jpg) 70% 30%/cover}
+.lvup .num.em{width:240px;height:240px;place-items:center;filter:drop-shadow(0 0 40px rgba(242,196,90,.6))}
+.lvup .num.em img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.lvup .num.em b{font-size:84px;color:var(--goldhi);text-shadow:0 3px 10px #000;margin-top:4px}
+.lvup h2.rkh{display:flex;align-items:center;justify-content:center;gap:12px}
+.lvup h2.rkh img.rankimg.sm{width:54px;height:54px}
+#notes .note .ic.emb{background:none;box-shadow:none;width:44px;height:44px}
+#notes .note .ic.emb img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.dock .dk[data-mi="packs"],.dock .dk[data-mi="packs"]:hover{background:linear-gradient(90deg,rgba(14,10,20,.9) 35%,rgba(14,10,20,.25)),url(../assets/art/tile-sobres.jpg) 75% 35%/cover}
+.dock .dk[data-mi="packs"],.dock .dk[data-mi="packs"]:hover{background:linear-gradient(90deg,rgba(14,10,20,.85) 20%,rgba(14,10,20,.1) 75%),url(../assets/art/tile-sobres.jpg) 60% 30%/cover}
+.dock .dk[data-mi="album"],.dock .dk[data-mi="album"]:hover{background:linear-gradient(90deg,rgba(14,10,20,.85) 20%,rgba(14,10,20,.1) 75%),url(../assets/art/tile-colecciones.jpg) 40% 35%/cover}
+.dock .dk[data-mi="custom"],.dock .dk[data-mi="custom"]:hover{background:linear-gradient(90deg,rgba(14,10,20,.85) 20%,rgba(14,10,20,.1) 75%),url(../assets/art/tile-personalizacion.jpg) 30% 30%/cover}
+.dock .dk:hover{filter:brightness(1.15)}
