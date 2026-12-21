@@ -26,19 +26,18 @@
         ['free', 'impres-monet-2', ''],
         ['multi', 'neon-tokio-3', NX.mp.available() ? L({ es: 'En línea', en: 'Online' }) : ''],
         ['challenges', dc ? (dc.museum ? 'm:' + dc.src.id : dc.src.t === 'lib' ? dc.src.id : 'japones-hiroshige-1') : 'japones-hiroshige-1', dailyDone ? '✓' : L({ es: 'Diario', en: 'Daily' })],
-        ['album', 'japones-hiroshige-1', `${owned}/${NX.catalog.cards.length}`],
         ['museum', 'm:gran-ola', `${Object.keys(P.museum).length}/14`],
-        ['packs', null, packsN ? String(packsN) : ''],
-        ['custom', null, ''],
       ];
+      const dock = [['album', `${owned}/${NX.catalog.cards.length}`], ['packs', packsN ? String(packsN) : ''], ['custom', '']];
       el.innerHTML = `<div class="hub">
         <div class="hub-l">
           <div id="logoBox">${NX.brand.logo()}</div>
           <button class="tile hero-tile lead" data-mi="${hero.k}"><span class="ti-img" data-ref="${esc(hero.ref)}"></span><span class="sheen"></span>
             <span class="ti-body"><small>${esc(hero.over)}</small><b>${esc(hero.title)}</b><em>${esc(hero.sub)}</em>${hero.pct ? `<i class="ti-bar"><u style="width:${(hero.pct * 100).toFixed(0)}%"></u></i>` : ''}<span class="ti-cta">${I('play')} ${esc(L({ es: 'Jugar', en: 'Play' }))}</span></span></button>
-          <div class="tiles">${tiles.map(([k, ref, badge]) => `<button class="tile" data-mi="${k}"><span class="ti-img" ${ref ? `data-ref="${esc(ref)}"` : ''}>${k === 'packs' ? `<span class="ti-art">${NX.brand.envelope('legendario')}</span>` : k === 'custom' ? `<span class="ti-art vesper">${NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), aura: P.equip.aura, still: true })}</span>` : ''}</span><span class="sheen"></span>
-            <span class="ti-ic">${I(k === 'challenges' ? 'challenges' : k)}</span>${badge ? `<span class="ti-badge ${k === 'packs' || (k === 'challenges' && !dailyDone) ? 'hot' : ''}">${esc(badge)}</span>` : ''}
+          <div class="tiles">${tiles.map(([k, ref, badge]) => `<button class="tile" data-mi="${k}"><span class="ti-img" data-ref="${esc(ref)}"></span><span class="sheen"></span>
+            <span class="ti-ic">${I(k)}</span>${badge ? `<span class="ti-badge ${k === 'challenges' && !dailyDone ? 'hot' : ''}">${esc(badge)}</span>` : ''}
             <span class="ti-body"><b>${t('menu.' + k)}</b><em>${t('menu.' + k + '.sub')}</em></span></button>`).join('')}</div>
+          <div class="dock">${dock.map(([k, badge]) => `<button class="dk" data-mi="${k}"><span class="dk-ic">${I(k)}</span><span class="dk-t"><b>${t('menu.' + k)}</b><em>${t('menu.' + k + '.sub')}</em></span>${badge ? `<span class="ti-badge ${k === 'packs' ? 'hot' : ''}">${esc(badge)}</span>` : ''}</button>`).join('')}</div>
         </div>
         <div id="hero">${NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), acc: Object.fromEntries(P.equip.acc.map((a) => [a, 1])), aura: P.equip.aura })}</div>
       </div>

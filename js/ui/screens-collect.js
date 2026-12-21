@@ -142,23 +142,79 @@
   S.cardDetail = cardDetail;
 
   /* ======================= SOBRES ======================= */
+  /* ======================= TIENDA ======================= */
+  /* Todo se paga con monedas o fragmentos ganados jugando: no hay dinero real. */
+  let shopTab = 'packs';
+  const SHOP_TABS = [['packs', { es: 'Sobres', en: 'Packs' }], ['look', { es: 'Aspecto de Vesper', en: 'Vesper\'s look' }], ['table', { es: 'Mesa y partida', en: 'Table & play' }]];
+  const SWC = { table: { nogal: '#4a3022', roble: '#b08356', fieltro: '#1f4a37', pizarra: '#2a3036', lino: '#d9cdb8', noche: '#16161d', terracota: '#8c4a30' }, fx: { destello: '#f3dca4', ondas: '#63e2d4', petalos: '#ff9ec8', luciernagas: '#d8ff7a' }, snd: { madera: '#8a5a30', suave: '#b8a0e0', cristal: '#bfe8ff' } };
+  const KIND = { skin: { es: 'Aspecto', en: 'Look' }, aura: { es: 'Aura', en: 'Aura' }, acc: { es: 'Accesorio', en: 'Accessory' }, table: { es: 'Mesa', en: 'Table' }, fx: { es: 'Efecto de encaje', en: 'Snap effect' }, snd: { es: 'Sonido de pieza', en: 'Piece sound' } };
   ui.register('packs', {
     music: 'galeria', amb: 'santuario',
-    show(el) {
-      const P = NX.profile.get(), pity = NX.packs.pity();
+    show(el, arg) {
+      if (arg) shopTab = arg;
+      const P = NX.profile.get(), owned = Object.entries(P.packs).filter(([, n]) => n > 0);
       el.innerHTML = `<div class="wrap">${ui.top(t('packs.title'), t('packs.sub'))}
-        <div class="packs">${Object.entries(NX.packs.TYPES).map(([k, T]) => { const n = P.packs[k] || 0, pr = NX.packs.price(k); return `<div class="pack"><div class="env">${n ? `<span class="n">${n}</span>` : ''}${NX.brand.envelope(k)}</div><b>${esc(L(T.name))}</b><small>${esc(L(T.desc))}</small>
-          <div class="row" style="justify-content:center">${n ? `<button class="btn sm pri" data-open="${k}">${t('packs.open')}</button>` : ''}${pr ? `<button class="btn sm" data-buy="${k}" ${NX.packs.canBuy(k) ? '' : 'disabled'}>${pr.coins ? I('coin') + pr.coins : I('shard') + pr.shards}</button>` : ''}</div></div>`; }).join('')}</div>
+        ${owned.length ? `<section class="mine orn"><h3>${L({ es: 'Tus sobres sin abrir', en: 'Your unopened packs' })}</h3><div class="mine-row">${owned.map(([k, n]) => `<button class="mine-pack" data-open="${k}"><span class="env">${NX.brand.envelope(k)}<span class="n">×${n}</span></span><b>${esc(L(NX.packs.TYPES[k].name))}</b><span class="btn sm pri">${t('packs.open')}</span></button>`).join('')}</div></section>` : ''}
+        <div class="tabs shoptabs">${SHOP_TABS.map(([k, n]) => `<button class="tab ${shopTab === k ? 'on' : ''}" data-st="${k}">${esc(L(n))}</button>`).join('')}</div>
+        <div id="shopBody"></div></div>`;
+      el.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => { shopTab = b.dataset.st; el.querySelectorAll('[data-st]').forEach((x) => x.classList.toggle('on', x === b)); shopBody(el); NX.audio.play('page'); }));
+      el.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => openPack(b.dataset.open)));
+      shopBody(el);
+    },
+  });
+  function shopBody(el) {
+    const box = el.querySelector('#shopBody'), P = NX.profile.get();
+    if (shopTab === 'packs') {
+      const pity = NX.packs.pity();
+      box.innerHTML = `<div class="packs">${Object.entries(NX.packs.TYPES).map(([k, T]) => { const pr = NX.packs.price(k); return `<div class="pack shop-item"><div class="env">${NX.brand.envelope(k)}</div><b>${esc(L(T.name))}</b><small>${esc(L(T.desc))}</small>
+          ${pr ? `<button class="btn sm ${NX.packs.canBuy(k) ? 'pri' : ''}" data-buy="${k}" ${NX.packs.canBuy(k) ? '' : 'disabled'}>${t('packs.buy')} · ${pr.coins ? I('coin') + pr.coins : I('shard') + pr.shards}</button>` : `<span class="muted" style="font-size:13px">${L({ es: 'Solo se gana jugando', en: 'Earned only by playing' })}</span>`}</div>`; }).join('')}</div>
         <div class="grid2" style="margin-top:30px"><section class="orn box"><h3>${t('packs.odds')}</h3><div style="overflow:auto"><table class="odds"><thead><tr><th></th><th>${L({ es: 'Cartas', en: 'Cards' })}</th>${[0, 1, 2, 3, 4, 5].map((r) => `<th style="color:var(--r-${['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'][r]})">${t('r' + r)}</th>`).join('')}</tr></thead><tbody>
           ${Object.entries(NX.packs.TYPES).map(([k, T]) => { const tot = T.odds.reduce((a, b) => a + b, 0); return `<tr><td>${esc(L(T.name))}</td><td>${T.n}</td>${T.odds.map((o) => `<td>${o ? ((o / tot) * 100).toFixed(1).replace('.0', '') + ' %' : '—'}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>
           <p class="muted" style="font-size:14px">${L({ es: 'Probabilidad por carta. Algunos sobres garantizan además una rareza mínima (ver su descripción). Las cartas que aún no tienes pesan el doble dentro de su rareza.', en: 'Odds per card. Some packs also guarantee a minimum rarity (see their description). Cards you do not own yet weigh double within their rarity.' })}</p></section>
           <section class="orn box"><h3>${t('packs.pity')}</h3><p>${L({ es: `Épica o mejor garantizada como máximo en <b>${pity.epic}</b> sobres.`, en: `Epic or better guaranteed within <b>${pity.epic}</b> packs.` })}</p><p>${L({ es: `Legendaria o mejor garantizada como máximo en <b>${pity.legend}</b> sobres.`, en: `Legendary or better guaranteed within <b>${pity.legend}</b> packs.` })}</p>
           <h3 style="margin-top:16px">${t('packs.craftTitle')}</h3><p class="muted">${L({ es: 'Cada duplicado se convierte en polvo. Con polvo fabricas desde el álbum cualquier carta que no tengas:', en: 'Every duplicate turns into dust. With dust you craft any card you don\'t own from the album:' })}</p>
-          <div style="overflow:auto"><table class="odds"><tr>${NX.packs.CRAFT.map((c, r) => `<td><span style="color:var(--r-${['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'][r]})">${t('r' + r)}</span><br>${I('dust')} ${c}<br><small class="muted">${L({ es: 'duplicado', en: 'duplicate' })} +${NX.packs.DUST[r]}</small></td>`).join('')}</tr></table></div></section></div></div>`;
-      el.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => openPack(b.dataset.open)));
-      el.querySelectorAll('[data-buy]').forEach((b) => (b.onclick = () => { if (NX.packs.buy(b.dataset.buy)) { NX.audio.play('coin'); ui.go('packs', null, { instant: true }); } }));
-    },
-  });
+          <div style="overflow:auto"><table class="odds"><tr>${NX.packs.CRAFT.map((c, r) => `<td><span style="color:var(--r-${['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'][r]})">${t('r' + r)}</span><br>${I('dust')} ${c}<br><small class="muted">${L({ es: 'duplicado', en: 'duplicate' })} +${NX.packs.DUST[r]}</small></td>`).join('')}</tr></table></div></section></div>`;
+      box.querySelectorAll('[data-buy]').forEach((b) => (b.onclick = () => {
+        if (!NX.packs.buy(b.dataset.buy)) return;
+        NX.audio.play('coin'); NX.shell.notify('packs', L({ es: 'Sobre comprado', en: 'Pack bought' }), L(NX.packs.TYPES[b.dataset.buy].name), true);
+        ui.go('packs', 'packs', { instant: true });
+      }));
+      return;
+    }
+    const kinds = shopTab === 'look' ? ['skin', 'aura', 'acc'] : ['table', 'fx', 'snd'];
+    const items = NX.profile.COSMETICS.filter((c) => kinds.includes(c.kind) && (c.coins || c.shards));
+    const earned = NX.profile.COSMETICS.filter((c) => kinds.includes(c.kind) && !c.coins && !c.shards && !c.free);
+    const prev = (c) => {
+      if (c.kind === 'skin') return NX.brand.restorer({ skin: c.key, stage: NX.profile.stage(), aura: P.equip.aura, still: true });
+      if (c.kind === 'aura') return NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), aura: c.key, still: true });
+      if (c.kind === 'acc') return NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), aura: P.equip.aura, acc: { [c.key]: 1 }, still: true });
+      const col = (SWC[c.kind] || {})[c.key] || '#555';
+      if (c.kind === 'table') return `<span class="swatch" style="background:${col} var(--tex-velvet)"></span>`;
+      return `<span class="swatch round" style="background:radial-gradient(circle,${col},transparent 70%)">${I(c.kind === 'snd' ? 'sound' : 'star')}</span>`;
+    };
+    const nm = (c) => (c.kind === 'skin' ? L(NX.brand.SKINS[c.key].name) : c.kind === 'table' ? L(ui.TABLE_NAMES[c.key]) : c.name ? L(c.name) : c.key);
+    box.innerHTML = `<div class="shopgrid">${items.map((c) => { const own = P.owned.includes(c.id), can = c.coins ? P.coins >= c.coins : P.shards >= c.shards;
+      return `<div class="shop-item cos ${own ? 'owned' : ''}"><div class="pv">${prev(c)}</div><small class="kind">${esc(L(KIND[c.kind]))}</small><b>${esc(nm(c))}</b>
+        ${own ? `<span class="owned-tag">✓ ${L({ es: 'Comprado', en: 'Owned' })}</span>${c.kind === 'snd' ? `<button class="btn sm" data-try="${c.key}">${L({ es: 'Escuchar', en: 'Listen' })}</button>` : ''}`
+        : `<div class="row" style="justify-content:center">${c.kind === 'snd' ? `<button class="btn sm" data-try="${c.key}">${L({ es: 'Escuchar', en: 'Listen' })}</button>` : ''}<button class="btn sm ${can ? 'pri' : ''}" data-cbuy="${c.id}" ${can ? '' : 'disabled'}>${c.coins ? I('coin') + c.coins : I('shard') + c.shards}</button></div>`}</div>`; }).join('')}</div>
+      ${earned.length ? `<h3 style="margin:28px 0 10px">${L({ es: 'Se consiguen jugando', en: 'Earned by playing' })}</h3><div class="earned">${earned.map((c) => `<span class="chip ${P.owned.includes(c.id) ? 'gold' : ''}">${P.owned.includes(c.id) ? '✓' : I('lock')} ${esc(nm(c))} · <span class="muted">${esc(howTo(c))}</span></span>`).join('')}</div>` : ''}
+      <p class="muted" style="font-size:14px;margin-top:18px">${L({ es: 'Lo que compres se equipa en Personalización.', en: 'Equip what you buy in Customisation.' })} <button class="link" data-go="custom">${t('menu.custom')} ›</button></p>`;
+    box.querySelectorAll('[data-try]').forEach((b) => (b.onclick = () => { const cur = NX.audio.get().snd; NX.audio.set({ snd: b.dataset.try }); NX.audio.play('snap', 2); setTimeout(() => NX.audio.set({ snd: cur }), 600); }));
+    box.querySelectorAll('[data-cbuy]').forEach((b) => (b.onclick = async () => {
+      const c = NX.profile.COSMETICS.find((x) => x.id === b.dataset.cbuy);
+      const price = c.coins ? `${c.coins} ${t('coins').toLowerCase()}` : `${c.shards} ${t('shards').toLowerCase()}`;
+      if (!(await ui.confirm(L({ es: '¿Comprar?', en: 'Buy?' }), `${nm(c)} · ${price}`, t('packs.buy')))) return;
+      if (NX.profile.buy(c.id)) { NX.audio.play('coin'); NX.shell.notify('custom', L({ es: 'Comprado y equipado', en: 'Bought and equipped' }), nm(c), true); NX.backend.pushCard(); shopBody(el); }
+    }));
+  }
+  function howTo(c) {
+    if (c.world) return L({ es: 'Restaura ', en: 'Restore ' }) + L(NX.world(c.world).name);
+    if (c.secret) return L({ es: 'Secreto de ', en: 'Secret of ' }) + L(NX.world(c.secret).name);
+    if (c.level) return t('level') + ' ' + c.level;
+    if (c.museum) return L({ es: `${c.museum} obras del museo`, en: `${c.museum} museum works` });
+    if (c.album) return L({ es: `${c.album} cartas legendarias o míticas`, en: `${c.album} legendary or mythic cards` });
+    return '';
+  }
   async function openPack(type) {
     const res = NX.packs.open(type); if (!res) return;
     const ov = $('#opening'); ov.classList.add('on');
@@ -197,7 +253,7 @@
       const ag = d.querySelector('#opAgain'); if (ag) ag.onclick = () => { fx.stop(); openPack(type); };
       ui.celebrate(res.ach, res.unlocked);
     }
-    function close() { fx.stop(); ov.classList.remove('on'); setTimeout(() => (ov.innerHTML = ''), 400); NX.audio.music('galeria'); ui.go('packs', null, { instant: true }); }
+    function close() { fx.stop(); ov.classList.remove('on'); setTimeout(() => (ov.innerHTML = ''), 400); NX.audio.music('galeria'); ui.go('packs', 'packs', { instant: true }); }
   }
   function sparks(cv) {
     const dpr = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;

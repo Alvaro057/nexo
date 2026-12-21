@@ -56,8 +56,8 @@
       const c = NX.profile.COSMETICS.find((x) => x.id === b.dataset.cos);
       if (NX.profile.owns(c.id)) { NX.profile.equip(c.id); NX.audio.play('ui'); if (c.kind === 'music') NX.audio.music(c.key); if (c.kind === 'snd') { NX.audio.set({ snd: c.key }); NX.audio.play('snap'); } NX.backend.pushCard(); }
       else if (c.coins || c.shards) {
-        const price = c.coins ? `${c.coins} ${t('coins').toLowerCase()}` : `${c.shards} ${t('shards').toLowerCase()}`;
-        if (await ui.confirm(t('custom.unlock'), `${b.title} · ${price}`, t('custom.unlock'))) { if (NX.profile.buy(c.id)) { NX.audio.play('coin'); NX.backend.pushCard(); } else { NX.audio.play('error'); ui.toast(L({ es: 'No tienes suficiente.', en: 'You don\'t have enough.' })); } }
+        if (await ui.confirm(L({ es: 'Disponible en la Tienda', en: 'Available in the Shop' }), `${b.title} · ${c.coins ? c.coins + ' ' + t('coins').toLowerCase() : c.shards + ' ' + t('shards').toLowerCase()}`, L({ es: 'Ir a la Tienda', en: 'Go to the Shop' }))) return ui.go('packs', ['skin', 'aura', 'acc'].includes(c.kind) ? 'look' : 'table');
+        return;
       } else ui.toast(`${t('custom.howto')}: ${b.querySelector('.p').textContent}`);
       stage(el); body(el);
       

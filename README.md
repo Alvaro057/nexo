@@ -4,7 +4,7 @@ Juego web de puzles con fotografías y obras maestras **reales** de dominio púb
 
 - **Motor clásico de puzles** en Canvas 2D: las piezas se quedan donde las sueltas, nunca vuelven solas a la bandeja. Bandejas por color, selección múltiple, rotación, zoom, táctil, 12–1000 piezas.
 - **Campaña**: 12 mundos, 60 puzles, cinemáticas, diálogos, mapa interactivo, misiones secundarias, secretos, puzle final por mundo y transformación visual al restaurar.
-- **Colecciones**: 189 cartas con 6 rarezas, 18 estilos, álbum con siluetas, 8 tipos de sobre con probabilidades publicadas, garantías, polvo de duplicados y fabricación. Todo se gana jugando; no hay dinero real.
+- **Colecciones y tienda**: 189 cartas con 6 rarezas, 18 estilos, álbum con siluetas; una tienda con 8 tipos de sobre, aspectos, auras, mesas, efectos y sonidos, todo pagado con monedas del juego; con probabilidades publicadas, garantías, polvo de duplicados y fabricación. Todo se gana jugando; no hay dinero real.
 - **Museo**: 14 obras maestras con ficha (autor, fecha, movimiento, contexto, curiosidades, fuente y licencia).
 - **Modos**: campaña, libre, zen, contrarreloj, desafío diario, infinito (procedural), museo, imagen propia, eventos (Navidad, Halloween, verano).
 - **Progresión**: XP y 8 rangos, monedas, fragmentos, polvo, títulos, cosméticos (aspectos, accesorios, auras, marcos, mesas, efectos, sonidos, música), logros, misiones diarias y semanales, rachas.
