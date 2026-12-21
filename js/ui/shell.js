@@ -165,6 +165,7 @@
       (im.decode ? im.decode() : Promise.resolve()).then(start, start); setTimeout(start, 1800);
       let gone = false;
       const go = (e) => {
+        if (ui.cur !== 'title') { window.removeEventListener('keydown', go); el.removeEventListener('pointerdown', go); return; }
         if (gone || (e && e.key && ['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key))) return;
         // primera pulsación durante la intro: la completa al instante; la siguiente entra al menú
         if (!el.classList.contains('done') && (Date.now() - t0) < 2600) { start(); el.classList.add('done'); return; }
@@ -174,7 +175,7 @@
         setTimeout(() => ui.go('menu'), 550);
       };
       const t0 = Date.now(); setTimeout(() => el.classList.add('done'), 3400);
-      setTimeout(() => { window.addEventListener('keydown', go); el.addEventListener('pointerdown', go); }, 300);
+      setTimeout(() => { if (ui.cur === 'title' && !gone) { window.addEventListener('keydown', go); el.addEventListener('pointerdown', go); } }, 300);
       sh._titleGo = go;
     },
   });

@@ -78,7 +78,7 @@ async def t_campaign(b):
     check('Diálogo previo al puzle de campaña', dl)
     await dismiss_dialogue(pg); await ready(pg)
     cfg = await pg.evaluate('({n:NX.game.cfg.n, mode:NX.game.cfg.mode, src:NX.game.cfg.src, card:NX.game.cfg.card})')
-    check('Puzle de campaña cargado con imagen real', cfg['mode'] == 'campaign' and cfg['src']['t'] == 'lib', cfg)
+    check('Puzle de campaña cargado con imagen real', cfg['mode'] == 'campaign' and cfg['src']['t'] in ('lib', 'art'), cfg)
     # las piezas se quedan donde se sueltan
     g = await pg.evaluate("(()=>{const g=T.loose()[0]; return {id:g.id, s:T.screenOf(g)}})()")
     tgt = [700, 420]
@@ -115,7 +115,7 @@ async def t_save(b):
     saves = await pg.evaluate("NX.game.listSaves().length")
     check('Guardado automático al salir', saves >= 1, saves)
     await pg.reload(); await pg.wait_for_function('window.NEXO_READY'); await pg.wait_for_timeout(400)
-    await pg.keyboard.press('Enter'); await pg.wait_for_timeout(1500)
+    await pg.keyboard.press('Enter'); await pg.wait_for_timeout(300); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(1500)
     check('Pulsar una tecla en el título lleva al menú', await pg.evaluate("NX.ui.cur==='menu'"))
     await pg.click('[data-mi="continue"]'); await ready(pg)
     after = await pg.evaluate(f"(()=>{{const g=[...T.E().groups.values()].find(x=>x.ids.includes({g['id']})); return [Math.round(g.x),Math.round(g.y)]}})()")

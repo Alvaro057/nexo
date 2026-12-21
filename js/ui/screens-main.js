@@ -17,7 +17,7 @@
       const save = saves[0];
       let hero;
       if (!started) hero = { k: 'newgame', ref: 'a:vesper-espalda.jpg#380,60,1150,700', over: L({ es: 'Nueva partida', en: 'New game' }), title: t('menu.newgame'), sub: t('menu.newgame.sub'), pct: 0 };
-      else if (save) { const c = save.card && NX.catalog.byId.get(save.card); hero = { k: 'continue', ref: c ? (c.museum ? 'm:' + c.src.id : c.src.t === 'lib' ? c.src.id : NX.catalog.HERO[w.id]) : NX.catalog.HERO[w.id], over: t('menu.continue'), title: NX.L(save.title) || L({ es: 'Partida guardada', en: 'Saved game' }), sub: `${save.n} ${t('pieces')} · ${t('mode.' + save.mode)}`, pct: save.pct || 0 }; }
+      else if (save) { const c = save.card && NX.catalog.byId.get(save.card); hero = { k: 'continue', ref: c ? (c.museum ? 'm:' + c.src.id : c.src.t === 'lib' || c.src.t === 'art' ? c.id : NX.catalog.HERO[w.id]) : NX.catalog.HERO[w.id], over: t('menu.continue'), title: NX.L(save.title) || L({ es: 'Partida guardada', en: 'Saved game' }), sub: `${save.n} ${t('pieces')} · ${t('mode.' + save.mode)}`, pct: save.pct || 0 }; }
       else hero = { k: 'continue', ref: NX.catalog.HERO[w.id], over: `${t('menu.continue')} · ${L({ es: 'Mundo', en: 'World' })} ${w.index + 1}`, title: L(w.name), sub: t('world.progress', { n: wc.done.length, m: 5 }), pct: wc.done.length / 5 };
       const dc = NX.screens.dailyCard ? NX.screens.dailyCard() : null, dailyDone = !!P.daily[NX.dayKey()];
       const owned = Object.keys(P.cards).length;

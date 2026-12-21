@@ -9,7 +9,7 @@
 
   /* Imágenes de cada puzle de campaña (en el orden de NX.WORLDS[i].puzzles) */
   C.CAMPAIGN = {
-    santuario: ['santuario-ruinas-2', 'santuario-ruinas-1', 'santuario-piranesi-3', 'santuario-piranesi-2', 'santuario-piranesi-1'],
+    santuario: ['a:mundo-santuario-1.jpg', 'a:mundo-santuario-2.jpg', 'a:mundo-santuario-3.jpg', 'a:mundo-santuario-4.jpg', 'a:mundo-santuario-5.jpg'],
     frostheim: ['frostheim-fiordo-1', 'frostheim-fiordo-3', 'frostheim-bierstadt-2', 'frostheim-fiordo-2', 'frostheim-glaciar-2'],
     nocturnia: ['nocturnia-ruinas-3', 'nocturnia-luna-2', 'nocturnia-ruinas-2', 'nocturnia-luna-1', 'nocturnia-bocklin-2'],
     akharet: ['akharet-piramide-1', 'akharet-templo-1', 'akharet-templo-2', 'akharet-templo-3', 'akharet-roberts-1'],
@@ -23,7 +23,7 @@
     vacio: ['vacio-pilares-2', 'surreal-bosch-1', 'vacio-redon-2', 'cosmos-webb-1', 'vacio-pilares-1'],
   };
   /* Imagen principal de cada mundo (mapa, cabecera y fondo) */
-  C.HERO = { santuario: 'santuario-piranesi-1', frostheim: 'frostheim-fiordo-1', nocturnia: 'nocturnia-bocklin-2', akharet: 'akharet-templo-4', sylvaria: 'sylvaria-met-1', neon: 'neon-tokio-3', abismo: 'abismo-aivazovsky-1', eldoria: 'eldoria-neu-1', cronopolis: 'cronopolis-vedute-1', galeria: 'm:escuela-atenas', cosmos: 'cosmos-anillo-1', vacio: 'vacio-pilares-1' };
+  C.HERO = { santuario: 'a:mundo-santuario-fondo.jpg', frostheim: 'frostheim-fiordo-1', nocturnia: 'nocturnia-bocklin-2', akharet: 'akharet-templo-4', sylvaria: 'sylvaria-met-1', neon: 'neon-tokio-3', abismo: 'abismo-aivazovsky-1', eldoria: 'eldoria-neu-1', cronopolis: 'cronopolis-vedute-1', galeria: 'm:escuela-atenas', cosmos: 'cosmos-anillo-1', vacio: 'vacio-pilares-1' };
   const SKIP = new Set(['santuario-robert-3', 'abismo-mar-1', 'japones-hokusai-1', 'japones-hokusai-3']);
   const FX = {
     pixel: ['neon-tokio-2', 'eldoria-neu-2', 'frostheim-fiordo-4', 'cronopolis-roma-2', 'akharet-templo-4', 'sylvaria-bosque-2'],
@@ -65,6 +65,11 @@
     // campaña: la carta toma el nombre del puzle y su rareza
     const campaignOf = new Map();
     for (const w of NX.WORLDS) (C.CAMPAIGN[w.id] || []).forEach((ref, k) => campaignOf.set(ref, { w, p: w.puzzles[k] }));
+    // ilustraciones propias del proyecto usadas como puzles de campaña ('a:archivo')
+    for (const [ref, { w, p }] of campaignOf) {
+      if (!ref.startsWith('a:')) continue;
+      add({ id: ref, src: C.ref(ref), title: p.title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar: p.rar, world: w.id, styles: ['fantastico'], coll: 'w:' + w.id, w: 1536, h: 1024, campaign: p.id });
+    }
     // museo
     for (const m of NX.MUSEUM) {
       const s = msrc[m.id] || {};
