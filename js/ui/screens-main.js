@@ -179,7 +179,11 @@
     const c = cv.getContext('2d');
     // todo el multiverso empieza apagado; solo recuperan el color los mundos restaurados
     // (el mundo en curso, a medias, según su progreso)
-    c.filter = 'grayscale(1) brightness(.66) contrast(.96)'; c.drawImage(mapImg, 0, 0, VW, VH); c.filter = 'none';
+    // gris y algo más oscuro, con modos de fusión: ctx.filter no existe en Safari (iPad/iPhone)
+    c.globalCompositeOperation = 'source-over'; c.drawImage(mapImg, 0, 0, VW, VH);
+    c.globalCompositeOperation = 'saturation'; c.fillStyle = '#808080'; c.fillRect(0, 0, VW, VH);
+    c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(168,168,168)'; c.fillRect(0, 0, VW, VH);
+    c.globalCompositeOperation = 'source-over';
     const mask = NX.canvas(VW, VH), m = mask.getContext('2d');
     let any = false;
     for (const w of NX.WORLDS) {

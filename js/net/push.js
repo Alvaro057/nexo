@@ -8,7 +8,7 @@
   const enc = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   // ¿se pueden pedir avisos aquí?
   P.supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && location.protocol === 'https:' && window.top === window && !!FN();
-  P.iosNeedsInstall = () => /iP(hone|ad|od)/.test(navigator.userAgent) && !(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+  P.iosNeedsInstall = () => (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) && !(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
   P.state = async function () {
     if (!P.supported()) return 'unsupported';
     if (Notification.permission === 'denied') return 'denied';

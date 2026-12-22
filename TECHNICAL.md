@@ -172,3 +172,30 @@ Va del 7 de enero al 21 de febrero.
   - La mecánica **Farolillos**: algunas piezas cuelgan de un farol que sube por la mesa y se sueltan al tocarlo. Su habilidad son las «Tijeras de papel».
   - Los títulos del evento.
 - **Por qué no se abre todavía.** Faltan 10 imágenes, cuyos prompts están en el documento de arte: las 7 de los puzles, el retrato de Lin, la skin de Vesper y la isla. Hasta que lleguen, el evento lleva `art: false` y ni se abre ni crea cartas.
+
+## iPad y Safari
+
+Se ha probado con el motor de Safari (WebKit) en un iPad Pro 11 en horizontal y en vertical, y en un iPad mini. Se usó el identificador que manda Safari en iPad, que dice ser un Mac.
+
+- **Detección.** Safari en iPad se presenta como un Mac. Se reconoce por la pantalla táctil (`NX.isIOS`), así que vuelven a funcionar las instrucciones para instalar la app y el aviso de que en iPad hace falta instalarla para recibir avisos.
+- **Mapa.** Safari no admite `ctx.filter`, y los mundos sin restaurar salían en color. Ahora el gris y el oscurecido se hacen con modos de fusión (`saturation` y `multiply`).
+- **Bandeja y tablero.** Un `ResizeObserver` vuelve a medir el lienzo cuando cambia su tamaño real: al abrir la bandeja, al girar el iPad o cuando aparece o desaparece la barra de Safari. Antes la bandeja salía estirada en Safari, que termina la animación más tarde.
+- **Menú en pantallas bajas** (iPad en horizontal, 834 px). Todo cabe, o la columna se desplaza.
+  - Los accesos bloqueados ya no pisan su nombre.
+  - La etiqueta de los accesos de abajo va al lado del nombre, no encima.
+- **Inventario.** Las pestañas pasan a una segunda línea en lugar de salirse de la pantalla.
+- **Tacto.**
+  - Sin inclinación 3D ni sonido de «pasar por encima» con el dedo.
+  - Sin efectos de hover que se quedan pegados.
+  - Botones pequeños de al menos 40 px.
+  - Sin menú de mantener pulsado.
+  - Sin zoom de página al pellizcar o con doble toque.
+- **Mecánicas.**
+  - Un holograma (Neon City) se deshace al tocarlo aunque haya una pieza al lado. Antes ganaba la pieza vecina por el margen extra que se da al dedo.
+  - La luz de la niebla (apagón de Nocturnia y visibilidad reducida) va a donde se toca, no solo a donde se arrastra.
+  - Las demás mecánicas (hielo, espejos, enredaderas, farolillos, nieve, arena, corriente, dragón, bucle, galería en gris e ingravidez) se ven igual que en Chrome y responden al toque.
+- **Sonido.** iOS solo arranca el audio en un toque completo y lo pausa al cambiar de app. Ahora se reanuda en el siguiente toque o al volver a la app.
+- **App instalada.** Se respetan las zonas seguras (reloj, indicador de inicio), los modales usan `100dvh` y se añade `-webkit-backdrop-filter` para iPadOS anteriores.
+- **Memoria.** Un puzle de 6000 piezas ocupa unos 110 MB en lienzos, dentro del margen de un iPad.
+
+La prueba `tests/qa.py ipad` lo comprueba con el motor de Safari.

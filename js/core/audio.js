@@ -6,7 +6,7 @@
   const st = { music: 0.55, sfx: 0.75, amb: 0.45, muted: false, snd: 'madera' };
 
   function ensure() {
-    if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return true; }
+    if (ac) { if (ac.state !== 'running' && ac.state !== 'closed') ac.resume().catch(() => {}); return true; } // iPad/iPhone: «interrupted» tras una llamada o al volver a la app
     try {
       ac = new (window.AudioContext || window.webkitAudioContext)();
       master = ac.createGain(); master.connect(ac.destination);
@@ -19,9 +19,16 @@
       for (let c = 0; c < 2; c++) { const x = rb.getChannelData(c); for (let i = 0; i < rl; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / rl, 2.6); }
       rev.buffer = rb; const rg = ac.createGain(); rg.gain.value = 0.32; rev.connect(rg); rg.connect(bus.music);
       apply();
+      // iOS solo arranca el audio dentro de un toque: un búfer mudo lo desbloquea del todo
+      try { const sb = ac.createBufferSource(); sb.buffer = ac.createBuffer(1, 1, 22050); sb.connect(ac.destination); sb.start(0); } catch (e) {}
+      if (ac.state !== 'running') ac.resume().catch(() => {});
       return true;
     } catch (e) { ac = null; return false; }
   }
+  // en Safari el audio se puede quedar en pausa (cambiar de app, bloquear la pantalla, una llamada): el siguiente toque lo reanuda
+  const wake = () => { if (ac && ac.state !== 'running' && ac.state !== 'closed') ac.resume().catch(() => {}); };
+  for (const ev of ['touchend', 'click', 'keydown']) window.addEventListener(ev, wake, { passive: true });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
   function apply() {
     if (!ac) return;
     const t = ac.currentTime;

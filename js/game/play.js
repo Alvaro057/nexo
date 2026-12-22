@@ -86,6 +86,7 @@
 
   /* ---------- arranque ---------- */
   G.init = function () {
+    if (G.eng && G.eng._ro) G.eng._ro.disconnect(); // el motor anterior deja de vigilar el tablero
     G.eng = new NX.Engine($('#board'), $('#tray'), {
       onPick: () => NX.audio.play('pick'),
       onDrop: (groups, joined) => {
@@ -173,13 +174,13 @@
   G.tray = function (open, instant) {
     const w = $('#trayWrap'); w.classList.toggle('shut', !open); w.classList.remove('closed');
     $('#trayToggle').textContent = NX.L({ es: 'Cerrar', en: 'Close' }) + ' ✕';
-    if (instant) G.eng.resize(); else setTimeout(() => G.eng.resize(), 280);
+    if (instant) G.eng.resize(); else { setTimeout(() => G.active && G.eng.resize(), 280); setTimeout(() => G.active && G.eng.resize(), 650); } // Safari termina la animación más tarde
   };
   G.exit = function (silent, to) {
     if (G.cfg && G.st && !G.st.done && G.active && G.eng) NX.log && NX.log.event('puzzle_quit', { mode: G.cfg.mode, w: G.cfg.world || null, k: G.cfg.k ?? null, n: G.cfg.n, pct: Math.round((G.pct || 0) * 100), s: Math.round(G.st.elapsed / 1000) });
     if (G.cfg && G.cfg.world && NX.screens && NX.screens.markGreeted) NX.screens.markGreeted(G.cfg.world);
     if (G.active && !silent) G.saveNow();
-    G.active = false; document.body.dataset.playing = '';
+    G.active = false; document.body.dataset.playing = ''; if (G.eng && G.eng._ro) { G.eng._ro.disconnect(); G.eng._ro = null; }
     NX.LS.del('nexo.mr.active');
     if (G.eng) G.eng.stop();
     NX.mp.leave();

@@ -596,10 +596,42 @@ async def t_season(b):
     check('Pase, perfil y avisos sin errores', not pg.errs, pg.errs)
     await pg.context.close()
 
-GROUPS = dict(season=t_season, polish=t_polish, boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills, shop=t_shop, event=t_event)
+IPAD_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15'
+async def t_ipad(_b):
+    """iPad con Safari (motor WebKit, pantalla táctil, se presenta como un Mac)."""
+    wk = await PW.webkit.launch()
+    ctx = await wk.new_context(viewport={'width': 1194, 'height': 834}, device_scale_factor=2, has_touch=True, user_agent=IPAD_UA, locale='es-ES')
+    await ctx.add_init_script("Object.defineProperty(navigator,'maxTouchPoints',{get:()=>5});Object.defineProperty(navigator,'platform',{get:()=>'MacIntel'})")
+    pg = await page(wk, ctx=ctx); await skip_intros(pg)
+    ios = await pg.evaluate("[NX.isIOS, NX.install.ios, NX.push.iosNeedsInstall()]")
+    check('iPad: se reconoce aunque Safari diga que es un Mac (instalar app, avisos)', all(ios), ios)
+    # menú: en 834 px de alto cabe entero (o se desplaza), nada cortado
+    await pg.evaluate("NX.profile.get().stats.completed=4; NX.ui.go('menu',null,{instant:true})"); await pg.wait_for_timeout(1500)
+    m = await pg.evaluate("(()=>{const d=document.querySelector('.dock').getBoundingClientRect(),h=document.querySelector('.hub-l');return [Math.round(d.bottom),innerHeight,h.scrollHeight<=h.clientHeight+1||getComputedStyle(h).overflowY==='auto']})()")
+    check('iPad horizontal: el menú cabe sin cortar los accesos de abajo', m[0] <= m[1] and m[2], m)
+    # mapa: los mundos sin restaurar salen en gris también en Safari (sin ctx.filter)
+    await pg.evaluate("NX.ui.go('map',null,{instant:true})"); await pg.wait_for_timeout(2500)
+    sat = await pg.evaluate("""(()=>{const c=document.querySelector('#mapPaint');const x=c.getContext('2d');const d=x.getImageData(Math.round(c.width*0.06),Math.round(c.height*0.08),40,40).data;let s=0;for(let i=0;i<d.length;i+=4){const mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]);s+=mx-mn}return s/(d.length/4)})()""")
+    check('iPad: el mapa muestra en gris lo que falta por restaurar', sat < 12, sat)
+    # partida: bandeja nítida tras abrirla, hologramas tocables y luz de la niebla donde se toca
+    await pg.evaluate("""(async()=>{const c=NX.catalog.byId.get('a:diario-03.jpg');const cfg=await NX.game.make({mode:'campaign',key:'t:neon',n:100,mods:{},mech:NX.MECH.forPuzzle('neon',2),src:c.src,seed:21,title:'n',card:c.id,world:'neon',k:2,back:'menu',id:'ipad:neon'});NX.game.start(cfg,null)})()""")
+    await ready(pg); await pg.wait_for_timeout(800)
+    await pg.evaluate("NX.game.tray(true)"); await pg.wait_for_timeout(1200)
+    tr = await pg.evaluate("(()=>{const e=NX.game.eng,t=e.trayCv,r=t.getBoundingClientRect();return [t.height, Math.round(r.height*e.dpr)]})()")
+    check('iPad: la bandeja se dibuja a su tamaño real al abrirla (no estirada)', abs(tr[0] - tr[1]) <= 2, tr)
+    await pg.evaluate("NX.game.tray(false)"); await pg.wait_for_timeout(800)
+    holo = await pg.evaluate(open(os.path.join(os.path.dirname(__file__), 'ipad_touch.js')).read())
+    check('iPad: un holograma se deshace con un toque aunque haya piezas al lado', holo['popped'], holo)
+    check('iPad: con el dedo, la luz de la niebla va a donde se toca', holo['fog'], holo)
+    check('iPad: sin errores', not pg.errs, pg.errs[:3])
+    await ctx.close(); await wk.close()
+
+GROUPS = dict(ipad=t_ipad, season=t_season, polish=t_polish, boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills, shop=t_shop, event=t_event)
 async def main():
     sel = sys.argv[1:] or list(GROUPS)
+    global PW
     async with async_playwright() as p:
+        PW = p
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--autoplay-policy=no-user-gesture-required'])
         for k in sel:
             print('==', k, flush=True)

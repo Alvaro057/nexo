@@ -245,6 +245,7 @@
   /* ======================= tacto de botones ======================= */
   let lastHover = 0;
   document.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse') return; // en tabletas el «pasar por encima» no existe: sin sonido doble
     const b = e.target.closest('.tile,.btn,.mi,.hbtn,.wnode,.pack,.card[data-card],.pickc');
     if (!b || b.contains(e.relatedTarget)) return;
     const now = performance.now(); if (now - lastHover > 70) { lastHover = now; NX.audio.play('hover'); }
@@ -252,6 +253,7 @@
   document.addEventListener('pointerdown', (e) => { if (e.target.closest('.tile,.btn,.hbtn')) NX.audio.play('ui'); });
   /* inclinación 3D de los mosaicos del menú */
   document.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return; // con el dedo, la inclinación se quedaba torcida
     const tl = e.target.closest && e.target.closest('.tile'); if (!tl || reduced()) return;
     const r = tl.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
     tl.style.setProperty('--rx', (-y * 7).toFixed(2) + 'deg'); tl.style.setProperty('--ry', (x * 9).toFixed(2) + 'deg'); tl.style.setProperty('--mx', ((x + 0.5) * 100).toFixed(1) + '%'); tl.style.setProperty('--my', ((y + 0.5) * 100).toFixed(1) + '%');

@@ -87,6 +87,12 @@
       this.fit(true);
       this.dirty = true;
       this._progress();
+      // el tamaño real del tablero y de la bandeja manda (animaciones de la bandeja, giro del iPad, barra de Safari…)
+      if (window.ResizeObserver && !this._ro) {
+        let q = 0;
+        this._ro = new ResizeObserver(() => { if (q) return; q = setTimeout(() => { q = 0; const a = this.cv.getBoundingClientRect(), b = this.trayCv.getBoundingClientRect(); if (Math.abs(a.width - this.w) > 0.5 || Math.abs(a.height - this.h) > 0.5 || Math.abs(b.width - this.tw) > 0.5 || Math.abs(b.height - this.th) > 0.5) this.resize(); }, 16); });
+        this._ro.observe(this.cv); this._ro.observe(this.trayCv);
+      }
     }
     _newGroup(id, x, y, rot) {
       const g = { id, x, y, rot, rx: x, ry: y, ra: rot * HALF_PI, ids: [id], tray: -1, locked: false, anim: null, held: null, ext: null };
@@ -622,8 +628,12 @@
         return;
       }
       const [wx, wy] = this.toWorld(sx, sy);
+      // con el dedo no hay «pasar por encima»: la luz de la niebla (Nocturnia, visibilidad reducida) va a donde se toca
+      if (e.pointerType !== 'mouse') { this.hover = { x: wx, y: wy, sx, sy }; if (this.fog) this.dirty = true; }
       if (e.button === 1) { this.pan = { id: e.pointerId, sx, sy, cx: this.cam.x, cy: this.cam.y }; return; }
       let hit = this.pickAt(wx, wy);
+      // un holograma (u otro objeto de la peculiaridad) que está justo bajo el dedo gana a la pieza «de al lado»
+      if (!hit && e.button !== 2 && this.mech && this.mech.tapEmpty && this.mech.tapEmpty(wx, wy)) return;
       // con el dedo, una pieza pequeña se coge aunque el toque caiga justo al lado
       if (!hit && e.pointerType === 'touch') {
         const r = 16 / this.cam.z;
