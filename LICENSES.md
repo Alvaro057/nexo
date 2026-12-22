@@ -255,3 +255,61 @@ Generadas por el autor con ChatGPT (OpenAI) a partir de los prompts del proyecto
 | `assets/lib/verano-playa-4.jpg` | Beach at Cabasson (Baigne-Cul) | Henri Edmond Cross | 1891–92 | Art Institute of Chicago (Open Access) | CC0 1.0 | https://www.artic.edu/artworks/100476 |
 
 Las cartas de las colecciones *Pixel art* y *Cómic* aplican esa técnica, por código, sobre las fotografías indicadas arriba.
+
+## Obras maestras famosas (museo)
+Reproducciones fotográficas fieles de obras bidimensionales en dominio público. Las de Wikimedia Commons están marcadas allí como dominio público; las del Metropolitan Museum of Art proceden de su programa Open Access (CC0).
+
+| Obra | Autor | Fecha | Licencia | Fuente |
+|---|---|---|---|---|
+| El grito | Edvard Munch | 1893 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Edvard_Munch%2C_1893%2C_The_Scream%2C_oil%2C_tempera_and_pastel_on_cardboard%2C_91_x_73_cm%2C_National_Gallery_of_Norway.jpg) |
+| El beso | Gustav Klimt | 1907–1908 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg) |
+| Los girasoles | Vincent van Gogh | 1888 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Vincent_Willem_van_Gogh_127.jpg) |
+| Terraza de café por la noche | Vincent van Gogh | 1888 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Terrasse_des_Caf%C3%A9s_an_der_Place_du_Forum_in_Arles_am_Abend1.jpeg) |
+| Trigal con cuervos | Vincent van Gogh | 1890 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_%281853-1890%29_-_Wheat_Field_with_Crows_%281890%29.jpg) |
+| Almendro en flor | Vincent van Gogh | 1890 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_-_Almond_blossom_-_Google_Art_Project.jpg) |
+| Noche estrellada sobre el Ródano | Vincent van Gogh | 1888 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Starry_Night_Over_the_Rhone.jpg) |
+| Campo de trigo con cipreses | Vincent van Gogh | 1889 | Public domain (CC0, The Met Open Access) | [The Metropolitan Museum of Art (Open Access)](https://www.metmuseum.org/art/collection/search/436535) |
+| Autorretrato con sombrero de paja | Vincent van Gogh | 1887 | Public domain (CC0, The Met Open Access) | [The Metropolitan Museum of Art (Open Access)](https://www.metmuseum.org/art/collection/search/436532) |
+| Lirios | Vincent van Gogh | 1890 | Public domain (CC0, The Met Open Access) | [The Metropolitan Museum of Art (Open Access)](https://www.metmuseum.org/art/collection/search/436528) |
+| La ronda de noche | Rembrandt | 1642 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:The_Night_Watch_-_HD.jpg) |
+| La lechera | Johannes Vermeer | c. 1658 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg) |
+| Joven con una jarra de agua | Johannes Vermeer | c. 1662 | Public domain (CC0, The Met Open Access) | [The Metropolitan Museum of Art (Open Access)](https://www.metmuseum.org/art/collection/search/437881) |
+| Aristóteles contemplando el busto de Homero | Rembrandt | 1653 | Public domain (CC0, The Met Open Access) | [The Metropolitan Museum of Art (Open Access)](https://www.metmuseum.org/art/collection/search/437394) |
+| La creación de Adán | Miguel Ángel | c. 1512 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Michelangelo_-_Creation_of_Adam_%28cropped%29.jpg) |
+| La última cena | Leonardo da Vinci | 1495–1498 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Leonardo_da_Vinci_%281452-1519%29_-_The_Last_Supper_%281495-1498%29.jpg) |
+| La primavera | Sandro Botticelli | c. 1480 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Botticelli-primavera.jpg) |
+| El matrimonio Arnolfini | Jan van Eyck | 1434 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Van_Eyck_-_Arnolfini_Portrait.jpg) |
+| Cazadores en la nieve | Pieter Brueghel el Viejo | 1565 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_Hunters_in_the_Snow_%28Winter%29_-_Google_Art_Project.jpg) |
+| La torre de Babel | Pieter Brueghel el Viejo | 1563 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_The_Tower_of_Babel_%28Vienna%29_-_Google_Art_Project_-_edited.jpg) |
+| Los cosechadores | Pieter Brueghel el Viejo | 1565 | Public domain (CC0, The Met Open Access) | [The Metropolitan Museum of Art (Open Access)](https://www.metmuseum.org/art/collection/search/435809) |
+| Las espigadoras | Jean-François Millet | 1857 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Jean-Fran%C3%A7ois_Millet_-_Gleaners_-_Google_Art_Project_2.jpg) |
+| Impresión, sol naciente | Claude Monet | 1872 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Monet_-_Impression%2C_Sunrise.jpg) |
+| Mujer con sombrilla | Claude Monet | 1875 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg) |
+| Baile en el Moulin de la Galette | Pierre-Auguste Renoir | 1876 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Pierre-Auguste_Renoir%2C_Le_Moulin_de_la_Galette.jpg) |
+| El almuerzo de los remeros | Pierre-Auguste Renoir | 1880–1881 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Pierre-Auguste_Renoir_-_Luncheon_of_the_Boating_Party_-_Google_Art_Project.jpg) |
+| La clase de danza | Edgar Degas | 1874 | Public domain (CC0, The Met Open Access) | [The Metropolitan Museum of Art (Open Access)](https://www.metmuseum.org/art/collection/search/438817) |
+| Los jugadores de cartas | Paul Cézanne | 1890–1892 | Public domain (CC0, The Met Open Access) | [The Metropolitan Museum of Art (Open Access)](https://www.metmuseum.org/art/collection/search/435868) |
+| Madame X | John Singer Sargent | 1883–1884 | Public domain (CC0, The Met Open Access) | [The Metropolitan Museum of Art (Open Access)](https://www.metmuseum.org/art/collection/search/12127) |
+| Gótico americano | Grant Wood | 1930 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Grant_Wood_-_American_Gothic_-_Google_Art_Project.jpg) |
+| El 3 de mayo en Madrid | Francisco de Goya | 1814 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:El_Tres_de_Mayo%2C_by_Francisco_de_Goya%2C_from_Prado_thin_black_margin.jpg) |
+| La balsa de la Medusa | Théodore Géricault | 1818–1819 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:JEAN_LOUIS_TH%C3%89ODORE_G%C3%89RICAULT_-_La_Balsa_de_la_Medusa_%28Museo_del_Louvre%2C_1818-19%29.jpg) |
+| Napoleón cruzando los Alpes | Jacques-Louis David | 1801 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:David_-_Napoleon_crossing_the_Alps_-_Malmaison2.jpg) |
+| Washington cruzando el Delaware | Emanuel Leutze | 1851 | Public domain (CC0, The Met Open Access) | [The Metropolitan Museum of Art (Open Access)](https://www.metmuseum.org/art/collection/search/11417) |
+| El carro de heno | John Constable | 1821 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:John_Constable_-_The_Hay_Wain_%281821%29.jpg) |
+| El Temerario remolcado a su último atraque | J. M. W. Turner | 1839 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:The_Fighting_Temeraire%2C_JMW_Turner%2C_National_Gallery.jpg) |
+| Lluvia, vapor y velocidad | J. M. W. Turner | 1844 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Rain_Steam_and_Speed_the_Great_Western_Railway.jpg) |
+| Ofelia | John Everett Millais | 1851–1852 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:John_Everett_Millais_-_Ophelia_-_Google_Art_Project.jpg) |
+| La dama de Shalott | John William Waterhouse | 1888 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:John_William_Waterhouse_-_The_Lady_of_Shalott_-_Google_Art_Project_edit.jpg) |
+| El columpio | Jean-Honoré Fragonard | c. 1767 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Fragonard%2C_The_Swing.jpg) |
+| La muerte de Sócrates | Jacques-Louis David | 1787 | Public domain (CC0, The Met Open Access) | [The Metropolitan Museum of Art (Open Access)](https://www.metmuseum.org/art/collection/search/436105) |
+| Retrato de Adele Bloch-Bauer I | Gustav Klimt | 1907 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gustav_Klimt_046.jpg) |
+| La primavera | Alfons Mucha | 1896 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Alfons_Mucha_-_1896_-_Spring.jpg) |
+| Composición VII | Vasili Kandinski | 1913 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Vassily_Kandinsky%2C_1913_-_Composition_7.jpg) |
+| Composición con rojo, azul y amarillo | Piet Mondrian | 1930 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Piet_Mondriaan%2C_1930_-_Mondrian_Composition_II_in_Red%2C_Blue%2C_and_Yellow.jpg) |
+| La comida del león | Henri Rousseau | c. 1907 | Public domain (CC0, The Met Open Access) | [The Metropolitan Museum of Art (Open Access)](https://www.metmuseum.org/art/collection/search/438822) |
+| La vocación de san Mateo | Caravaggio | 1599–1600 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:The_Calling_of_Saint_Matthew-Caravaggo_%281599-1600%29.jpg) |
+| La buenaventura | Georges de La Tour | c. 1630 | Public domain (CC0, The Met Open Access) | [The Metropolitan Museum of Art (Open Access)](https://www.metmuseum.org/art/collection/search/436838) |
+| Vista de Toledo | El Greco | c. 1599–1600 | Public domain (CC0, The Met Open Access) | [The Metropolitan Museum of Art (Open Access)](https://www.metmuseum.org/art/collection/search/436575) |
+| Nenúfares y puente japonés | Claude Monet | 1899 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Water_Lilies_and_Japanese_Bridge.jpg) |
+| Viento del sur, cielo despejado (Fuji rojo) | Katsushika Hokusai | c. 1830–1832 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Red_Fuji_southern_wind_clear_morning.jpg) |
+<!-- fin obras famosas -->

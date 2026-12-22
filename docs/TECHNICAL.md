@@ -80,8 +80,17 @@ Navegación por teclado (Tab, Intro, Escape, atajos en partida), foco visible, `
 | El Vacío | Cada puzle junta las mecánicas de los dos mundos que muestra su imagen (hielo + apagón, arena + hojarasca, interferencia + corriente, dragón + ecos). El final añade sin color, corriente y destellos |
 
 
-### Ilustraciones de la historia
-Las cartas `a:mundo-*` (colecciones `w:<mundo>`, marcadas con `story: true` en el catálogo) solo se consiguen restaurando su fragmento en la campaña. No entran en ningún sobre ni se pueden fabricar con polvo. El «Sobre de los Mundos» da las ilustraciones reales que inspiraron cada mundo (colecciones `i:<mundo>`).
+### Cartas de la campaña y sobres
+Hay dos tipos de cartas de campaña (`NX.catalog.isCampaign`):
+- **Ilustraciones de la historia** (`story`): las `a:mundo-*`, colecciones `w:<mundo>`. Se ganan restaurando su fragmento.
+- **Inspiraciones reales** (`insp`) de cada mundo, colecciones `i:<mundo>`. Se reparten entre sus cinco fragmentos (`inspFor(mundo, k)`) y se regalan al restaurarlos. Las partidas anteriores las reciben al cargar (`syncCampaignCards`).
+
+Ninguna de las dos entra en sobres ni se fabrica con polvo.
+
+El antiguo «Sobre de los Mundos» (clave interna `mundos`, para no romper partidas guardadas) es ahora el **Sobre de Obras Maestras**: 4 cartas del museo, con al menos una rara.
+
+### Obras maestras del museo
+El museo tiene 65 obras: 14 originales y 51 famosas añadidas, de Wikimedia Commons (dominio público) y del Met Open Access (CC0). Las fuentes están en `assets/museum/sources.json` y `LICENSES.md`. Están repartidas en 17 salas de unas 4 obras; solo la Sala de la luz se abre al restaurar la Galería Eterna.
 
 ### Habilidades contra las peculiaridades
 `NX.MECH.SKILLS` define una habilidad por mecánica, con precio en monedas del juego. Cada mecánica expone `power()`, que devuelve `false` si en ese momento no hay nada que contrarrestar; entonces no se gasta la carga.

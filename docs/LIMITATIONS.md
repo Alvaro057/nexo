@@ -3,7 +3,7 @@
 Lista honesta de lo que hoy **no** hace el juego o hace con restricciones.
 
 ## Servidor y seguridad
-1. **Supabase aún no está activado.** El proyecto `nexo` existe, pero la migración (`supabase/migrations/…_nexo_schema.sql`) y las funciones `run-start` / `run-finish` no se han aplicado: Supabase pide una confirmación que no se pudo mostrar en la sesión de desarrollo. Hasta que se apliquen y se rellene `config.js`, la versión autoalojada funciona en modo local (sin multijugador).
+1. ~~Supabase aún no está activado.~~ **Resuelto:** base de datos, funciones y acceso con Google activos en la web pública. Texto original: El proyecto `nexo` existe, pero la migración (`supabase/migrations/…_nexo_schema.sql`) y las funciones `run-start` / `run-finish` no se han aplicado: Supabase pide una confirmación que no se pudo mostrar en la sesión de desarrollo. Hasta que se apliquen y se rellene `config.js`, la versión autoalojada funciona en modo local (sin multijugador).
 2. **En claude.ai los resultados no los valida un servidor.** La plataforma de artefactos no ejecuta código de servidor: la clasificación y los tiempos de carrera los informa cada cliente. Las reglas de la base de datos impiden escribir en el documento de otro jugador, pero un cliente modificado podría inflar sus propios puntos. La interfaz lo indica («los informa cada jugador»). Con Supabase sí hay validación (tiempo del servidor, mínimo humano por pieza, movimientos y token de un solo uso) y la interfaz marca ✓.
 3. **Moderación del chat por lista de palabras** (cliente y, en Supabase, también en la base de datos), con límite de frecuencia, silenciar y denunciar. No hay moderación humana ni por IA. En claude.ai las denuncias solo las ve el propietario y los editores.
 4. En claude.ai, las invitaciones guardan el código de sala y el destinatario en un documento legible por cualquier jugador con acceso al juego (no hay mensajes privados en esa plataforma). En Supabase son privadas (RLS).
@@ -16,8 +16,8 @@ Lista honesta de lo que hoy **no** hace el juego o hace con restricciones.
 
 ## Contenido
 9. Las ilustraciones son fotografías y obras reales de dominio público/CC0 (lista completa en `LICENSES.md`). Algunas colecciones son pequeñas (Fantástico, Grabado, Cuento) y el evento de **Halloween usa postales procedurales** porque no se seleccionaron imágenes reales adecuadas.
-10. La Galería Eterna usa obras del museo como puzles de campaña.
-11. Las imágenes de referencia que pediste a ChatGPT (documento de prompts) **aún no están integradas**: Vesper, los retratos y los sobres son ilustraciones vectoriales generadas por código.
+10. El museo tiene 65 obras famosas, pero no todas las que se buscaron: «¡Sorprendido!» de Rousseau no pudo descargarse (Wikimedia limitaba las descargas) y faltan obras con derechos vigentes (Dalí, Hopper, Picasso…). Las imágenes de Wikimedia están a 1280 px de lado mayor y las del Met a 1800 px, así que en puzles muy grandes las piezas se ven algo blandas.
+11. El sobre de «Obras Maestras» reutiliza la ilustración del antiguo Sobre de los Mundos hasta que haya una imagen propia.
 12. La música es generativa (sintetizada en el navegador), no orquestal grabada.
 13. Las imágenes importadas por el jugador se guardan solo en ese navegador (IndexedDB) y no se sincronizan.
 

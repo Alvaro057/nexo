@@ -54,6 +54,12 @@
     return null;
   };
   /* Referencia corta de imagen → origen ('m:' = obra del museo) */
+  /* Cartas de la campaña: las ilustraciones de la historia (story) y las inspiraciones reales de cada
+     mundo (insp). No salen en sobres ni se fabrican: se ganan restaurando fragmentos de su mundo. */
+  C.isCampaign = (c) => !!(c && (c.story || c.insp));
+  // fragmento (0–4) de su mundo que regala cada inspiración: se reparten por turnos, en orden de id
+  C.inspFor = (wid, k) => C.cards.filter((c) => c.insp && c.world === wid).sort((a, b) => (a.id < b.id ? -1 : 1)).filter((c, i) => i % 5 === k);
+  C.inspSource = (c) => { if (!c || !c.insp) return null; const list = C.cards.filter((x) => x.insp && x.world === c.world).sort((a, b) => (a.id < b.id ? -1 : 1)); return { world: c.world, k: list.findIndex((x) => x.id === c.id) % 5 }; };
   C.ref = (s) => (s.startsWith('m:') ? { t: 'museum', id: s.slice(2) } : s.startsWith('a:') ? (s.includes('#') ? { t: 'art', id: s.slice(2, s.indexOf('#')), crop: s.slice(s.indexOf('#') + 1).split(',').map(Number) } : { t: 'art', id: s.slice(2) }) : { t: 'lib', id: s });
 
   C.load = async function () {
@@ -82,7 +88,7 @@
       for (const [s, list] of Object.entries(EXTRA)) if (list.includes(id) && !styles.includes(s)) styles.push(s);
       add({
         id, src: { t: 'lib', id }, title: camp ? camp.p.title : v.title, original: v.title, artist: v.artist, date: v.date, source: v.source, page: v.page, license: v.license,
-        rar: camp ? camp.p.rar : rarFor(id), world: v.world || null, styles, event: v.event || null, coll: v.event ? 'ev:' + v.event : v.world ? 'w:' + v.world : 's:' + (v.style || 'realista'), w: v.w, h: v.h, campaign: camp ? camp.p.id : null,
+        rar: camp ? camp.p.rar : rarFor(id), world: v.world || null, insp: !!v.world && !v.event, styles, event: v.event || null, coll: v.event ? 'ev:' + v.event : v.world ? 'w:' + v.world : 's:' + (v.style || 'realista'), w: v.w, h: v.h, campaign: camp ? camp.p.id : null,
       });
     }
     for (const [id, v] of Object.entries(photos)) {

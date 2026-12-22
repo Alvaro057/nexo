@@ -155,8 +155,8 @@ async def t_world(b):
 
 async def t_packs(b):
     pg = await page(b)
-    leak = await pg.evaluate("(()=>{let bad=0,tot=0;for(const k of Object.keys(NX.packs.TYPES))for(let i=0;i<500;i++){for(const c of NX.packs.draw(k).cards){tot++;if(c&&c.story)bad++;}}return [bad,tot,NX.catalog.cards.filter(c=>c.story).length]})()")
-    check('Los sobres nunca dan ilustraciones de la historia (4000 sobres abiertos)', leak[0] == 0 and leak[2] > 0, leak)
+    leak = await pg.evaluate("(()=>{let bad=0,tot=0;for(const k of Object.keys(NX.packs.TYPES))for(let i=0;i<500;i++){for(const c of NX.packs.draw(k).cards){tot++;if(NX.catalog.isCampaign(c))bad++;}}return [bad,tot,NX.catalog.cards.filter(c=>NX.catalog.isCampaign(c)).length]})()")
+    check('Los sobres nunca dan cartas de la campaña: historia ni inspiraciones de los mundos (4000 sobres)', leak[0] == 0 and leak[2] > 0, leak)
     r = await pg.evaluate("""(()=>{const out={};for(const [k,T] of Object.entries(NX.packs.TYPES)){out[k]=Math.abs(T.odds.reduce((a,b)=>a+b,0)-100)<0.01}return out})()""")
     check('Las probabilidades de cada sobre suman 100 %', all(r.values()), r)
     # simulación estadística (sin tocar el perfil real)
@@ -176,10 +176,12 @@ async def t_packs(b):
     check('Abrir un sobre añade cartas al álbum', n1 > n0, (n0, n1))
     await pg.click('#opOk'); await pg.wait_for_timeout(500)
     # duplicados → polvo y fabricación
-    d = await pg.evaluate("""(()=>{const P=NX.profile.get(); const id=Object.keys(P.cards)[0]; P.packs.misterioso=0; const d0=P.dust; NX.profile.addCard(id); P.dust+=NX.packs.DUST[NX.catalog.byId.get(id).rar]; const target=NX.catalog.cards.find(c=>!c.story&&!P.cards[c.id]&&c.rar===0); P.dust=100; const ok=NX.packs.craft(target.id); return {ok, owned:!!P.cards[target.id], dust:P.dust}})()""")
+    d = await pg.evaluate("""(()=>{const P=NX.profile.get(); const id=Object.keys(P.cards)[0]; P.packs.misterioso=0; const d0=P.dust; NX.profile.addCard(id); P.dust+=NX.packs.DUST[NX.catalog.byId.get(id).rar]; const target=NX.catalog.cards.find(c=>!NX.catalog.isCampaign(c)&&!P.cards[c.id]&&c.rar===0); P.dust=100; const ok=NX.packs.craft(target.id); return {ok, owned:!!P.cards[target.id], dust:P.dust}})()""")
     check('Fabricar una carta con polvo', d['ok'] and d['owned'] and d['dust'] == 60, d)
     st = await pg.evaluate("(()=>{const P=NX.profile.get();const c=NX.catalog.cards.find(c=>c.story&&!P.cards[c.id]);P.dust+=99999;const ok=NX.packs.craft(c.id);P.dust-=99999;return {ok,owned:!!P.cards[c.id]}})()")
     check('Las ilustraciones de la historia no se pueden fabricar', not st['ok'] and not st['owned'], st)
+    ins = await pg.evaluate("(()=>{const P=NX.profile.get();const list=NX.catalog.inspFor('frostheim',1);list.forEach(c=>delete P.cards[c.id]);const w=NX.profile.world('frostheim');w.done=w.done.filter(x=>x!==1);const r=NX.profile.puzzleDone('frostheim',1);return {n:list.length,got:r.insp.length,own:list.every(c=>!!P.cards[c.id])}})()")
+    check('Restaurar un fragmento de campaña regala las inspiraciones de su mundo', ins['n'] > 0 and ins['got'] == ins['n'] and ins['own'], ins)
     buy = await pg.evaluate("(()=>{const P=NX.profile.get(); P.coins=150; const ok=NX.packs.buy('restaurador'); return {ok, coins:P.coins}})()")
     check('Comprar sobre con monedas del juego (sin dinero real)', buy['ok'] and buy['coins'] == 0, buy)
     check('Sobres sin errores', not pg.errs, pg.errs)

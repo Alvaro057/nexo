@@ -178,6 +178,14 @@
     for (const a of ACH) if (!P.ach[a.id] && a.test(P)) { P.ach[a.id] = Date.now(); out.push({ a, got: grant(a.reward) }); }
     return out;
   }
+  /* las inspiraciones de los fragmentos ya restaurados (partidas anteriores a este cambio) */
+  function syncCampaignCards() {
+    if (!NX.catalog || !NX.catalog.inspFor || !NX.catalog.cards.length) return 0;
+    let n = 0;
+    for (const [wid, w] of Object.entries(P.campaign)) for (const k of (w && w.done) || []) for (const c of NX.catalog.inspFor(wid, k)) if (!P.cards[c.id]) { addCard(c.id); n++; }
+    if (n) save();
+    return n;
+  }
   function unlockCheck() {
     // cosméticos que se desbloquean solos por progreso
     const lv = level(), out = [];
@@ -198,6 +206,7 @@
     missions() { rollMissions(); const m = (l) => l.map((x) => ({ ...x, def: mdef(x.id) })).filter((x) => x.def); return { daily: m(P.missions.daily), weekly: m(P.missions.weekly) }; },
     claim(id) { const m = [...P.missions.daily, ...P.missions.weekly].find((x) => x.id === id), d = mdef(id); if (!m || !d || m.claimed || m.prog < d[3]) return null; m.claimed = true; const got = grant(d[4]); save(); return got; },
     /* habilidades contra las peculiaridades de los mundos (se compran solo con monedas del juego) */
+    syncCampaignCards,
     skillCount: (id) => (P.skills && P.skills[id]) || 0,
     buySkill(id, n = 1) { const S = NX.MECH && NX.MECH.SKILLS[id]; if (!S) return false; const cost = S.price * n; if (P.coins < cost) return false; P.coins -= cost; P.skills = P.skills || {}; P.skills[id] = (P.skills[id] || 0) + n; save(); return true; },
     useSkill(id) { if (!(P.skills && P.skills[id] > 0)) return false; P.skills[id]--; P.stats.skills = (P.stats.skills || 0) + 1; save(); return true; },
@@ -254,9 +263,10 @@
     campaignMods(final) { return P.settings.campaignDiff === 'epic' ? { rotate: true, nohelp: true, noghost: true, fog: !!final } : {}; },
     campaignPieces(n) { const k = { relaxed: 0.5, normal: 1, epic: 2 }[P.settings.campaignDiff] || 1; const t = n * k; return SIZES_STD.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a), 12); },
     puzzleDone(wid, k) {
-      const w = api.world(wid), first = !w.done.includes(k), out = { first, restoredNow: false, rewards: [] };
+      const w = api.world(wid), first = !w.done.includes(k), out = { first, restoredNow: false, rewards: [], insp: [] };
       if (first) {
         w.done.push(k);
+        for (const c of NX.catalog.inspFor(wid, k)) if (!P.cards[c.id]) { addCard(c.id); out.insp.push(c.id); }
         const W = NX.world(wid);
         if (w.done.length === W.puzzles.length && !w.restored) {
           w.restored = Date.now(); out.restoredNow = true;

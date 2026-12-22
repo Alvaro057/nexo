@@ -116,8 +116,8 @@
   function cardDetail(id) {
     const c = NX.catalog.byId.get(id), P = NX.profile.get(), own = P.cards[id];
     if (!c) return;
-    if (!own && c.story) {
-      const w = NX.world(c.world), b = ui.modal(`<div class="row" style="align-items:flex-start;gap:20px"><div style="width:180px">${ui.cardHTML(c, { sil: true })}</div><div class="sp"><h2>${t('album.unknown')}</h2><p class="muted">${L({ es: 'Es una ilustración de la historia: se consigue restaurando este fragmento en la campaña, en', en: 'This is a story illustration: you get it by restoring this fragment in the campaign, in' })} <b>${esc(L(w.name))}</b>. ${L({ es: 'No sale en sobres ni se puede fabricar.', en: 'It never appears in packs and cannot be crafted.' })}</p></div></div><div class="acts"><button class="btn" id="cdX">${t('close')}</button><button class="btn pri" id="cdGo">${L({ es: 'Ir al mundo', en: 'Go to the world' })}</button></div>`);
+    if (!own && NX.catalog.isCampaign(c)) {
+      const w = NX.world(c.world), src = NX.catalog.inspSource(c), frag = src ? NX.world(src.world).puzzles[src.k] : null, b = ui.modal(`<div class="row" style="align-items:flex-start;gap:20px"><div style="width:180px">${ui.cardHTML(c, { sil: true })}</div><div class="sp"><h2>${t('album.unknown')}</h2><p class="muted">${c.story ? L({ es: 'Es una ilustración de la historia: se consigue restaurando este fragmento en la campaña, en', en: 'This is a story illustration: you get it by restoring this fragment in the campaign, in' }) : L({ es: 'Es una inspiración real de este mundo: se consigue en la campaña al restaurar', en: 'This is a real inspiration for this world: you get it in the campaign by restoring' }) + (frag ? ` «${esc(L(frag.title))}», ` : ' ') + L({ es: 'en', en: 'in' })} <b>${esc(L(w.name))}</b>. ${L({ es: 'No sale en sobres ni se puede fabricar.', en: 'It never appears in packs and cannot be crafted.' })}</p></div></div><div class="acts"><button class="btn" id="cdX">${t('close')}</button><button class="btn pri" id="cdGo">${L({ es: 'Ir al mundo', en: 'Go to the world' })}</button></div>`);
       ui.thumbs(b);
       b.querySelector('#cdX').onclick = ui.closeModal;
       b.querySelector('#cdGo').onclick = () => { ui.closeModal(); ui.go(NX.profile.worldUnlocked(w.index) ? 'world' : 'map', w.id); };
@@ -299,7 +299,7 @@
         roomName = L({ es: 'Pared', en: 'Wall' });
       } else {
         rooms = NX.MUSEUM_ROOMS.length; roomIdx = NX.clamp(roomIdx, 0, rooms - 1); idx = roomIdx;
-        open = full || roomIdx < 3;
+        open = full || roomIdx !== 3; // la Sala de la luz se abre al restaurar la Galería; las demás, siempre
         const works = NX.MUSEUM.filter((m) => m.room === roomIdx);
         wall = works.map((m) => {
           const r = P.museum[m.id];

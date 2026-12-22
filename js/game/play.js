@@ -331,6 +331,7 @@
       if (res.card && res.card.isNew) body += `<p class="gold" style="font-weight:700">${t('done.newcard')}: ${esc(NX.L(NX.catalog.byId.get(res.card.id).title))}</p>`;
       for (const l of res.levelUps) body += `<p class="gold" style="font-weight:700">${t('done.levelup', { n: l.l, r: esc(NX.L(NX.profile.rank(l.l))) })} · ${esc(NX.ui.gotText(l.got))}</p>`;
       if (res.bonus.length) body += `<p class="muted" style="margin:4px 0">${res.bonus.map((b) => esc(NX.L(b))).join(' · ')}</p>`;
+      if (camp && camp.insp && camp.insp.length) body += `<p class="gold" style="font-weight:700">${esc(NX.L({ es: 'Nuevas ilustraciones del mundo', en: 'New world illustrations' }))}: ${camp.insp.map((id) => esc(NX.L(NX.catalog.byId.get(id).title))).join(', ')}</p>`;
       if (camp && camp.restoredNow) body += `<p class="gold" style="font-weight:700">${esc(NX.L({ es: '¡Mundo restaurado!', en: 'World restored!' }))} · ${esc(NX.ui.gotText(camp.rewards))}</p>`;
       if (res.levelUps.length) NX.audio.play('level');
       NX.ui.celebrate(res.ach, res.unlocked);

@@ -16,6 +16,7 @@
   $('#chatForm').onsubmit = (e) => { e.preventDefault(); const i = $('#chatIn'); if (i.value.trim()) NX.mp.sendChat(i.value); i.value = ''; };
 
   await NX.catalog.load();
+  NX.profile.syncCampaignCards();
   NX.profile.unlockCheck();
   NX.game.init();
   NX.backend.init().then(() => {
