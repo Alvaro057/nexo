@@ -41,3 +41,23 @@ La web incluye `manifest.webmanifest` (iconos en `assets/icon-*.png`) y `sw.js`:
 - **Imágenes y fuentes:** se usa primero la copia guardada y se guardan al usarlas.
 
 En cada publicación hay que cambiar `VERSION` en `sw.js` para renovar la caché de imágenes. El service worker solo se registra en la web publicada (https, fuera de claude.ai y fuera de un marco). El menú muestra «Instalar app» cuando el navegador ofrece instalarla, y en iPhone o iPad explica cómo añadirla a la pantalla de inicio.
+
+## Peculiaridades (revisión)
+
+| Mundo | Mecánica | Habilidad |
+|---|---|---|
+| Santuario | Destellos (ayuda; se espacia en los últimos puzles) | Llamada del Nexo |
+| Frostheim | Hielo: 3 toques | Antorcha |
+| Nocturnia | Apagón + Espejos: piezas reflejadas que se enderezan con un toque | Bengala · Reflejo |
+| Akharet | Tormenta de arena | Ancla |
+| Sylvaria | Enredaderas: lianas atan pares de piezas que no van juntas; un toque corta la liana | Hoz |
+| Neon City | Hologramas: piezas falsas que parpadean; al tocarlas se deshacen (`tapEmpty`) | Escáner |
+| Abismo | Corriente | Calma |
+| Eldoria | Aliento del dragón | Escudo ignífugo |
+| Cronópolis | Bucle temporal: piezas en sepia, de otra época, hasta unirlas a una vecina | Reloj maestro |
+| La Galería Eterna | Sin color | Pincel |
+| Cosmos | Ingravidez | Gravedad |
+| El Vacío | Hielo + Apagón · Arena + Enredaderas · Hologramas + Corriente · Dragón + Bucle · Sin color + Espejos + Destellos | las de cada una |
+| Evento de invierno | Nevada | Brasero |
+
+La intensidad sube con el número del puzle dentro del mundo (`lvl(e)` = puzle / 4): más piezas afectadas, tormentas y dragones más frecuentes, menos luz, corriente más rápida. Las mecánicas que marcan piezas afectan siempre al menos a 2. Hojarasca, Interferencia y Ecos siguen en el código pero ya no las usa ningún mundo.

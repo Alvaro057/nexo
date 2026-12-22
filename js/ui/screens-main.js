@@ -77,7 +77,7 @@
     }
   }
   /* tienda de habilidades del mundo (contrarrestan su peculiaridad) */
-  S.skillIds = (w) => { const ids = w.id === 'vacio' ? [...new Set(NX.MECH.VACIO.flat())] : [NX.MECH.WORLD[w.id]]; return ids.filter((m) => NX.MECH.SKILLS[m]); };
+  S.skillIds = (w) => { const ids = w.id === 'vacio' ? [...new Set(NX.MECH.VACIO.flat())] : [].concat(NX.MECH.WORLD[w.id] || []); return ids.filter((m) => NX.MECH.SKILLS[m]); };
   S.skillShop = (w) => {
     const P = NX.profile.get(), ids = S.skillIds(w); if (!ids.length) return '';
     return `<div class="skshop"><h4>${L({ es: 'Habilidades', en: 'Skills' })}</h4>${ids.map((m) => { const k = NX.MECH.SKILLS[m], n = NX.profile.skillCount(m); return `<div class="skrow"><span class="sk-ic">${k.icon}</span><div class="sp"><b>${esc(L(k.name))}</b>${n ? ` <span class="sk-n">×${n}</span>` : ''}<small>${esc(L(k.desc))}</small></div><button class="btn sm" data-skbuy="${m}" ${P.coins < k.price ? 'disabled' : ''}>${I('coin')} ${k.price}</button></div>`; }).join('')}</div>`;

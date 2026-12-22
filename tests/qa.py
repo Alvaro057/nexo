@@ -366,7 +366,7 @@ async def t_epic(b):
 async def t_mech(b):
     pg = await page(b); await skip_intros(pg)
     W = ['santuario','frostheim','nocturnia','akharet','sylvaria','neon','abismo','eldoria','cronopolis','galeria','cosmos','vacio']
-    expect = dict(santuario='destellos', frostheim='hielo', nocturnia='apagon', akharet='arena', sylvaria='hojarasca', neon='interferencia', abismo='corriente', eldoria='dragon', cronopolis='ecos', galeria='gris', cosmos='ingravidez', vacio='apagon')
+    expect = dict(santuario='destellos', frostheim='hielo', nocturnia='espejos', akharet='arena', sylvaria='enredaderas', neon='hologramas', abismo='corriente', eldoria='dragon', cronopolis='bucle', galeria='gris', cosmos='ingravidez', vacio='apagon')
     for i, w in enumerate(W):
         await pg.evaluate(f"(()=>{{const P=NX.profile.get();P.settings.campaignDiff='relaxed';{''.join(f"P.campaign['{x}']={{done:[0,1,2,3,4],side:{{}},secret:false,restored:1,seenIntro:1}};" for x in W[:i])}P.campaign['{w}']={{done:[],side:{{}},secret:false,restored:0,seenIntro:1}};NX.profile.save();NX.ui.go('world','{w}',{{instant:true}})}})()")
         await pg.wait_for_timeout(600)
@@ -379,13 +379,20 @@ async def t_mech(b):
             r = await pg.evaluate("""(()=>{const e=T.E(),m=e.mech;const n=m.count();const g=[...e.groups.values()].find(g=>!m.canPick(g));if(!g)return [n,false];const p=e.pieces[g.ids[0]];m.tap(g,p);m.tap(g,p);const blocked=!m.canPick(g);m.tap(g,p);return [n,blocked&&m.canPick(g)]})()""")
             ok = ok and r[0] > 0 and r[1]; extra = r
         if w == 'sylvaria':
-            r = await pg.evaluate("""(()=>{const e=T.E(),m=e.mech;const n=m.count();const g=[...e.groups.values()].find(g=>m.spriteFor(e.pieces[g.ids[0]],g));m.onPick([g]);return [n,m.count()===n-1]})()""")
+            r = await pg.evaluate("""(()=>{const e=T.E(),m=e.mech;const n=m.count();const g=[...e.groups.values()].find(g=>!m.canPick(g));if(!g)return [n,false];m.tap(g,e.pieces[g.ids[0]]);return [n,m.count()===n-1&&m.canPick(g)]})()""")
+            ok = ok and r[0] > 0 and r[1]; extra = r
+        if w == 'neon':
+            r = await pg.evaluate("""(()=>{const e=T.E(),m=e.mech;const n=m.count();const d=m.save().decoys[0];const hit=m.tapEmpty(d.x,d.y);return [n,hit&&m.count()===n-1]})()""")
+            ok = ok and r[0] > 0 and r[1]; extra = r
+        if w == 'cronopolis':
+            r = await pg.evaluate("""(()=>{const e=T.E(),m=e.mech;const n=m.count();const g=[...e.groups.values()].find(g=>g.ids.length===1&&m.spriteFor(e.pieces[g.ids[0]],g));return [n,!!g]})()""")
             ok = ok and r[0] > 0 and r[1]; extra = r
         if w == 'galeria':
             r = await pg.evaluate("(()=>{const e=T.E(),g=[...e.groups.values()].find(g=>g.ids.length===1);return !!e.mech.spriteFor(e.pieces[g.ids[0]],g)})()")
             ok = ok and r; extra = r
         if w == 'nocturnia':
-            r = await pg.evaluate("T.E().fog"); ok = ok and r; extra = r
+            r = await pg.evaluate("""(()=>{const e=T.E(),M=e.mech,m=M.parts.find(x=>x.id==='espejos');const n=m.count();const g=[...e.groups.values()].find(g=>!m.canPick(g));if(g)m.tap(g,e.pieces[g.ids[0]]);return [e.fog, M.parts.map(x=>x.id).join('+'), n, m.count()===n-1]})()""")
+            ok = ok and r[0] and r[1] == 'apagon+espejos' and r[2] > 0 and r[3]; extra = r
         if w == 'abismo':
             a = await pg.evaluate("(()=>{const g=[...T.E().groups.values()].find(g=>!g.locked&&g.ids.length===1);return [g.id,g.x,g.y]})()")
             await pg.wait_for_timeout(1200)
@@ -430,7 +437,7 @@ async def t_skills(b):
           return {cnt:M.count?M.count():null,fog:E.fog,coins:P.coins,left:NX.profile.skillCount(M.id),gray:M.id==='gris'?!!M.spriteFor(E.pieces[g.ids[0]],g):null,act:!!document.querySelector('#gSkills .skb.act')}})()""")
         k = await pg.evaluate(f"NX.MECH.SKILLS['{id}'].price")
         ok = has and after['coins'] == 1000 - k and after['left'] == 0 and after['act']
-        if id in ('hielo','hojarasca'): ok = ok and before['cnt'] > 0 and after['cnt'] == 0
+        if id in ('hielo','hojarasca','enredaderas','hologramas','bucle','espejos'): ok = ok and before['cnt'] > 0 and after['cnt'] == 0
         if id == 'apagon': ok = ok and before['fog'] and not after['fog']
         if id == 'gris': ok = ok and after['gray'] is False
         res[w] = (id, ok, before, after)

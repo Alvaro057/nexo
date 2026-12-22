@@ -429,6 +429,7 @@
           const x = f.x + f.vx * e * s, y = f.y + f.vy * e * s + (f.grav || 0) * t * t * s;
           ctx.globalAlpha = 1 - t; ctx.fillStyle = f.color;
           if (f.shape === 'petal') { ctx.save(); ctx.translate(x, y); ctx.rotate(t * 6 + f.vx); ctx.beginPath(); ctx.ellipse(0, 0, s * 0.06, s * 0.03, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+          else if (f.shape === 'sq') { const q = s * (f.size || 0.06); ctx.fillRect(x - q / 2, y - q / 2, q, q); }
           else { ctx.beginPath(); ctx.arc(x, y, s * f.size * (1 - t * 0.5), 0, TAU); ctx.fill(); }
         } else if (f.type === 'hint') {
           const a = 0.5 + 0.5 * Math.sin(t * Math.PI * 8);
@@ -622,6 +623,7 @@
         const r = 16 / this.cam.z;
         for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [r * 0.7, r * 0.7], [-r * 0.7, r * 0.7], [r * 0.7, -r * 0.7], [-r * 0.7, -r * 0.7]]) { hit = this.pickAt(wx + dx, wy + dy); if (hit) break; }
       }
+      if (!hit && e.button !== 2 && this.mech && this.mech.tapEmpty && this.mech.tapEmpty(wx, wy)) return;
       // doble toque en la mesa vacía: acercar ahí; otra vez, volver a ver toda la mesa
       if (!hit && e.button !== 2) {
         const now = performance.now(), lt = this._lastEmpty;
