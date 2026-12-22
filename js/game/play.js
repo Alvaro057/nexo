@@ -132,7 +132,8 @@
     if (!room) NX.LS.set('nexo.mr.active', cfg.id); else NX.LS.del('nexo.mr.active');
     const play = $('#play');
     play.classList.remove('hide'); play.classList.toggle('zen', cfg.mode === 'zen'); play.classList.toggle('spect', cfg.mode === 'spectate');
-    $('#loading').classList.remove('hide'); $('#loadBar').style.width = '0%'; $('#loadTxt').textContent = t('game.preparing');
+    const fx = cfg.mode === 'spectate' ? null : Enter.open(cfg, saved, tips);
+    if (!fx) { $('#loading').classList.remove('hide'); $('#loadBar').style.width = '0%'; $('#loadTxt').textContent = t('game.preparing'); }
     $('#overlay').classList.add('hide'); $('#chat').classList.toggle('hide', !room); $('#players').classList.toggle('hide', !room);
     closeMenus();
     const w = cfg.world && NX.world(cfg.world);
@@ -140,18 +141,20 @@
     NX.audio.ambient(w ? w.amb : cfg.mode === 'museum' ? 'museo' : cfg.mode === 'zen' ? 'lluvia' : 'santuario');
     await NX.sleep(30);
     let img;
-    try { img = await makeImage(cfg); } catch (e) { $('#loading').classList.add('hide'); G.exit(true); NX.ui.toast(e.message || 'Error'); return; }
+    try { img = await makeImage(cfg); } catch (e) { $('#loading').classList.add('hide'); Enter.abort(); G.exit(true); NX.ui.toast(e.message || 'Error'); return; }
+    Enter.art(img);
     $('#loadTxt').textContent = t('game.cutting', { n: NX.fmtNum(cfg.n) });
     G.applyCosmetics();
     G.eng.readOnly = cfg.mode === 'spectate';
     G.eng.fog = !!cfg.mods.fog;
     G.eng.resize();
-    await G.eng.load(cfg, img, saved ? saved.state : null, (p) => ($('#loadBar').style.width = (p * 100).toFixed(0) + '%'));
+    await G.eng.load(cfg, img, saved ? saved.state : null, (p) => { $('#loadBar').style.width = (p * 100).toFixed(0) + '%'; Enter.progress(p); });
     G.image = img;
     if (saved && saved.ghost && allow('ghost')) G.eng.ghost = true;
     $('#loading').classList.add('hide');
     setupHud();
     G.eng.start();
+    await Enter.close();
     if (G.eng.completed) G.st.done = true;
     if (G.eng.mech && !G.eng.completed) {
       const mi = NX.MECH.infoFor(cfg.world, cfg.k);
@@ -171,13 +174,79 @@
     NX.LS.del('nexo.mr.active');
     if (G.eng) G.eng.stop();
     NX.mp.leave();
-    tutEnd();
-    $('#play').classList.add('hide');
+    tutEnd(); Enter.abort();
     closeMenus(); NX.ui.closeModal();
     if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) {} }
     const back = to || (G.cfg && G.cfg.back) || G.from || 'menu';
     G.cfg = null; G.room = null;
-    NX.ui.go(back.split(':')[0], back.split(':')[1], { instant: true });
+    const go = () => { $('#play').classList.add('hide'); return NX.ui.go(back.split(':')[0], back.split(':')[1], { instant: true }); };
+    if (silent || !NX.shell || !NX.shell.wipe) go(); else NX.shell.wipe(go);
+  };
+
+  /* ---------- transición de entrada a una partida ----------
+     Una cartela con el mundo, el título y las piezas mientras se prepara el puzle; luego la ilustración
+     aparece enmarcada y se rompe en fragmentos que vuelan hacia la mesa. Se puede saltar con un clic o una tecla. */
+  const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+  const Enter = {
+    el: null, t0: 0, skip: false, url: '',
+    open(cfg, saved, tips) {
+      this.abort();
+      const L = NX.L, w = cfg.world && NX.world(cfg.world), P = NX.profile.get();
+      const reduced = P.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const MODE = { campaign: { es: 'Campaña', en: 'Campaign' }, free: { es: 'Modo libre', en: 'Free play' }, zen: { es: 'Zen', en: 'Zen' }, timed: { es: 'Contrarreloj', en: 'Time attack' }, museum: { es: 'Museo del Multiverso', en: 'Museum of the Multiverse' }, daily: { es: 'Desafío diario', en: 'Daily challenge' }, coop: { es: 'Cooperativo', en: 'Co-op' }, race: { es: 'Carrera', en: 'Race' }, event: { es: 'Evento de temporada', en: 'Seasonal event' } };
+      const kick = w ? `${L({ es: 'Mundo', en: 'World' })} ${ROMAN[w.index + 1]} · ${L(w.name)}` : L(MODE[cfg.daily ? 'daily' : cfg.event ? 'event' : cfg.mode] || MODE.free);
+      const title = typeof cfg.title === 'object' && cfg.title ? L(cfg.title) : cfg.title || '';
+      const diff = cfg.mode === 'campaign' ? ' · ' + t('campaign.' + (P.settings.campaignDiff || 'normal')) : '';
+      const d = document.createElement('div'); d.id = 'enterFx'; if (reduced) d.className = 'rm';
+      d.style.setProperty('--wc', w ? w.col : '#d4b072');
+      d.innerHTML = `<div class="ef-bg"></div><div class="ef-card" role="status">
+        <div class="ef-k">${NX.esc(kick)}</div>${title ? `<h2>${NX.esc(title)}</h2>` : ''}
+        <div class="ef-orn"><i></i><b>✦</b><i></i></div>
+        <div class="ef-meta">${NX.fmtNum(cfg.n)} ${t('pieces')}${NX.esc(diff)}${saved ? ' · ' + NX.L({ es: 'Continuar', en: 'Resume' }) : ''}</div>
+        <div class="ef-art"></div>
+        <div class="ef-bar"><i></i></div><small class="ef-tip">${NX.esc(tips[Math.floor(Math.random() * tips.length)])}</small></div>`;
+      document.body.appendChild(d);
+      this.el = d; this.t0 = performance.now(); this.skip = false; this.saved = !!saved; this.reduced = reduced;
+      const sk = () => { this.skip = true; };
+      d.addEventListener('pointerdown', sk); this._key = (e) => { if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') sk(); }; addEventListener('keydown', this._key);
+      requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('on')));
+      NX.audio.play('whoosh');
+      return d;
+    },
+    progress(p) { const b = this.el && this.el.querySelector('.ef-bar i'); if (b) b.style.width = Math.round(20 + p * 80) + '%'; },
+    art(img) {
+      if (!this.el || !img) return;
+      try {
+        const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, k = Math.min(1, 720 / Math.max(iw, ih));
+        const cv = NX.canvas(Math.round(iw * k), Math.round(ih * k)); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        this.url = cv.toDataURL('image/jpeg', 0.82); this.ar = iw / ih;
+        const box = this.el.querySelector('.ef-art'); box.style.aspectRatio = String(this.ar); box.style.backgroundImage = `url(${this.url})`;
+        this.el.classList.add('has-art'); const b = this.el.querySelector('.ef-bar i'); if (b && !b.style.width) b.style.width = '20%';
+      } catch (e) {}
+    },
+    async close() {
+      const d = this.el; if (!d) return;
+      const min = this.reduced ? 300 : this.saved ? 1100 : 2100;
+      while (!this.skip && performance.now() - this.t0 < min && this.el === d) await NX.sleep(50);
+      if (this.el !== d) return;
+      const art = d.querySelector('.ef-art');
+      if (!this.reduced && this.url && art) {
+        const r = art.getBoundingClientRect(), C = 6, R = Math.max(3, Math.round(C / (this.ar || 1.33)));
+        const frag = document.createDocumentFragment();
+        for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) {
+          const s2 = document.createElement('i'); s2.className = 'ef-shard';
+          const ang = Math.atan2(y - (R - 1) / 2, x - (C - 1) / 2) + (Math.random() - 0.5) * 0.8, dist = 260 + Math.random() * 420;
+          s2.style.cssText = `left:${r.left + (r.width / C) * x}px;top:${r.top + (r.height / R) * y}px;width:${r.width / C + 1}px;height:${r.height / R + 1}px;background-image:url(${this.url});background-size:${r.width}px ${r.height}px;background-position:${-(r.width / C) * x}px ${-(r.height / R) * y}px;--tx:${(Math.cos(ang) * dist).toFixed(0)}px;--ty:${(Math.sin(ang) * dist + 80).toFixed(0)}px;--rot:${((Math.random() - 0.5) * 140).toFixed(0)}deg;--dl:${(Math.random() * 0.12).toFixed(2)}s`;
+          frag.appendChild(s2);
+        }
+        d.appendChild(frag); art.style.visibility = 'hidden';
+        NX.audio.play('start');
+      }
+      d.classList.add('out');
+      await NX.sleep(this.reduced ? 250 : 900);
+      if (this.el === d) this.abort();
+    },
+    abort() { if (this.el) { this.el.remove(); this.el = null; } if (this._key) { removeEventListener('keydown', this._key); this._key = null; } },
   };
   G.applyCosmetics = function () {
     const P = NX.profile.get();
@@ -255,7 +324,7 @@
     if (!G.st) return;
     const now = performance.now(), dt = now - G.st.last;
     G.st.last = now;
-    if (!G.active || G.st.done || document.hidden || G.st.locked || !$('#modal').classList.contains('hide') || G.cfg.mode === 'spectate') return;
+    if (!G.active || G.st.done || document.hidden || G.st.locked || Enter.el || !$('#modal').classList.contains('hide') || G.cfg.mode === 'spectate') return;
     G.st.elapsed += Math.min(dt, 1000);
     NX.profile.addTime(Math.min(dt, 1000));
     updateTimer();

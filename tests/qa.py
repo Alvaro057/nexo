@@ -29,7 +29,7 @@ async def page(b, mock=False, w=1440, h=900, locale='es-ES', fresh=True, ctx=Non
 async def skip_intros(pg):
     await pg.evaluate("(()=>{for(const w of NX.WORLDS) NX.profile.world(w.id).seenIntro=1; NX.profile.save()})()")
 async def ready(pg):
-    await pg.wait_for_function('NX.game.active && document.querySelector("#loading").classList.contains("hide")', timeout=60000); await pg.evaluate(HELP); await pg.wait_for_timeout(300)
+    await pg.wait_for_function('NX.game.active && document.querySelector("#loading").classList.contains("hide") && !document.querySelector("#enterFx")', timeout=60000); await pg.evaluate(HELP); await pg.wait_for_timeout(300)
 async def drag(pg, a, b):
     await pg.mouse.move(*a); await pg.mouse.down(); await pg.mouse.move(b[0], b[1], steps=12); await pg.mouse.up(); await pg.wait_for_timeout(150)
 async def next_after_done(pg):
@@ -301,7 +301,7 @@ async def t_multi(b):
 async def t_perf(b):
     pg = await page(b)
     for n in (500, 1000, 3000, 6000):
-        t = await pg.evaluate(f"(async()=>{{const c=NX.catalog.cards.find(x=>x.id==='cosmos-hubble-2');const t0=performance.now();NX.game.start(await NX.game.make({{mode:'free',n:{n},src:c.src,title:c.title}}));await new Promise(r=>{{const i=setInterval(()=>{{if(NX.game.active&&document.querySelector('#loading').classList.contains('hide')){{clearInterval(i);r()}}}},20)}});return performance.now()-t0}})()")
+        t = await pg.evaluate(f"(async()=>{{const c=NX.catalog.cards.find(x=>x.id==='cosmos-hubble-2');const t0=performance.now();NX.game.start(await NX.game.make({{mode:'free',n:{n},src:c.src,title:c.title}}));await new Promise(r=>{{const i=setInterval(()=>{{if(NX.game.active&&document.querySelector('#loading').classList.contains('hide')&&!document.querySelector('#enterFx')){{clearInterval(i);r()}}}},20)}});return performance.now()-t0}})()")
         fr = await pg.evaluate("(async()=>{const E=NX.game.eng;const ts=[];for(let i=0;i<30;i++){const t0=performance.now();E.dirty=true;E._draw();ts.push(performance.now()-t0);await new Promise(r=>requestAnimationFrame(r))}ts.sort((a,b)=>a-b);return ts[15]})()")
         # arrastre: una pieza se mueve en cada fotograma (el resto, quieto)
         dr = await pg.evaluate("(async()=>{const E=NX.game.eng;const g=[...E.groups.values()].find(x=>x.tray<0);const ts=[];for(let i=0;i<30;i++){g.x+=3;g.rx=g.x;E.baseSig=E.baseSig;const t0=performance.now();E.drag={set:new Set([g.id])};E._draw();ts.push(performance.now()-t0);await new Promise(r=>requestAnimationFrame(r))}E.drag=null;ts.sort((a,b)=>a-b);return ts[15]})()")
@@ -419,7 +419,7 @@ async def t_skills(b):
         await pg.evaluate(f"""(async()=>{{const P=NX.profile.get();P.tutorial.done=true;P.coins=1000;P.skills={{}};NX.profile.save();
           const W=NX.world('{w}'),p=W.puzzles[0],ref=NX.catalog.CAMPAIGN['{w}'][0];
           NX.game.start(await NX.game.make({{mode:'campaign',key:p.id,n:25,mech:NX.MECH.forPuzzle('{w}',0),src:NX.catalog.ref(ref),seed:p.seed,title:p.title,world:'{w}',k:0,id:'skilltest:{w}'}}))}})()""")
-        await pg.wait_for_function("NX.game.active && document.querySelector('#loading').classList.contains('hide')")
+        await pg.wait_for_function("NX.game.active && document.querySelector('#loading').classList.contains('hide')&&!document.querySelector('#enterFx')")
         await pg.wait_for_timeout(500)
         id = await pg.evaluate("NX.game.eng.mech.parts[0].id")
         before = await pg.evaluate("(()=>{const M=NX.game.eng.mech.parts[0];return {cnt:M.count?M.count():null,fog:NX.game.eng.fog}})()")
