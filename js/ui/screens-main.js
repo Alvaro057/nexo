@@ -222,7 +222,7 @@
           <div class="whead"><span class="wkick">${L({ es: 'Mundo', en: 'World' })} ${ROMAN[w.index + 1]} · ${esc(L(w.tag))}</span><h1>${esc(L(w.name))}</h1>
             <div class="wprog" title="${esc(t('world.progress', { n: c.done.length, m: w.puzzles.length }))}">${w.puzzles.map((p, k) => `<i class="${c.done.includes(k) ? 'on' : ''}" style="--d:${k * 0.08}s"></i>`).join('')}<span>${c.restored ? `<b class="gold">✦ ${t('world.restored')}</b>` : `${c.done.length}/${w.puzzles.length}`}</span></div></div>
           <button class="wnpc" id="wTalk" aria-label="${esc(L({ es: 'Hablar con', en: 'Talk to' }) + ' ' + L(spk.name))}">
-            ${other ? `<span class="np2">${NX.brand.face(other)}</span>` : ''}<span class="np1">${NX.brand.face(talk.who)}</span>
+            ${other ? `<span class="np2">${sceneFace(other)}</span>` : ''}<span class="np1">${sceneFace(talk.who)}</span>
             <span class="wsay"><b>${esc(L(spk.name))}</b><em>${esc(L(spk.role))}</em><q>${esc(L(talk.text))}</q><small>${L({ es: 'Hablar', en: 'Talk' })} ›</small></span>
           </button>
         </header>
@@ -248,7 +248,7 @@
       if (c.restored && !c.secret) placeSecret(el, w);
       el.querySelectorAll('[data-play]').forEach((b) => (b.onclick = () => playCampaign(w, +b.dataset.play)));
       S.bindSkillShop(el, w);
-      el.querySelector('#wTalk').onclick = () => NX.story.dialogue(talk.lines);
+      el.querySelector('#wTalk').onclick = async (e) => { const b = e.currentTarget; b.classList.add('talking'); await NX.story.dialogue(talk.lines); b.classList.remove('talking'); };
       startWorldFx(el, w);
       const mt = el.querySelector('#mechTalk'); if (mt) mt.onclick = () => NX.story.dialogue(NX.MECH.talk(w.id, next < 0 ? 0 : next));
       el.querySelectorAll('[data-opts]').forEach((b) => (b.onclick = () => NX.screens.freeSetup({ card: NX.catalog.CAMPAIGN[w.id][+b.dataset.opts], world: w.id, back: 'world:' + w.id })));
@@ -288,6 +288,7 @@
     const saved = NX.LS.get('nexo.mr.save.' + cfg.id, null);
     NX.game.start(cfg, saved && saved.cfg ? saved : null);
   }
+  const sceneFace = (id) => `<img class="scface" src="assets/art/pjs-${id}.webp" alt="" draggable="false">`;
   /* Lo que dice el personaje del mundo según el avance: la primera frase del siguiente puzle o la despedida. */
   function worldTalk(w, c, next) {
     const lines = next >= 0 ? w.puzzles[next].pre : w.puzzles[w.puzzles.length - 1].post;

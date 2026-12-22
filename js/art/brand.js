@@ -236,7 +236,7 @@
   B.envelope = function (type) {
     // Obras Maestras usa el sello del templo-museo y Fotografía el del globo (viajes y paisajes)
     const img = { mundos: 'historico', historico: 'mundos' }[type] || type;
-    if (PACK_IMG.includes(type)) return `<img class="envimg" src="assets/art/sobre-${img}.webp" alt="" draggable="false" decoding="async">`;
+    if (PACK_IMG.includes(type)) return `<img class="envimg" src="assets/art/sobre-${img}.webp" alt="" draggable="false">`;
     return B.envelopeSVG(type);
   };
   B.envelopeSVG = function (type) {
@@ -268,11 +268,11 @@
 (function () {
   const PJ = ['vesper', 'oren', 'hilda', 'yggr', 'morvaine', 'corvus', 'neferu', 'sekhem', 'pip', 'aelis', 'kaito', 'mira', 'marea', 'thalos', 'calder', 'ignar', 'ada', 'curador', 'solri', 'aurel'];
   NX.brand.face = (id) => {
-    if (PJ.includes(id)) return `<img class="pjface" src="assets/art/pj-${id}.webp" alt="" loading="lazy" decoding="async">`;
+    if (PJ.includes(id)) return `<img class="pjface" src="assets/art/pj-${id}.webp" alt="">`;
     const ch = NX.CHARS && NX.CHARS[id];
     return NX.brand.portrait(ch ? ch.p : {});
   };
 })();
 
 /* Insignias pintadas de los 8 rangos (assets/art/rango-1..8.webp) */
-NX.brand.rankImg = (lv, cls = 'rankimg') => `<img class="${cls}" src="assets/art/rango-${NX.profile.rankIdx(lv) + 1}.webp" alt="" draggable="false" decoding="async">`;
+NX.brand.rankImg = (lv, cls = 'rankimg') => `<img class="${cls}" src="assets/art/rango-${NX.profile.rankIdx(lv) + 1}.webp" alt="" draggable="false">`;

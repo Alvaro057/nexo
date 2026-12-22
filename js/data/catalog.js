@@ -171,9 +171,14 @@
     return cv;
   };
   C.aspect = async function (src) { const img = await C.image(src); return img.naturalWidth / img.naturalHeight; };
+  /* Las miniaturas ya pintadas se guardan para volver a mostrarlas al instante (sin parpadeo al redibujar una pantalla). */
+  const TC = new Map(), tkey = (src, w, h) => (src.id || JSON.stringify(src)) + '|' + w + '|' + h;
+  C.thumbCached = (src, w, h) => TC.has(tkey(src, w, h));
   C.thumb = function (src, w = 300, h = 220) {
-    const cv = NX.canvas(w, h); cv.style.background = '#151019';
-    C.render(src, w, h).then((r) => cv.getContext('2d').drawImage(r, 0, 0)).catch(() => {});
+    const cv = NX.canvas(w, h), k = tkey(src, w, h), hit = TC.get(k);
+    if (hit) { cv.getContext('2d').drawImage(hit, 0, 0); return cv; }
+    cv.style.background = '#151019';
+    C.render(src, w, h).then((r) => { cv.getContext('2d').drawImage(r, 0, 0); TC.set(k, r); if (TC.size > 500) TC.delete(TC.keys().next().value); }).catch(() => {});
     return cv;
   };
 })();

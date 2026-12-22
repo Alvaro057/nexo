@@ -1205,3 +1205,10 @@ img.rankimg.sm{width:56px;height:56px;flex:none}
 .whero{margin-bottom:0}
 .whero+.wgrid{position:relative;z-index:3}
 @media(max-width:860px){.wnpc::before{width:260px;height:220px;right:-20px;bottom:-20px}}
+/* escena: retratos con el fundido ya pintado en la imagen (sin máscaras ni filtros) */
+.wnpc .np1,.wnpc .np2{filter:none!important}
+.wnpc img.scface{width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block;-webkit-mask-image:none;mask-image:none;transform:none}
+.wnpc .np2 img.scface{opacity:.5}
+.wnpc::before{background:radial-gradient(ellipse at 60% 65%,var(--wc),transparent 68%);opacity:.16}
+.wnpc .wsay{transition:opacity .25s,transform .25s var(--ease)}
+.wnpc.talking .wsay{opacity:0;transform:translateY(6px) scale(.96);pointer-events:none}
