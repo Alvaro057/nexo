@@ -13,7 +13,7 @@
     async show(el) {
       const P = NX.profile.get();
       if (!FS.card && FS.tab === 'album') { const own = Object.keys(P.cards); FS.card = own[0] || null; if (!FS.card) FS.tab = 'infinite'; }
-      el.innerHTML = `<div class="wrap">${ui.top(t('free.title'), t('free.sub'))}
+      el.innerHTML = `<div class="wrap">${ui.top(t('free.title'))}
         <div class="grid2 g14">
           <section class="orn box"><div class="tabs" style="margin-bottom:12px">${['album', 'infinite', 'photos'].map((k) => `<button class="tab ${FS.tab === k ? 'on' : ''}" data-tab="${k}">${t(k === 'album' ? 'free.album' : k === 'infinite' ? 'free.infinite' : 'free.myphotos')}</button>`).join('')}</div><div id="fsPick"></div></section>
           <section class="orn box"><h3>${t('free.mode')}</h3><div class="pills">${['free', 'zen', 'timed'].map((m) => `<button class="pill ${FS.mode === m ? 'on' : ''}" data-mode="${m}">${t('mode.' + m)}</button>`).join('')}</div>
@@ -42,7 +42,7 @@
       const on = box.querySelector('.pickc.on'); if (on) on.scrollIntoView({ block: 'nearest' });
     } else if (FS.tab === 'infinite') {
       if (!FS.gen) newGen();
-      box.innerHTML = `<p class="muted" style="margin-top:0">${t('free.infiniteHint')}</p><div style="aspect-ratio:4/3;background:#000;border-radius:2px;overflow:hidden" id="infPrev"></div><div class="row" style="margin-top:10px"><span class="muted" id="infName"></span><span class="sp"></span><button class="btn sm" id="infNew">${t('free.generate')}</button></div>`;
+      box.innerHTML = `<div style="aspect-ratio:4/3;background:#000;border-radius:2px;overflow:hidden" id="infPrev"></div><div class="row" style="margin-top:10px"><span class="muted" id="infName"></span><span class="sp"></span><button class="btn sm" id="infNew">${t('free.generate')}</button></div>`;
       const draw = () => { const cv = NX.art.render(FS.gen, FS.seed, 640, 480); cv.style.cssText = 'width:100%;height:100%;display:block'; const h = box.querySelector('#infPrev'); h.innerHTML = ''; h.appendChild(cv); box.querySelector('#infName').textContent = NX.art.title(FS.gen, FS.seed); };
       draw();
       box.querySelector('#infNew').onclick = () => { newGen(); draw(); };
@@ -93,7 +93,7 @@
       const total = NX.catalog.cards.length, own = Object.keys(P.cards).filter((id) => NX.catalog.byId.has(id)).length;
       const groups = [['world', L({ es: 'Mundos', en: 'Worlds' })], ['inspo', L({ es: 'Inspiraciones reales', en: 'Real-world inspirations' })], ['museum', L({ es: 'Museo', en: 'Museum' })], ['style', L({ es: 'Estilos artísticos', en: 'Art styles' })], ['event', t('chal.events')]];
       const cnt = (c) => c.cards.filter((x) => P.cards[x.id]).length;
-      el.innerHTML = `<div class="wrap">${ui.top(t('album.title'), t('album.sub') + ` · ${own}/${total}`)}
+      el.innerHTML = `<div class="wrap">${ui.top(t('album.title'), `${own} / ${total}`)}
         <div class="album"><nav class="toc orn">${groups.map(([g, name]) => `<h4>${esc(name.toUpperCase())}</h4>` + cols.filter((c) => c.group === g).map((c) => `<button class="${c.id === albumSel ? 'on' : ''}" data-col="${esc(c.id)}"><span>${esc(L(c.name))}</span><span class="muted">${cnt(c)}/${c.cards.length}</span></button>`).join('')).join('')}</nav>
         <section class="page" id="albPage"></section></div></div>`;
       el.querySelectorAll('[data-col]').forEach((b) => (b.onclick = () => { albumSel = b.dataset.col; el.querySelectorAll('[data-col]').forEach((x) => x.classList.toggle('on', x === b)); renderPage(el, cols.find((c) => c.id === albumSel)); NX.audio.play('page'); }));
@@ -160,11 +160,11 @@
     show(el, arg) {
       if (arg) shopTab = arg;
       const P = NX.profile.get(), owned = Object.entries(P.packs).filter(([, n]) => n > 0);
-      el.innerHTML = `<div class="wrap">${ui.top(t('packs.title'), t('packs.sub'))}
-        ${owned.length ? `<section class="mine orn"><h3>${L({ es: 'Tus sobres sin abrir', en: 'Your unopened packs' })}</h3><div class="mine-row">${owned.map(([k, n]) => `<button class="mine-pack" data-open="${k}"><span class="env">${NX.brand.envelope(k)}<span class="n">×${n}</span></span><b>${esc(L(NX.packs.TYPES[k].name))}</b><span class="btn sm pri">${t('packs.open')}</span></button>`).join('')}</div></section>` : ''}
+      el.innerHTML = `<div class="wrap">${ui.top(t('packs.title'))}
+        ${owned.length && shopTab === 'packs' ? `<section class="mine orn"><h3>${L({ es: 'Tus sobres sin abrir', en: 'Your unopened packs' })}</h3><div class="mine-row">${owned.map(([k, n]) => `<button class="mine-pack" data-open="${k}"><span class="env">${NX.brand.envelope(k)}<span class="n">×${n}</span></span><b>${esc(L(NX.packs.TYPES[k].name))}</b><span class="btn sm pri">${t('packs.open')}</span></button>`).join('')}</div></section>` : ''}
         <div class="tabs shoptabs">${SHOP_TABS.map(([k, n]) => `<button class="tab ${shopTab === k ? 'on' : ''}" data-st="${k}">${esc(L(n))}</button>`).join('')}</div>
         <div id="shopBody"></div></div>`;
-      el.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => { shopTab = b.dataset.st; el.querySelectorAll('[data-st]').forEach((x) => x.classList.toggle('on', x === b)); shopBody(el); NX.audio.play('page'); }));
+      el.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => { shopTab = b.dataset.st; NX.audio.play('page'); const y = el.scrollTop; Promise.resolve(ui.screens.packs.show(el, shopTab)).then(() => { el.scrollTop = y; }); }));
       el.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => openPack(b.dataset.open)));
       shopBody(el);
     },
@@ -183,7 +183,7 @@
           <ul class="pk-facts"><li><span>${L({ es: 'Contiene', en: 'Contains' })}</span><b>${esc(theme)}</b></li><li><span>${L({ es: 'Cartas', en: 'Cards' })}</span><b>${T.n}</b></li><li><span>${L({ es: 'Garantía', en: 'Guarantee' })}</span><b>${T.guarantee ? esc(L(T.guarantee)) : '—'}</b></li></ul>
           <div class="pk-prog" title="${have}/${pool.length}"><i style="width:${pct}%"></i><small>${L({ es: `Tienes ${have} de ${pool.length}`, en: `You have ${have} of ${pool.length}` })}</small></div>${buy}</div>`;
       };
-      box.innerHTML = `<p class="pk-intro">${L({ es: 'Cada carta es una imagen para tu álbum que además puedes montar como puzle. Las ilustraciones de la campaña no salen en sobres: se ganan jugando la historia.', en: 'Each card is a picture for your album that you can also build as a puzzle. Campaign illustrations never appear in packs: you earn them by playing the story.' })}</p>
+      box.innerHTML = `
         ${NX.packs.GROUPS.map(([g, name, sub]) => `<h3 class="pk-group">${esc(L(name))}${sub ? `<small>${esc(L(sub))}</small>` : ''}</h3><div class="packs">${Object.entries(NX.packs.TYPES).filter(([, T]) => T.group === g).map(packCard).join('')}</div>`).join('')}
         <div class="grid2" style="margin-top:30px"><section class="orn box"><h3>${t('packs.odds')}</h3><div style="overflow:auto"><table class="odds"><thead><tr><th></th><th>${L({ es: 'Cartas', en: 'Cards' })}</th>${[0, 1, 2, 3, 4, 5].map((r) => `<th style="color:var(--r-${['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'][r]})">${t('r' + r)}</th>`).join('')}</tr></thead><tbody>
           ${Object.entries(NX.packs.TYPES).map(([k, T]) => { const tot = T.odds.reduce((a, b) => a + b, 0); return `<tr><td>${esc(L(T.name))}</td><td>${T.n}</td>${T.odds.map((o) => `<td>${o ? ((o / tot) * 100).toFixed(1).replace('.0', '') + ' %' : '—'}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>
@@ -245,11 +245,11 @@
         <span class="ft-info"><small>${esc(t('r' + c.rar))} · ${esc(L(KIND[c.kind]))}</small><b>${esc(cosName(c))}</b>
         <span class="ft-price ${own ? '' : can ? '' : 'poor'}">${own ? '✓ ' + L({ es: 'En tu taquilla', en: 'In your locker' }) : I('coin') + ' ' + NX.fmtNum(c.coins)}</span></span></button>`; };
     box.innerHTML = `<div class="dshop">
-      <div class="ds-head"><p class="pk-intro">${L({ es: 'Aspectos, auras y accesorios para Vesper. La tienda cambia cada día a medianoche: si algo te gusta, no esperes. Todo se paga con monedas que ganas jugando.', en: 'Looks, auras and accessories for Vesper. The shop changes every day at midnight: if you like something, don\'t wait. Everything is paid with coins you earn by playing.' })}</p>
+      <div class="ds-head">
         <span class="ds-clock">${L({ es: 'Se renueva en', en: 'Refreshes in' })} <b id="dsClock">--:--:--</b></span></div>
       <h3 class="pk-group">${L({ es: 'Destacados', en: 'Featured' })}</h3><div class="ft-row feat">${D.featured.map((id) => tile(byId(id), true)).join('')}</div>
       <h3 class="pk-group">${L({ es: 'Diarios', en: 'Daily' })}</h3><div class="ft-row">${D.daily.map((id) => tile(byId(id), false)).join('')}</div>
-      <p class="muted" style="font-size:14px;margin-top:18px">${L({ es: 'Los aspectos de los mundos de la campaña no se venden: se ganan restaurándolos.', en: 'Campaign world looks are never sold: you earn them by restoring the worlds.' })} <button class="link" data-go="custom">${L({ es: 'Ir a tu taquilla', en: 'Go to your locker' })} ›</button></p></div>`;
+      <p style="margin-top:18px"><button class="link" data-go="custom">${L({ es: 'Ir a tu taquilla', en: 'Go to your locker' })} ›</button></p></div>`;
     clearInterval(shopClock);
     const tick = () => { const c = box.querySelector('#dsClock'); if (!c) return clearInterval(shopClock); let s = Math.max(0, Math.floor((D.endsAt - Date.now()) / 1000)); if (s <= 0) { clearInterval(shopClock); return shopBody(el); } const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); s %= 60; c.textContent = [h, m, s].map((x) => String(x).padStart(2, '0')).join(':'); };
     tick(); shopClock = setInterval(tick, 1000);
@@ -360,7 +360,7 @@
             <span class="mframe">${r ? `<canvas data-mimg="${m.id}"></canvas>` : `<span class="veil" data-ar="${m.id}"><span>${open ? esc(t('museum.empty')) : I('lock')}</span></span>`}</span>
             <span class="mplaque"><b>${esc(L(m.title))}</b><small>${esc(m.author)} · ${esc(m.date)}</small>${r ? `<i>✦ ${r.tiers.sort((x, y) => x - y).join(' · ')} ${t('pieces')}</i>` : ''}</span></button>`;
         }).join('');
-        head = `<h1>${t('museum.title')}</h1><p>${L({ es: 'Obras reales de dominio público tapadas por la Fractura. Toca una y móntala para descubrirla.', en: 'Real public-domain works veiled by the Fracture. Tap one and complete it to reveal it.' })}</p>${full ? '' : `<small>${I('lock')} ${t('museum.lockedHint')}</small>`}`;
+        head = `<h1>${t('museum.title')}</h1>`;
         roomName = L(NX.MUSEUM_ROOMS[roomIdx]);
       }
       el.innerHTML = `<div class="mstage" id="mStage"><div class="mwall">${wall}</div></div>

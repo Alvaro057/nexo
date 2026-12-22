@@ -44,7 +44,7 @@
         </div>
         <div id="hero"><span class="backlight"></span><span class="pflare"></span><span class="ground"></span><span class="vbody">${NX.shell.vesperFigure(P)}<span class="orb"><i></i><i></i><i></i><i></i></span></span></div>
       </div>
-      <div id="menuFoot"><span id="svcState"></span><span>·</span><button class="link" id="langBtn">${NX.i18n.lang === 'es' ? 'English' : 'Español'}</button><span>·</span><button class="link" id="credBtn">${L({ es: 'Créditos y licencias', en: 'Credits & licences' })}</button></div>
+      <div id="menuFoot"><button class="link" id="langBtn">${NX.i18n.lang === 'es' ? 'English' : 'Español'}</button><span>·</span><button class="link" id="credBtn">${L({ es: 'Créditos y licencias', en: 'Credits & licences' })}</button></div>
       <div class="hints"><span><kbd>←↑→↓</kbd> ${L({ es: 'Navegar', en: 'Navigate' })}</span><span><kbd>↵</kbd> ${L({ es: 'Elegir', en: 'Select' })}</span><span class="padonly"><kbd>A</kbd>/<kbd>B</kbd> ${L({ es: 'Mando', en: 'Controller' })}</span></div>`;
       svcState();
       el.querySelectorAll('[data-mi]').forEach((b) => (b.onclick = () => menuAction(b.dataset.mi)));
@@ -67,7 +67,7 @@
   S.skillIds = (w) => { const ids = w.id === 'vacio' ? [...new Set(NX.MECH.VACIO.flat())] : [NX.MECH.WORLD[w.id]]; return ids.filter((m) => NX.MECH.SKILLS[m]); };
   S.skillShop = (w) => {
     const P = NX.profile.get(), ids = S.skillIds(w); if (!ids.length) return '';
-    return `<div class="skshop"><h4>${L({ es: 'Habilidades', en: 'Skills' })}</h4><p class="muted" style="font-size:13px;margin:0 0 8px">${L({ es: 'Se compran con monedas y se usan durante los puzles de este mundo, con el botón de la esquina.', en: 'Bought with coins and used during this world\'s puzzles, with the corner button.' })}</p>${ids.map((m) => { const k = NX.MECH.SKILLS[m], n = NX.profile.skillCount(m); return `<div class="skrow"><span class="sk-ic">${k.icon}</span><div class="sp"><b>${esc(L(k.name))}</b>${n ? ` <span class="sk-n">×${n}</span>` : ''}<small>${esc(L(k.desc))}</small></div><button class="btn sm" data-skbuy="${m}" ${P.coins < k.price ? 'disabled' : ''}>${I('coin')} ${k.price}</button></div>`; }).join('')}</div>`;
+    return `<div class="skshop"><h4>${L({ es: 'Habilidades', en: 'Skills' })}</h4>${ids.map((m) => { const k = NX.MECH.SKILLS[m], n = NX.profile.skillCount(m); return `<div class="skrow"><span class="sk-ic">${k.icon}</span><div class="sp"><b>${esc(L(k.name))}</b>${n ? ` <span class="sk-n">×${n}</span>` : ''}<small>${esc(L(k.desc))}</small></div><button class="btn sm" data-skbuy="${m}" ${P.coins < k.price ? 'disabled' : ''}>${I('coin')} ${k.price}</button></div>`; }).join('')}</div>`;
   };
   S.bindSkillShop = (el, w) => el.querySelectorAll('[data-skbuy]').forEach((b) => (b.onclick = () => {
     const m = b.dataset.skbuy;
@@ -178,8 +178,10 @@
   let mapT = { k: 1, x: 0, y: 0 };
   function layoutMap(el) {
     const st = el.querySelector('#mapStage'), W = st.clientWidth, H = st.clientHeight;
-    const k = Math.max(Math.min(W / VW, H / VH), Math.max(W / VW, H / VH) * 0.9);
+    const k = Math.max(W / VW, H / VH);
     mapT = { k, x: (W - VW * k) / 2, y: (H - VH * k) / 2 };
+    const nw = nextCampaign(), is = nw && ISLE[nw.id];
+    if (is) { mapT.x = W / 2 - is[0] * k; mapT.y = H * 0.45 - is[1] * k; }
     applyMap(el);
   }
   function clampMap(el) {
@@ -198,6 +200,7 @@
     window.addEventListener('resize', () => { if (ui.cur === 'map') layoutMap(el); });
   }
   /* ======================= MUNDO ======================= */
+  const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
   ui.register('world', {
     music: (id) => (NX.world(id) || {}).music || 'menu',
     amb: (id) => (NX.world(id) || {}).amb || 'santuario',
@@ -209,17 +212,17 @@
       const next = w.puzzles.findIndex((p, k) => !c.done.includes(k));
       const cards = NX.catalog.cards.filter((x) => x.world === w.id), have = cards.filter((x) => P.cards[x.id]).length;
       el.innerHTML = `<div id="worldBg"></div><div class="wrap">
-        <div class="wtop"><div><span class="chip" style="color:${w.col}">${esc(L(w.tag))}</span><h1>${esc(L(w.name))}</h1>
-          <p class="ssub" style="color:var(--bone2)">${c.restored ? `<span class="gold">✦ ${t('world.restored')}</span> · ` : ''}${t('world.progress', { n: c.done.length, m: w.puzzles.length })}</p></div></div>
-        <div class="wgrid"><div class="trail">${w.puzzles.map((p, k) => {
+        <div class="wtop"><div><span class="wkick" style="--wc:${w.col}">${L({ es: 'Mundo', en: 'World' })} ${ROMAN[w.index + 1]} · ${esc(L(w.tag))}</span><h1>${esc(L(w.name))}</h1>
+          <div class="wprog" title="${esc(t('world.progress', { n: c.done.length, m: w.puzzles.length }))}">${w.puzzles.map((p, k) => `<i class="${c.done.includes(k) ? 'on' : ''}" style="--d:${k * 0.08}s"></i>`).join('')}<span>${c.restored ? `<b class="gold">✦ ${t('world.restored')}</b>` : `${c.done.length}/${w.puzzles.length}`}</span></div></div></div>
+        <div class="wgrid"><div class="trail" style="--tp:${Math.round(Math.min(1, (c.done.length) / Math.max(1, w.puzzles.length - 1)) * 100)}%">${w.puzzles.map((p, k) => {
           const done = c.done.includes(k), open = k === 0 || c.done.includes(k - 1) || done, n = NX.profile.campaignPieces(p.n);
           const cls = [done ? 'done' : '', !done && open ? 'next' : '', !open ? 'locked' : '', p.final ? 'final' : ''].join(' ');
-          return `<div class="step ${cls}"><div class="th">${open ? `<div data-thumb="${esc(NX.catalog.CAMPAIGN[w.id][k])}" style="width:100%;height:100%"></div>` : ''}</div>
-            <div><h3>${p.final ? '✦ ' : ''}${esc(L(p.title))}</h3><p>${n} ${t('pieces')} · ${esc(t('r' + p.rar))}${p.final ? ' · ' + t('world.final') : ''}${done ? ' · ✓' : ''}</p>${w.id === 'vacio' ? `<p class="mech-tag">${NX.MECH.forPuzzle('vacio', k).map((m) => NX.MECH.INFO[m].icon + ' ' + esc(L(NX.MECH.INFO[m].name))).join(' · ')}</p>` : ''}${P.settings.campaignDiff === 'epic' ? `<p class="epic-tag">⚔ ${esc(t('campaign.epic'))}: ${esc([t('mod.rotate'), t('mod.nohelp'), t('mod.noghost')].concat(p.final ? [t('mod.fog')] : []).join(' · '))}</p>` : ''}</div>
-            <div class="row" style="flex-direction:column;gap:6px">${open ? `<button class="btn ${done ? 'sm' : 'pri'}" data-play="${k}">${done ? L({ es: 'Rejugar', en: 'Replay' }) : t('restore')}</button>${done ? `<button class="btn sm" data-opts="${k}">${L({ es: 'Con opciones', en: 'With options' })}</button>` : ''}` : `<span class="muted">${I('lock')}</span>`}</div></div>`;
+          return `<div class="step ${cls}" data-n="${ROMAN[k + 1]}"><div class="th ${open ? '' : 'th-lock'}">${open ? `<div data-thumb="${esc(NX.catalog.CAMPAIGN[w.id][k])}" style="width:100%;height:100%"></div>` : I('lock')}</div>
+            <div><h3>${p.final ? '✦ ' : ''}${esc(L(p.title))}</h3><p>${n} ${t('pieces')} · <span class="rr r${p.rar}">${esc(t('r' + p.rar))}</span>${p.final ? ' · ' + t('world.final') : ''}${done ? ` <span class="okmark" title="${esc(t('world.restored'))}">✓</span>` : ''}</p>${w.id === 'vacio' ? `<p class="mech-tag">${NX.MECH.forPuzzle('vacio', k).map((m) => NX.MECH.INFO[m].icon + ' ' + esc(L(NX.MECH.INFO[m].name))).join(' · ')}</p>` : ''}${P.settings.campaignDiff === 'epic' ? `<p class="epic-tag">⚔ ${esc(t('campaign.epic'))}: ${esc([t('mod.rotate'), t('mod.nohelp'), t('mod.noghost')].concat(p.final ? [t('mod.fog')] : []).join(' · '))}</p>` : ''}</div>
+            <div class="row sacts">${open ? (done ? `<button class="btn sm ic" data-play="${k}" title="${esc(L({ es: 'Rejugar', en: 'Replay' }))}" aria-label="${esc(L({ es: 'Rejugar', en: 'Replay' }))}">↻</button><button class="btn sm ic" data-opts="${k}" title="${esc(L({ es: 'Jugar con opciones', en: 'Play with options' }))}" aria-label="${esc(L({ es: 'Jugar con opciones', en: 'Play with options' }))}">⚙</button>` : `<button class="btn pri" data-play="${k}">${t('restore')}</button>`) : ''}</div></div>`;
         }).join('')}</div>
         <div>
-          ${(() => { const mi = NX.MECH.infoFor(w.id, next < 0 ? 4 : next); return mi ? `<div class="side orn mechcard"><h3>${L({ es: 'Peculiaridad del mundo', en: 'World quirk' })}</h3><div class="row" style="gap:12px;align-items:flex-start"><span class="mech-ic">${mi.icon}</span><div><b>${esc(L(mi.name))}</b><p class="muted" style="margin:4px 0 0;font-size:14px">${esc(L(mi.desc))}</p><button class="btn sm" id="mechTalk" style="margin-top:8px">${L({ es: 'Que me lo expliquen', en: 'Explain it to me' })}</button></div></div>${S.skillShop(w)}</div>` : ''; })()}
+          ${(() => { const mi = NX.MECH.infoFor(w.id, next < 0 ? 4 : next); return mi ? `<div class="side orn mechcard"><h3>${L({ es: 'Peculiaridad del mundo', en: 'World quirk' })}</h3><div class="row" style="gap:12px;align-items:flex-start"><span class="mech-ic">${mi.icon}</span><div><b>${esc(L(mi.name))}</b><p class="muted" style="margin:4px 0 0;font-size:14px">${esc(L(mi.desc))}</p><button class="btn sm" id="mechTalk" style="margin-top:8px">${L({ es: '¿Cómo funciona?', en: 'How does it work?' })}</button></div></div>${S.skillShop(w)}</div>` : ''; })()}
           <div class="side orn"><h3>${t('world.cast')}</h3><div class="cast">${w.chars.map((id) => { const ch = NX.CHARS[id]; return `<div class="who"><div class="face">${NX.brand.face(id)}</div><div><b>${esc(L(ch.name))}</b><span class="muted" style="font-size:14px">${esc(L(ch.role))}</span></div></div>`; }).join('')}</div></div>
           <div class="side orn"><h3>${t('world.side')}</h3>${w.side.map((s) => { const st = sideState(w, s); return `<div class="qrow ${st.ok ? 'ok' : ''}"><i></i><div class="sp">${esc(L(s.t))}${st.prog ? `<div class="muted" style="font-size:13px">${st.prog}</div>` : ''}</div>${st.ok && !c.side[s.id] ? `<button class="btn sm pri" data-side="${s.id}">${t('chal.claim')}</button>` : c.side[s.id] ? `<span class="gold" style="font-size:13px">${t('chal.claimed')}</span>` : ''}</div>`; }).join('')}</div>
           <div class="side orn"><h3>${t('world.collect')}</h3><p class="muted" style="margin:0 0 8px">${have}/${cards.length} ${L({ es: 'ilustraciones de este mundo en tu álbum', en: 'illustrations from this world in your album' })}</p><div class="bar"><i style="width:${cards.length ? (have / cards.length) * 100 : 0}%"></i></div><div class="acts" style="justify-content:flex-start"><button class="btn sm" data-go="album" data-arg="w:${w.id}">${t('menu.album')}</button></div></div>
@@ -313,7 +316,7 @@
     const P = NX.profile.get(), s = P.settings, B = NX.backend;
     const rng = (k, label) => `<div class="setRow"><label for="s_${k}">${label}</label><input type="range" id="s_${k}" min="0" max="1" step="0.05" value="${s[k]}"></div>`;
     const chk = (k, label) => `<div class="setRow"><label for="s_${k}">${label}</label><input type="checkbox" id="s_${k}" ${s[k] ? 'checked' : ''}></div>`;
-    const svc = B.kind === 'supabase' ? `Supabase · ${B.anonymous ? L({ es: 'cuenta anónima en este dispositivo', en: 'anonymous account on this device' }) : esc(B.email)}` : B.kind === 'platform' ? L({ es: 'claude.ai (cuenta de Claude)', en: 'claude.ai (Claude account)' }) : L({ es: 'Sin servidor: todo se guarda solo en este navegador', en: 'No server: everything is stored in this browser only' });
+    const svc = B.kind === 'supabase' ? (B.anonymous ? L({ es: 'Invitado', en: 'Guest' }) : esc(B.account || B.email)) : B.kind === 'platform' ? L({ es: 'Cuenta de Claude', en: 'Claude account' }) : L({ es: 'Solo en este navegador', en: 'This browser only' });
     const GLOGO = NX.shell.GLOGO;
     const b = ui.modal(`<h2>${t('set.title')}</h2>
       <div class="setRow"><label for="s_name">${t('set.name')}</label><input id="s_name" class="inp" maxlength="24" value="${esc(P.name || '')}" style="max-width:220px"></div>
@@ -324,7 +327,7 @@
       <div class="setRow"><label for="s_theme">${t('set.theme')}</label><select id="s_theme"><option value="dark" ${s.theme !== 'light' ? 'selected' : ''}>${L({ es: 'Oscuro', en: 'Dark' })}</option><option value="light" ${s.theme === 'light' ? 'selected' : ''}>${L({ es: 'Claro', en: 'Light' })}</option></select></div>
       <div class="setRow"><span>${t('set.full')}</span><button class="btn sm" id="s_full">${t('set.full')}</button></div>
       <div class="setRow"><span>${t('set.tutorial')}</span><button class="btn sm" id="s_tut">${t('set.tutorial')}</button></div>
-      <div class="setRow"><span>${t('set.services')}</span><span class="muted" style="text-align:right;font-size:14px">${svc}${B.status.sync === 'ok' ? ' · ' + t('set.sync') + ' ✓' : ''}</span></div>
+      ${B.kind === 'supabase' && !B.anonymous ? '' : `<div class="setRow"><span>${L({ es: 'Cuenta', en: 'Account' })}</span><span class="muted" style="text-align:right;font-size:14px">${svc}${B.status.sync === 'ok' ? ' · ' + L({ es: 'guardado en la nube', en: 'saved in the cloud' }) + ' ✓' : ''}</span></div>`}
       ${B.canLogin && (B.kind !== 'supabase' || B.anonymous) ? `<div class="setRow"><span>${L({ es: 'Guarda tu progreso en la nube y recupéralo en cualquier dispositivo', en: 'Save your progress in the cloud and get it back on any device' })}</span><button class="btn sm gbtn" id="s_google">${GLOGO}${L({ es: 'Continuar con Google', en: 'Continue with Google' })}</button></div>` : ''}
       ${B.kind === 'supabase' && !B.anonymous ? `<div class="setRow"><span>${L({ es: 'Cuenta', en: 'Account' })}: <b>${esc(B.account || B.email || '')}</b></span><button class="btn sm" id="s_out">${L({ es: 'Cerrar sesión', en: 'Sign out' })}</button></div>` : ''}
       <div class="setRow"><span>${t('set.reset')}</span><button class="btn sm" id="s_reset" style="color:var(--bad)">${t('set.reset')}</button></div>
