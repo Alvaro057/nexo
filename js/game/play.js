@@ -304,6 +304,7 @@
     } else body = `<div class="rew"><div><b>${NX.fmtTime(ms)}</b><span>${t('done.time')}</span></div><div><b>${NX.fmtNum(cfg.n)}</b><span>${t('pieces')}</span></div></div><p class="muted">${t('done.again')}</p>`;
     if (ver && ver.verified) body += `<p><span class="vbadge">✓ ${t('multi.verified')}</span></p>`;
     if (race) body += race.html;
+    if (NX.shell && NX.shell.isGuest()) body += `<div class="gsave">${NX.shell.GLOGO}<span>${NX.L({ es: 'Juegas como invitado: guarda este puzle y todo tu progreso para no perderlo.', en: 'You are a guest: save this puzzle and all your progress so you never lose it.' })}</span><button class="btn sm gbtn" id="dGoogle">${NX.L({ es: 'Continuar con Google', en: 'Continue with Google' })}</button></div>`;
     const isCamp = cfg.mode === 'campaign';
     const box = NX.ui.modal(`<h2>${t('done.title')}</h2><p class="muted" style="margin:0 0 12px">${esc(NX.L(cfg.title))} · ${NX.fmtNum(cfg.n)} ${t('pieces')}</p>${thumb ? `<img src="${thumb}" alt="" style="width:100%;border-radius:3px;display:block">` : ''}${body}
       <div class="acts"><button class="btn" id="dAdmire">${t('done.admire')}</button>${race ? `<button class="btn" id="dAgain">${NX.L({ es: 'Revancha', en: 'Rematch' })}</button>` : ''}<button class="btn" id="dHome">${t('done.home')}</button><button class="btn pri" id="dNext">${t('done.next')}</button></div>`, { sticky: true });
@@ -319,6 +320,7 @@
         if (camp && camp.restoredNow) setTimeout(() => NX.screens.worldRestored(cfg.world), 700);
       } else G.exit(true);
     };
+    const dg = box.querySelector('#dGoogle'); if (dg) dg.onclick = () => NX.shell.googleSignIn(dg);
     const again = box.querySelector('#dAgain'); if (again) again.onclick = () => { NX.ui.closeModal(); NX.mp.rematch(); };
   }
   function showAdmireBar() {
