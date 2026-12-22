@@ -70,7 +70,8 @@
   const ROTATING = ['skin', 'aura', 'acc'];
   function dailyShop(d = new Date()) {
     const day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, r = NX.rng(NX.hash('shop:' + day));
-    const pool = COSMETICS.filter((c) => c.shop && ROTATING.includes(c.kind));
+    // un aspecto solo entra en la tienda cuando tiene su retrato pintado (NX.brand.SKIN_IMG)
+    const pool = COSMETICS.filter((c) => c.shop && ROTATING.includes(c.kind) && (c.kind !== 'skin' || !NX.brand || NX.brand.SKIN_IMG[c.key]));
     const pick = (list) => list.length ? list.splice(Math.floor(r() * list.length), 1)[0] : null;
     const rest = pool.slice();
     const top = pick(rest.filter((c) => c.kind === 'skin' && c.rar >= 3)); rest.splice(rest.indexOf(top), 1);
