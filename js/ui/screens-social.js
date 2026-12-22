@@ -6,7 +6,7 @@
 
   /* ======================= PERSONALIZACIÓN ======================= */
   let dressTab = 'skin';
-  const TABS = [['skin', 'custom.skins'], ['acc', 'custom.acc'], ['aura', 'custom.aura'], ['title', 'custom.titles'], ['frame', 'custom.frames'], ['table', 'custom.tables'], ['fx', 'custom.fx'], ['snd', 'set.sfx'], ['music', 'custom.music']];
+  const TABS = [['skin', 'custom.skins'], ['aura', 'custom.aura'], ['title', 'custom.titles'], ['frame', 'custom.frames'], ['table', 'custom.tables'], ['fx', 'custom.fx'], ['snd', 'set.sfx'], ['music', 'custom.music']];
   ui.register('custom', {
     music: () => menuMusic(), amb: 'santuario',
     show(el) {
@@ -32,7 +32,7 @@
     if (c.album) return L({ es: `${c.album} cartas legendarias o míticas`, en: `${c.album} legendary or mythic cards` });
     return '';
   }
-  const SW = { table: { nogal: '#4a3022', roble: '#b08356', fieltro: '#1f4a37', pizarra: '#2a3036', lino: '#d9cdb8', noche: '#16161d', terracota: '#8c4a30' }, frame: { bronce: '#a0703a', plata: '#c8c8d0', oro: '#f2c45a', arcano: '#b88cff', fractura: '#63e2d4' }, fx: { destello: '#f3dca4', ondas: '#63e2d4', petalos: '#ff9ec8', luciernagas: '#d8ff7a' }, snd: { madera: '#8a5a30', suave: '#b8a0e0', cristal: '#bfe8ff' } };
+  const SW = { table: { nogal: '#4a3022', roble: '#b08356', fieltro: '#1f4a37', pizarra: '#2a3036', lino: '#d9cdb8', noche: '#16161d', terracota: '#8c4a30' }, frame: NX.ui.FRAME_COL, fx: { destello: '#f3dca4', ondas: '#63e2d4', petalos: '#ff9ec8', luciernagas: '#d8ff7a' }, snd: { madera: '#8a5a30', suave: '#b8a0e0', cristal: '#bfe8ff' } };
   function body(el) {
     const P = NX.profile.get(), box = el.querySelector('#dBody');
     if (dressTab === 'title') {
@@ -40,7 +40,8 @@
       box.querySelectorAll('[data-title]').forEach((b) => (b.onclick = () => { NX.profile.setTitle(b.dataset.title); NX.backend.pushCard(); stage(el); body(el); }));
       return;
     }
-    const list = NX.profile.COSMETICS.filter((c) => c.kind === dressTab);
+    // inventario: solo lo que ya tienes; lo demás está en la Tienda o se gana jugando
+    const all = NX.profile.COSMETICS.filter((c) => c.kind === dressTab), list = all.filter((c) => P.owned.includes(c.id)), more = all.length - list.length;
     box.innerHTML = `<div class="swatches">${list.map((c) => {
       const own = P.owned.includes(c.id), on = dressTab === 'acc' ? P.equip.acc.includes(c.key) : P.equip[dressTab] === c.key;
       let sw = '';
@@ -49,17 +50,19 @@
       else if (dressTab === 'music' || dressTab === 'bg') sw = `<span data-th="${c.key}" style="width:100%;height:100%"></span>`;
       else if (dressTab === 'table') sw = `<canvas data-mesa="${c.key}" width="112" height="112" style="width:100%;height:100%;display:block"></canvas>`;
       else if (dressTab === 'acc') sw = I({ scarf: 'flag', frost: 'star', mask: 'eye', crown: 'star', halo: 'ghost' }[c.key] || 'star');
+      else if (dressTab === 'fx') sw = `<canvas data-fx="${c.key}" width="112" height="112" style="width:100%;height:100%;display:block;background:radial-gradient(circle,#2a2036,#140f1c)"></canvas>`;
       else sw = `<span style="width:100%;height:100%;background:${(SW[dressTab] || {})[c.key] || '#555'}"></span>`;
       const nm = c.kind === 'skin' ? L(NX.brand.SKINS[c.key].name) : c.kind === 'table' ? L(ui.TABLE_NAMES[c.key]) : c.name ? L(c.name) : c.key;
       const rk = c.rar != null ? ` r-${['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'][c.rar]} rarb` : '';
       return `<button class="sw ${on ? 'on' : ''} ${own ? '' : 'lock'}${rk}" data-cos="${c.id}" title="${esc(nm)}${c.rar != null ? ' · ' + esc(t('r' + c.rar)) : ''}"><span class="s">${sw}</span><span>${esc(nm)}</span>${own ? '' : `<span class="p">${howto(c)}</span>`}</button>`;
-    }).join('')}</div>${dressTab === 'music' ? `<p class="muted" style="font-size:14px">${L({ es: 'La música elegida suena en el menú. Pulsa una pista desbloqueada para escucharla.', en: 'The chosen music plays in the menu. Tap an unlocked track to hear it.' })}</p>` : ''}`;
+    }).join('')}</div><p class="inv-more muted">${list.length} / ${all.length}${more ? ` · ${L({ es: 'El resto se compra en la Tienda o se gana jugando.', en: 'The rest is bought in the Shop or earned by playing.' })} <button class="link" data-go="packs" data-arg="${dressTab === 'table' ? 'table' : dressTab === 'frame' ? 'frame' : dressTab === 'fx' || dressTab === 'snd' ? 'fx' : 'look'}">${L({ es: 'Ir a la Tienda', en: 'Go to the Shop' })} ›</button>` : ''}</p>${dressTab === 'music' ? `<p class="muted" style="font-size:14px">${L({ es: 'La música elegida suena en el menú. Pulsa una pista desbloqueada para escucharla.', en: 'The chosen music plays in the menu. Tap an unlocked track to hear it.' })}</p>` : ''}`;
     box.querySelectorAll('canvas[data-mesa]').forEach((cv, i) => setTimeout(() => {
       if (cv.dataset.mesa !== 'mundo') return NX.mesas.preview(cv, cv.dataset.mesa);
       // «Tapete de cada mundo»: cuatro tapetes de mundos en mosaico
       const c = cv.getContext('2d'), h = cv.width / 2;
       ['glaciar', 'terciopelo', 'arenisca', 'astral'].forEach((id, k) => { const t = NX.canvas(h, h); NX.mesas.preview(t, id); c.drawImage(t, (k % 2) * h, Math.floor(k / 2) * h); });
     }, 30 * i));
+    box.querySelectorAll('canvas[data-fx]').forEach((cv) => ui.fxPreview(cv, cv.dataset.fx));
     box.querySelectorAll('[data-th]').forEach(async (h) => { const w = NX.world(h.dataset.th); if (!w) return; try { const cv = await NX.catalog.render(NX.catalog.ref(NX.catalog.HERO[w.id]), 112, 112); cv.style.cssText = 'width:100%;height:100%'; h.appendChild(cv); } catch (e) {} });
     box.querySelectorAll('[data-cos]').forEach((b) => (b.onclick = async () => {
       const c = NX.profile.COSMETICS.find((x) => x.id === b.dataset.cos);
@@ -78,7 +81,8 @@
 
   /* ======================= DESAFÍOS ======================= */
   S.dailyCard = function (day = NX.dayKey()) {
-    const pool = NX.catalog.cards.filter((c) => !c.derived && c.rar <= 3);
+    // los puzles de la campaña (historia e inspiraciones de los mundos) solo se juegan en la campaña o, ya desbloqueados, en libre y en cooperativo
+    const pool = NX.catalog.cards.filter((c) => !c.derived && c.rar <= 3 && !NX.catalog.isCampaign(c) && !c.event);
     return pool[NX.hash('daily' + day) % pool.length];
   };
   S.startDaily = async function () {
@@ -160,14 +164,14 @@
   const RC = { kind: 'coop', n: 100, card: null, mods: {} };
   function rooms(box) {
     if (!NX.mp.available()) { box.innerHTML = unavailable(); return; }
-    const P = NX.profile.get(), own = NX.catalog.cards.filter((c) => P.cards[c.id]);
-    if (!RC.card || !NX.catalog.byId.has(RC.card)) RC.card = (own[0] || NX.catalog.cards[0]).id;
+    const P = NX.profile.get(), own = NX.catalog.cards.filter((c) => P.cards[c.id] && !NX.catalog.isCampaign(c));
+    if (!RC.card || !NX.catalog.byId.has(RC.card) || NX.catalog.isCampaign(NX.catalog.byId.get(RC.card))) RC.card = (own[0] || NX.catalog.cards.find((c) => !NX.catalog.isCampaign(c))).id;
     const last = NX.LS.get('nexo.mr.lastRoom', '');
     box.innerHTML = `<div class="mgrid">
       <section class="orn box"><h3>${t('multi.create')}</h3><div class="pills">${['coop', 'race'].map((k) => `<button class="pill ${RC.kind === k ? 'on' : ''}" data-rk="${k}">${t('multi.' + k)}</button>`).join('')}</div>
         <p class="muted" style="font-size:14px">${RC.kind === 'coop' ? L({ es: 'Un solo tablero para todos. Recompensa compartida.', en: 'One board for everyone. Shared reward.' }) : L({ es: 'Mismo puzle, cada uno en su mesa. Gana el más rápido.', en: 'Same puzzle, separate tables. Fastest wins.' })}</p>
         <div class="field"><label>${t('free.size')}</label><select id="rN" class="inp">${[25, 50, 100, 200, 500].map((n) => `<option ${RC.n === n ? 'selected' : ''} value="${n}">${n} · ${t('diff.' + n)}</option>`).join('')}</select></div>
-        <div class="field"><label>${t('free.image')} (${t('free.album').toLowerCase()})</label><select id="rC" class="inp">${(own.length ? own : NX.catalog.cards.slice(0, 1)).map((c) => `<option value="${esc(c.id)}" ${RC.card === c.id ? 'selected' : ''}>${esc(L(c.title))}</option>`).join('')}</select></div>
+        <div class="field"><label>${t('free.image')} (${t('free.album').toLowerCase()})</label><select id="rC" class="inp">${(own.length ? own : NX.catalog.cards.filter((c) => !NX.catalog.isCampaign(c)).slice(0, 1)).map((c) => `<option value="${esc(c.id)}" ${RC.card === c.id ? 'selected' : ''}>${esc(L(c.title))}</option>`).join('')}</select></div>
         <label class="row" style="margin-bottom:12px"><input type="checkbox" id="rRot" ${RC.mods.rotate ? 'checked' : ''}> ${t('mod.rotate')}</label>
         <button class="btn pri" id="rGo">${t('multi.create')}</button></section>
       <section class="orn box"><h3>${t('multi.join')}</h3><div class="field"><label for="rCode">${t('multi.code')}</label><input id="rCode" class="inp code" maxlength="8" value="${esc(last)}" autocomplete="off"></div>
@@ -220,7 +224,7 @@
     try {
       const f = await NX.backend.friends(), ids = [...f.friends, ...f.received, ...f.sent];
       const names = await NX.backend.names(ids), cards = f.all || (await NX.backend.getCards(ids)) || {};
-      const row = (id, acts) => { const c = cards[id] || {}; return `<div class="friend"><div class="av">${NX.brand.restorer({ skin: c.skin || 'indigo', stage: 1, still: true })}</div><div class="sp"><b>${esc(names[id] || c.name || 'Jugador')}</b><br><small class="muted">${t('level')} ${c.lvl || 1} · ${esc(L(NX.profile.TITLES[c.title] || ''))} · ${c.worlds || 0}/12</small></div>${acts}</div>`; };
+      const row = (id, acts) => { const c = cards[id] || {}; return `<div class="friend"><div class="av">${ui.avatar({ skin: c.skin || 'indigo', frame: c.frame })}</div><div class="sp"><b>${esc(names[id] || c.name || 'Jugador')}</b><br><small class="muted">${t('level')} ${c.lvl || 1} · ${esc(L(NX.profile.TITLES[c.title] || ''))} · ${c.worlds || 0}/12</small></div>${acts}</div>`; };
       box.querySelector('#fList').innerHTML = `<h3>${t('multi.friends')} (${f.friends.length})</h3>${f.friends.map((id) => row(id, `<button class="btn sm" data-inv="${esc(id)}">${t('multi.invite')}</button><button class="ibtn" data-rm="${esc(id)}" title="${L({ es: 'Quitar', en: 'Remove' })}">${I('x')}</button>`)).join('') || `<p class="muted">${L({ es: 'Todavía no tienes amigos añadidos.', en: 'You have not added any friends yet.' })}</p>`}
         ${f.received.length ? `<h3 style="margin-top:16px">${L({ es: 'Solicitudes recibidas', en: 'Requests received' })}</h3>${f.received.map((id) => row(id, `<button class="btn sm pri" data-acc="${esc(id)}">${t('multi.accept')}</button>`)).join('')}` : ''}
         ${f.sent.length ? `<h3 style="margin-top:16px">${L({ es: 'Solicitudes enviadas', en: 'Requests sent' })}</h3>${f.sent.map((id) => row(id, `<button class="ibtn" data-rm="${esc(id)}">${I('x')}</button>`)).join('')}` : ''}`;
@@ -230,7 +234,7 @@
         const code = (NX.mp.s && NX.mp.s.code) || null;
         if (code) { await NX.backend.invite(b.dataset.inv, { code, kind: NX.mp.s.kind }); return ui.toast(L({ es: 'Invitación enviada.', en: 'Invitation sent.' })); }
         // sin sala: crea una cooperativa y envía la invitación
-        const P = NX.profile.get(), card = Object.keys(P.cards)[0] || NX.catalog.cards[0].id, to = b.dataset.inv;
+        const P = NX.profile.get(), card = (NX.catalog.cards.find((c) => P.cards[c.id] && !NX.catalog.isCampaign(c)) || NX.catalog.cards.find((c) => !NX.catalog.isCampaign(c))).id, to = b.dataset.inv;
         const origJoin = NX.mp.join;
         NX.mp.join = async (c, o) => { NX.mp.join = origJoin; await NX.backend.invite(to, { code: c, kind: 'coop' }); ui.toast(L({ es: 'Invitación enviada.', en: 'Invitation sent.' })); return origJoin(c, o); };
         NX.mp.create('coop', card, 100, {});
@@ -239,8 +243,8 @@
   }
   async function profile(box) {
     const P = NX.profile.get(), li = NX.profile.levelInfo(), st = P.stats;
-    const fr = { bronce: '#a0703a', plata: '#c8c8d0', oro: '#f2c45a', arcano: '#b88cff', fractura: '#63e2d4' }[P.equip.frame] || '#a0703a';
-    box.innerHTML = `<div class="grid2"><section class="orn box"><div class="row" style="align-items:flex-start;gap:18px"><div class="pfig" style="width:130px;height:180px;border:3px solid ${fr};border-radius:3px;background:radial-gradient(circle at 50% 70%,#3a2c52,#140f1c);overflow:hidden">${NX.shell.vesperFigure(P)}</div>
+    const fr = NX.ui.FRAME_COL[P.equip.frame] || '#a0703a';
+    box.innerHTML = `<div class="grid2"><section class="orn box"><div class="row" style="align-items:flex-start;gap:18px"><div class="pfig" style="width:130px;height:180px;border:3px solid transparent;border-radius:3px;background:radial-gradient(circle at 50% 70%,#3a2c52,#140f1c) padding-box,${fr} border-box;overflow:hidden">${NX.shell.vesperFigure(P)}</div>
       <div class="sp"><h2 style="font-size:30px">${esc(P.name || L({ es: 'Restaurador sin nombre', en: 'Unnamed Restorer' }))}</h2><p class="gold" style="margin:4px 0">${esc(L(NX.profile.TITLES[P.equip.title] || ''))}</p><p class="muted rkline" style="margin:0">${NX.brand.rankImg(li.L, 'rankimg sm')}<span>${t('level')} ${li.L} · ${esc(L(li.rank))}</span></p><div class="bar" style="margin:8px 0"><i style="width:${li.pct * 100}%"></i></div><small class="muted">${NX.fmtNum(li.cur)}/${NX.fmtNum(li.need)} XP</small>
       <div class="acts" style="justify-content:flex-start"><button class="btn sm" id="pName">${t('set.name')}</button><button class="btn sm" data-go="custom">${t('menu.custom')}</button></div></div></div>
       <div class="rew">${[[st.completed, L({ es: 'puzles', en: 'puzzles' })], [NX.fmtNum(st.links), L({ es: 'uniones', en: 'links' })], [Math.round(st.time / 60000), L({ es: 'minutos', en: 'minutes' })], [Object.keys(P.cards).length, L({ es: 'cartas', en: 'cards' })], [NX.WORLDS.filter((w) => (P.campaign[w.id] || {}).restored).length + '/12', L({ es: 'mundos', en: 'worlds' })], [Object.keys(P.museum).length + '/14', L({ es: 'obras', en: 'works' })], [st.wins || 0, L({ es: 'victorias', en: 'wins' })], [P.streak.best, L({ es: 'mejor racha', en: 'best streak' })]].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div></section>

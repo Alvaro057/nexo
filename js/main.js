@@ -32,6 +32,8 @@
   await NX.ui.go('title', null, { instant: true, noHash: true });
   const boot = $('#boot'); boot.style.opacity = 0; setTimeout(() => boot.remove(), 600);
   window.NEXO_READY = true;
+  // enlace de invitación (#sala=código): entra directo a la sala
+  { const m = /[#&]sala=([a-z0-9]{4,8})/i.exec(location.hash); if (m) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(async () => { await NX.ui.go('menu', null, { instant: true }); const P = NX.profile.get(); if (!P.name && NX.screens.askName) await NX.screens.askName(); NX.mp.join(m[1]); }, 400); } }
   // app instalable: service worker (solo en la web publicada, no dentro de claude.ai ni en un marco)
   try {
     const top = window.top === window;

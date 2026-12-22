@@ -30,6 +30,8 @@
   }
 
   mp.create = async function (kind, cardId, n, mods) {
+    // los puzles de la campaña no se juegan en multijugador
+    { const c0 = NX.catalog.byId.get(cardId); if (!c0 || NX.catalog.isCampaign(c0)) cardId = (NX.catalog.cards.find((c) => NX.profile.get().cards[c.id] && !NX.catalog.isCampaign(c)) || NX.catalog.cards.find((c) => !NX.catalog.isCampaign(c))).id; }
     if (!mp.available()) return NX.ui.toast(t('multi.unavailable'));
     const code = makeCode();
     const cfg = { kind, card: cardId, n, seed: Math.floor(Math.random() * 1e6), mods: mods || {} };
@@ -72,10 +74,11 @@
     const saved = s.kind === 'coop' && d.data.state && d.data.state.groups ? { state: d.data.state } : null;
     await NX.game.start(cfg, saved, { code, kind: s.kind, spect });
     if (mp.s !== s) return;
-    setPresence(s, { nm: myName(), col: s.me.col, pct: NX.game.pct || 0, done: false, cur: null, dr: null, spec: spect, uid: NX.backend.uid || null });
+    setPresence(s, { nm: myName(), sk: NX.profile.get().equip.skin, fr: NX.profile.get().equip.frame, col: s.me.col, pct: NX.game.pct || 0, done: false, cur: null, dr: null, spec: spect, uid: NX.backend.uid || null });
     renderChat(s);
     if (s.kind === 'race') raceLobby(s);
     renderPlayers(s);
+    if (opts.created) setTimeout(() => { if (mp.s === s) NX.ui.toast(L({ es: 'Sala lista. Pulsa «Invitar» para mandar el enlace a tus amigos.', en: 'Room ready. Tap “Invite” to send the link to your friends.' }), 'gold', 5000); }, 900);
   };
 
   mp.leave = async function () {
@@ -114,6 +117,7 @@
   }
   function onMsg(s, m) {
     const d = m.data; if (!d || typeof d !== 'object' || m.sameTab) return;
+    if (d.t === 'emo') { const p = s.peers.find((x) => x.peer === m.peer || x.by === m.by); showEmo(s, d.e, p && p.presence && p.presence.nm); return; }
     if (d.t === 'mv' && s.kind === 'coop') { const ok = NX.game.eng.applyRemote({ g: Array.isArray(d.g) ? d.g : [], m: Array.isArray(d.m) ? d.m : [] }); if (!ok) requestSync(s); }
     else if (d.t === 'req' && s.kind === 'coop' && !s.spect) { clearTimeout(s.writeT); s.writeT = 0; writeState(s); }
     else if (d.t === 'start' && s.kind === 'race' && +d.at > 0 && !(s.doc && s.doc.startAt)) { s.doc = { ...(s.doc || {}), startAt: +d.at }; raceLobby(s); }
@@ -158,6 +162,22 @@
     renderPlayers(s);
     if (s.kind === 'race' && !(s.doc && s.doc.startAt)) raceLobby(s);
   }
+  /* ---------- invitar con un enlace y reacciones rápidas ---------- */
+  const EMO = ['👏', '🔥', '😂', '😮', '❤️', '🎉'];
+  mp.link = (code) => (location.protocol === 'https:' && !window.claude ? location.origin + location.pathname : NX.PUBLIC_URL || 'https://alvaro057.github.io/nexo/') + '#sala=' + code;
+  mp.invite = async function (code, kind) {
+    const url = mp.link(code), text = L(kind === 'race' ? { es: `¡Te reto a una carrera de puzles en NEXO! Sala ${code}: `, en: `I challenge you to a puzzle race in NEXO! Room ${code}: ` } : { es: `¡Ven a montar un puzle conmigo en NEXO! Sala ${code}: `, en: `Come build a puzzle with me in NEXO! Room ${code}: ` }) + url;
+    if (navigator.share) { try { await navigator.share({ text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(text); NX.ui.toast(L({ es: 'Enlace copiado: pégalo en tu grupo y entrarán directos a la sala.', en: 'Link copied: paste it in your group and they will join the room directly.' }), 'gold'); }
+    catch (e) { NX.ui.modal(`<h2>${L({ es: 'Invitar a la sala', en: 'Invite to the room' })}</h2><p>${L({ es: 'Copia este enlace y mándalo:', en: 'Copy this link and send it:' })}</p><input class="inp" readonly value="${esc(url)}" onclick="this.select()"><div class="acts"><button class="btn pri" id="ivOk">OK</button></div>`).querySelector('#ivOk').onclick = () => NX.ui.closeModal(); }
+  };
+  function showEmo(s, e, who, mine) {
+    if (!EMO.includes(e)) return;
+    const d = document.createElement('div'); d.className = 'emo-fly'; d.style.left = (12 + Math.random() * 60) + '%';
+    d.innerHTML = `<b>${e}</b><small>${esc(String(who || '').slice(0, 16))}</small>`;
+    ($('#stage') || document.body).appendChild(d); setTimeout(() => d.remove(), 2600);
+    if (!mine) NX.audio.play('ui');
+  }
   function renderPlayers(s) {
     const box = $('#players'); if (!box) return;
     const res = (s.doc && s.doc.results) || {};
@@ -166,9 +186,13 @@
       const pr = p.presence, col = /^#[0-9a-f]{6}$/i.test(pr.col) ? pr.col : colorFor(p.peer);
       const nm = (typeof pr.nm === 'string' && pr.nm) || 'Jugador', r = res[p.by || p.peer];
       const right = s.kind === 'race' ? (r ? NX.fmtTime(r.ms) + (r.v ? ' ✓' : '') : Math.round((+pr.pct || 0) * 100) + '%') : '';
-      return `<div class="pl glass"><i style="background:${col}"></i><span>${esc(nm)}${p.me ? ' (tú)' : ''}</span><small>${esc(right)}</small></div>`;
+      const sk = typeof pr.sk === 'string' && /^[a-z]{2,12}$/.test(pr.sk) ? pr.sk : 'indigo', fr = typeof pr.fr === 'string' && /^[a-z]{2,12}$/.test(pr.fr) ? pr.fr : 'bronce';
+      return `<div class="pl glass"><span class="pl-av" style="--pc:${col}">${NX.ui.avatar({ skin: sk, frame: fr })}</span><span>${esc(nm)}${p.me ? ' (tú)' : ''}</span><small>${esc(right)}</small></div>`;
     });
-    box.innerHTML = `<div class="pl glass" style="font-size:12px;opacity:.85">${t('multi.code')} ${esc(s.code)} · ${s.kind === 'race' ? t('multi.race') : t('multi.coop')}${specs ? ` · ${specs} 👁` : ''}</div>` + rows.join('');
+    box.innerHTML = `<div class="pl glass rm-head"><span>${s.kind === 'race' ? t('multi.race') : t('multi.coop')} · <b>${esc(s.code)}</b>${specs ? ` · ${specs} 👁` : ''}</span><button class="btn sm pri" id="mpInvite">${L({ es: 'Invitar', en: 'Invite' })}</button></div>` + rows.join('') +
+      (s.spect ? '' : `<div class="emo-bar glass">${EMO.map((e) => `<button data-emo="${e}" aria-label="${e}">${e}</button>`).join('')}</div>`);
+    box.querySelector('#mpInvite').onclick = () => mp.invite(s.code, s.kind);
+    box.querySelectorAll('[data-emo]').forEach((b) => (b.onclick = () => { const now = Date.now(); if (now - (s.lastEmo || 0) < 900) return; s.lastEmo = now; emit(s, { t: 'emo', e: b.dataset.emo }); showEmo(s, b.dataset.emo, myName(), true); }));
   }
 
   /* ---------- chat moderado ---------- */

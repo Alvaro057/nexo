@@ -61,3 +61,16 @@ En cada publicación hay que cambiar `VERSION` en `sw.js` para renovar la caché
 | Evento de invierno | Nevada | Brasero |
 
 La intensidad sube con el número del puzle dentro del mundo (`lvl(e)` = puzle / 4): más piezas afectadas, tormentas y dragones más frecuentes, menos luz, corriente más rápida. Las mecánicas que marcan piezas afectan siempre al menos a 2. Hojarasca, Interferencia y Ecos siguen en el código pero ya no las usa ningún mundo.
+
+## Tienda, inventario y progresión
+
+- **Tienda.** Tiene estas pestañas: Tienda del día (aspectos y auras que rotan), Sobres, Mesas (16), Marcos de perfil (5 de compra más los que se ganan jugando) y Efectos y sonidos (9 efectos y 2 sonidos). Cada efecto de encaje se muestra con una animación (`ui.fxPreview`) en la que dos piezas encajan en bucle.
+- **Inventario** (antes Personalización). Solo muestra lo que ya tienes, con un contador «X / Y» y un enlace a la pestaña de la tienda que corresponde. Los accesorios y los fondos del prototipo se han eliminado, y a los perfiles guardados se les limpian al cargar.
+- **Foto de perfil** (`ui.avatar`). Es el retrato pintado del aspecto que tiene equipado cada jugador, con el color de su marco. Se usa en el HUD, en la lista de amigos y en la lista de jugadores de una sala. Viaja en la tarjeta pública (`skin`, `frame`) y en la presencia de la sala (`sk`, `fr`).
+- **Progresión.** Las recompensas crecen con la raíz del número de piezas: experiencia = 15 + 18·√n y monedas = 10 + 6·√n. La curva de niveles es `120·(L−1)^1.85`, así que el nivel 60 (Restaurador legendario) pide unos 226 000 de experiencia.
+- **Puzles de la campaña.** Solo se juegan en la campaña o, una vez desbloqueados, en modo libre. No salen en el desafío diario, ni en los sobres, ni en salas multijugador. `mp.create` lo comprueba también.
+
+## Online
+
+- **Salas.** En partida, la cabecera de la sala muestra el código y un botón «Invitar». Ese botón comparte (o copia) un enlace `…/#sala=código`, y quien lo abre entra directamente en la sala (pide su nombre si aún no tiene).
+- **Reacciones.** Hay 6 reacciones rápidas (👏 🔥 😂 😮 ❤️ 🎉) que todos los jugadores de la sala ven flotar sobre la mesa, con el nombre de quien las manda.

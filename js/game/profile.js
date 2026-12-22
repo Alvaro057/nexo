@@ -27,11 +27,6 @@
     { id: 'skin:vacio', kind: 'skin', key: 'vacio', secret: 'vacio' },
     // Tienda del día (rotan cada medianoche)
     ...[['pizarra', 0], ['musgo', 0], ['vino', 0], ['cobre', 1], ['tormenta', 1], ['otono', 1], ['marea', 2], ['sakura', 2], ['eclipse', 3], ['aurora', 3], ['cristal', 3], ['fenix', 4], ['astral', 4], ['oro', 5]].map(([key, rar]) => ({ id: 'skin:' + key, kind: 'skin', key, rar, shop: true })),
-    { id: 'acc:scarf', kind: 'acc', key: 'scarf', name: L('Bufanda de viaje', 'Travelling scarf'), rar: 1, shop: true },
-    { id: 'acc:frost', kind: 'acc', key: 'frost', name: L('Hombreras de escarcha', 'Frost pauldrons'), secret: 'frostheim' },
-    { id: 'acc:mask', kind: 'acc', key: 'mask', name: L('Máscara del Curador', 'Curator\'s mask'), world: 'galeria' },
-    { id: 'acc:crown', kind: 'acc', key: 'crown', name: L('Corona de esquirlas', 'Shard crown'), level: 30 },
-    { id: 'acc:halo', kind: 'acc', key: 'halo', name: L('Halo fracturado', 'Fractured halo'), level: 46 },
     { id: 'aura:rift', kind: 'aura', key: 'rift', name: L('Turquesa de fractura', 'Rift turquoise'), free: true },
     { id: 'aura:oro', kind: 'aura', key: 'oro', name: L('Oro de costura', 'Seam gold'), level: 10 },
     { id: 'aura:violeta', kind: 'aura', key: 'violeta', name: L('Violeta cósmico', 'Cosmic violet'), rar: 2, shop: true },
@@ -46,6 +41,11 @@
     { id: 'frame:oro', kind: 'frame', key: 'oro', name: L('Oro', 'Gold'), level: 25 },
     { id: 'frame:arcano', kind: 'frame', key: 'arcano', name: L('Arcano', 'Arcane'), museum: 14 },
     { id: 'frame:fractura', kind: 'frame', key: 'fractura', name: L('Fractura', 'Fracture'), world: 'vacio' },
+    { id: 'frame:rubi', kind: 'frame', key: 'rubi', name: L('Rubí', 'Ruby'), coins: 400 },
+    { id: 'frame:esmeralda', kind: 'frame', key: 'esmeralda', name: L('Esmeralda', 'Emerald'), coins: 400 },
+    { id: 'frame:zafiro', kind: 'frame', key: 'zafiro', name: L('Zafiro', 'Sapphire'), coins: 450 },
+    { id: 'frame:obsidiana', kind: 'frame', key: 'obsidiana', name: L('Obsidiana', 'Obsidian'), coins: 800 },
+    { id: 'frame:aurora', kind: 'frame', key: 'aurora', name: L('Aurora', 'Aurora'), shards: 50 },
     { id: 'table:mundo', kind: 'table', key: 'mundo', free: true, name: L('Tapete de cada mundo', 'Each world’s mat') },
     { id: 'table:nogal', kind: 'table', key: 'nogal', free: true },
     { id: 'table:fieltro', kind: 'table', key: 'fieltro', coins: 250 },
@@ -57,10 +57,25 @@
     { id: 'table:cuero', kind: 'table', key: 'cuero', coins: 650 },
     { id: 'table:terciopelo', kind: 'table', key: 'terciopelo', coins: 900 },
     { id: 'table:astral', kind: 'table', key: 'astral', shards: 40 },
+    { id: 'table:mar', kind: 'table', key: 'mar', coins: 400 },
+    { id: 'table:nevado', kind: 'table', key: 'nevado', coins: 450 },
+    { id: 'table:cerezo', kind: 'table', key: 'cerezo', coins: 450 },
+    { id: 'table:glaciar', kind: 'table', key: 'glaciar', coins: 500 },
+    { id: 'table:arenisca', kind: 'table', key: 'arenisca', coins: 500 },
+    { id: 'table:abisal', kind: 'table', key: 'abisal', coins: 600 },
+    { id: 'table:neon', kind: 'table', key: 'neon', coins: 700 },
+    { id: 'table:jade', kind: 'table', key: 'jade', coins: 750 },
+    { id: 'table:vacio', kind: 'table', key: 'vacio', shards: 60 },
+    { id: 'table:dorado', kind: 'table', key: 'dorado', shards: 80 },
     { id: 'fx:destello', kind: 'fx', key: 'destello', name: L('Destellos', 'Sparkles'), free: true },
     { id: 'fx:ondas', kind: 'fx', key: 'ondas', name: L('Ondas', 'Ripples'), coins: 300 },
     { id: 'fx:petalos', kind: 'fx', key: 'petalos', name: L('Pétalos', 'Petals'), coins: 500 },
     { id: 'fx:luciernagas', kind: 'fx', key: 'luciernagas', name: L('Luciérnagas', 'Fireflies'), coins: 650 },
+    { id: 'fx:nieve', kind: 'fx', key: 'nieve', name: L('Copos de nieve', 'Snowflakes'), coins: 350 },
+    { id: 'fx:burbujas', kind: 'fx', key: 'burbujas', name: L('Burbujas', 'Bubbles'), coins: 400 },
+    { id: 'fx:chispas', kind: 'fx', key: 'chispas', name: L('Chispas de forja', 'Forge sparks'), coins: 450 },
+    { id: 'fx:estrellas', kind: 'fx', key: 'estrellas', name: L('Estrellas', 'Stars'), coins: 600 },
+    { id: 'fx:confeti', kind: 'fx', key: 'confeti', name: L('Confeti', 'Confetti'), shards: 45 },
     { id: 'snd:madera', kind: 'snd', key: 'madera', name: L('Clic de madera', 'Wooden click'), free: true },
     { id: 'snd:suave', kind: 'snd', key: 'suave', name: L('Notas suaves', 'Soft notes'), coins: 200 },
     { id: 'snd:cristal', kind: 'snd', key: 'cristal', name: L('Campanas de cristal', 'Glass bells'), coins: 400 },
@@ -69,7 +84,7 @@
   /* Tienda del día: aspectos, auras y accesorios rotan cada medianoche (hora local). Misma selección para todos
      los jugadores ese día. 2 destacados (siempre un aspecto épico o mejor) y 6 diarios. Mesas, efectos y
      sonidos siguen siempre a la venta. */
-  const ROTATING = ['skin', 'aura', 'acc'];
+  const ROTATING = ['skin', 'aura'];
   function dailyShop(d = new Date()) {
     const day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, r = NX.rng(NX.hash('shop:' + day));
     // un aspecto solo entra en la tienda cuando tiene su retrato pintado (NX.brand.SKIN_IMG)
@@ -88,7 +103,6 @@
   const forSale = (c) => !!c && (!c.shop || !ROTATING.includes(c.kind) || [...dailyShop().featured, ...dailyShop().daily].includes(c.id));
   NX.WORLDS && NX.WORLDS.forEach((w) => {
     COSMETICS.push({ id: 'music:' + w.id, kind: 'music', key: w.id, name: w.name, world: w.id, free: w.id === 'santuario' });
-    COSMETICS.push({ id: 'bg:' + w.id, kind: 'bg', key: w.id, name: w.name, world: w.id, free: w.id === 'santuario' });
   });
   const TITLES = {
     'title:novicio': L('Novicio de la Costura', 'Novice of the Seam'), 'title:solsticio': L('Guardián del Solsticio', 'Keeper of the Solstice'), 'title:farolero': L('Farolero del Nexo', 'Lamplighter of the Nexus'), 'title:archivista': L('Amigo del Archivista', 'Friend of the Archivist'), 'title:deshielo': L('Portador del deshielo', 'Bearer of the Thaw'),
@@ -166,6 +180,8 @@
     P = Object.assign(base, s);
     for (const k of ['stats', 'settings', 'equip', 'pity', 'streak', 'missions', 'tutorial']) P[k] = Object.assign(fresh()[k], s[k] || {});
     P.skills = P.skills || {};
+    // accesorios y fondos del prototipo: ya no existen
+    P.equip.acc = []; P.owned = P.owned.filter((id) => !/^(acc|bg):/.test(id));
     // cada mundo trae su tapete; quien no había elegido otro pasa a usarlo
     if (!P.tableMig) { P.tableMig = 1; if (!P.owned.includes('table:mundo')) P.owned.push('table:mundo'); if (P.equip.table === 'nogal') P.equip.table = 'mundo'; }
     P.stats.mods = P.stats.mods || {}; P.stats.byMode = P.stats.byMode || {}; P.stats.best = P.stats.best || {};
@@ -174,7 +190,7 @@
   const subs = new Set();
   function save(touch = true) { if (touch) P.updatedAt = Date.now(); if (!NX.LS.set(KEY, P)) console.warn('nexo: no se pudo guardar el perfil'); subs.forEach((f) => { try { f(P); } catch (e) {} }); }
 
-  const xpFor = (L) => Math.round(90 * Math.pow(L - 1, 1.6));
+  const xpFor = (L) => Math.round(120 * Math.pow(L - 1, 1.85)); // el último rango (nivel 60) pide unos 225 000 de experiencia
   const level = (xp = P.xp) => { let l = 1; while (xpFor(l + 1) <= xp) l++; return l; };
   const rankOf = (l = level()) => { let r = RANKS[0]; for (const x of RANKS) if (l >= x[0]) r = x; return r; };
 
@@ -251,7 +267,8 @@
       const before = level(), mods = info.mods || {}, n = info.pieces, sz = info.size || n;
       let mult = 1; for (const [k, v] of Object.entries(MODS)) if (mods[k]) mult *= v;
       if (info.mode === 'zen') mult *= 0.9;
-      const r = { xp: Math.round((15 + n * 2.1) * mult), coins: Math.round((10 + n * 0.55) * mult), shards: 0, packs: {} };
+      // las recompensas crecen con la raíz del número de piezas: un puzle enorme da más, pero no tanto como para saltarse rangos
+      const r = { xp: Math.round((15 + 18 * Math.sqrt(n)) * mult), coins: Math.round((10 + 6 * Math.sqrt(n)) * mult), shards: 0, packs: {} };
       const bonus = [];
       if (n >= 50) r.packs.restaurador = 1;
       if (n >= 200) r.packs.artistico = 1;

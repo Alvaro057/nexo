@@ -87,8 +87,75 @@
     for (const c of unlocked || []) { if (NX.shell) NX.shell.notify('custom', NX.L({ es: 'Nuevo objeto', en: 'New item' }), ui.cosName(c), false); else ui.toast(ui.cosName(c)); }
   };
   ui.cosName = (c) => (c.name ? NX.L(c.name) : c.kind === 'skin' ? NX.L(NX.brand.SKINS[c.key].name) : c.kind === 'table' ? NX.L(TABLE_NAMES[c.key] || { es: c.key, en: c.key }) : c.key);
-  const TABLE_NAMES = { mundo: { es: 'Tapete de cada mundo', en: 'Each world’s mat' }, nogal: { es: 'Nogal', en: 'Walnut' }, roble: { es: 'Roble claro', en: 'Light oak' }, fieltro: { es: 'Fieltro verde', en: 'Green felt' }, pizarra: { es: 'Pizarra', en: 'Slate' }, lino: { es: 'Lino', en: 'Linen' }, noche: { es: 'Mármol nocturno', en: 'Night marble' }, terracota: { es: 'Baldosa de terracota', en: 'Terracotta tiles' }, cuero: { es: 'Cuero', en: 'Leather' }, terciopelo: { es: 'Terciopelo', en: 'Velvet' }, astral: { es: 'Tapete astral', en: 'Astral cloth' } };
+  const TABLE_NAMES = { mundo: { es: 'Tapete de cada mundo', en: 'Each world’s mat' }, nogal: { es: 'Nogal', en: 'Walnut' }, roble: { es: 'Roble claro', en: 'Light oak' }, fieltro: { es: 'Fieltro verde', en: 'Green felt' }, pizarra: { es: 'Pizarra', en: 'Slate' }, lino: { es: 'Lino', en: 'Linen' }, noche: { es: 'Mármol nocturno', en: 'Night marble' }, terracota: { es: 'Baldosa de terracota', en: 'Terracotta tiles' }, cuero: { es: 'Cuero', en: 'Leather' }, terciopelo: { es: 'Terciopelo', en: 'Velvet' }, astral: { es: 'Tapete astral', en: 'Astral cloth' }, glaciar: { es: 'Pizarra glaciar', en: 'Glacier slate' }, arenisca: { es: 'Arenisca de Akharet', en: 'Akharet sandstone' }, neon: { es: 'Neón nocturno', en: 'Night neon' }, abisal: { es: 'Fieltro abisal', en: 'Abyssal felt' }, vacio: { es: 'Terciopelo del Vacío', en: 'Void velvet' }, nevado: { es: 'Lino nevado', en: 'Snowy linen' }, mar: { es: 'Fieltro marino', en: 'Sea felt' }, cerezo: { es: 'Lino de cerezo', en: 'Cherry linen' }, jade: { es: 'Mármol de jade', en: 'Jade marble' }, dorado: { es: 'Terciopelo dorado', en: 'Golden velvet' } };
   ui.TABLE_NAMES = TABLE_NAMES;
+  /* vista previa animada de un efecto de encaje: dos piezas se juntan y salta el efecto, en bucle */
+  const FXC = { destello: ['#fff3c4', '#ffd166', '#ffb36b'], ondas: ['#9be7ff', '#d6f6ff'], petalos: ['#ffb7c9', '#ffd1dc', '#ff8fab'], luciernagas: ['#e6ff8a', '#c5ff5a'], nieve: ['#ffffff', '#e4f4ff'], burbujas: ['#bff7ff', '#7ff0e0'], chispas: ['#ffd27a', '#ff8a3c', '#ff5a1f'], estrellas: ['#fff1b8', '#ffd166'], confeti: ['#ff5a7a', '#ffd166', '#63e2d4', '#b88cff', '#7cff8a'] };
+  const fxCanvases = new Set(); let fxRaf = 0;
+  function fxParts(key, x, y, s) {
+    const cols = FXC[key] || FXC.destello, out = [], n = 14;
+    if (key === 'ondas') { for (let i = 0; i < 3; i++) out.push({ ring: 1, x, y, d: i * 0.09, dur: 0.6, c: cols[i % 2] }); return out; }
+    if (key !== 'burbujas') out.push({ ring: 1, x, y, d: 0, dur: 0.42, c: cols[0] });
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.283, v = 0.3 + Math.random() * 0.5;
+      if (key === 'petalos') out.push({ sh: 'petal', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.5 - 0.2, g: 0.8, dur: 0.9, c: cols[i % 3] });
+      else if (key === 'luciernagas') out.push({ x, y, vx: (Math.random() - 0.5) * 0.5, vy: -0.4 - Math.random() * 0.6, dur: 1.2, r: 0.035, c: cols[i % 2] });
+      else if (key === 'nieve') out.push({ x: x + (Math.random() - 0.5) * s * 0.8, y: y - s * 0.3, vx: (Math.random() - 0.5) * 0.3, vy: 0.2 + Math.random() * 0.4, dur: 1.1, r: 0.025 + Math.random() * 0.02, c: cols[i % 2] });
+      else if (key === 'burbujas') out.push({ ring: 1, x: x + (Math.random() - 0.5) * s * 0.6, y: y - Math.random() * s * 0.6, d: i * 0.04, dur: 0.7, c: cols[i % 2] });
+      else if (key === 'chispas') out.push({ x, y, vx: Math.cos(a) * v * 1.4, vy: -0.5 - Math.random() * 0.9, g: 1.4, dur: 0.7, r: 0.018, c: cols[i % 3] });
+      else if (key === 'estrellas') out.push({ sh: 'star', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, dur: 0.8, r: 0.05, c: cols[i % 2] });
+      else if (key === 'confeti') out.push({ sh: 'sq', x, y, vx: Math.cos(a) * v * 1.2, vy: Math.sin(a) * v - 0.6, g: 1.2, dur: 0.9, r: 0.05, c: cols[i % 5] });
+      else out.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, dur: 0.52, r: 0.03, c: cols[i % 3] });
+    }
+    return out;
+  }
+  function fxFrame(now) {
+    for (const cv of [...fxCanvases]) {
+      if (!document.body.contains(cv)) { fxCanvases.delete(cv); continue; }
+      const st = cv._fx, c = cv.getContext('2d'), W = cv.width, H = cv.height, s = Math.min(W, H) * 0.36, cyc = 2.2, t = ((now / 1000) - st.t0) % cyc;
+      c.clearRect(0, 0, W, H);
+      // dos piezas que se acercan y encajan
+      const k = Math.min(1, t / 0.6), e = 1 - Math.pow(1 - k, 3), gap = (1 - e) * s * 0.6, y = H * 0.56;
+      // dos piezas de puzle con un paisaje: la izquierda lleva la lengüeta que entra en la derecha
+      const paint = (x0) => { const g = c.createLinearGradient(0, y - s / 2, 0, y + s / 2); g.addColorStop(0, '#f3b27a'); g.addColorStop(0.45, '#c86a8a'); g.addColorStop(0.46, '#4a3a6a'); g.addColorStop(1, '#2a2440'); return g; };
+      const piece = (x, tab) => {
+        const r = s * 0.16; c.beginPath(); c.moveTo(x, y - s / 2); c.lineTo(x + s, y - s / 2);
+        if (tab) { c.lineTo(x + s, y - r * 0.7); c.arc(x + s + r * 0.6, y, r, Math.PI * 1.2, Math.PI * 0.8, false); c.lineTo(x + s, y + s / 2); }
+        else { c.lineTo(x + s, y + s / 2); }
+        c.lineTo(x, y + s / 2);
+        if (!tab) { c.lineTo(x, y + r * 0.7); c.arc(x + r * 0.6, y, r, Math.PI * 0.8, Math.PI * 1.2, true); }
+        c.closePath(); c.fillStyle = paint(x); c.fill(); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.2; c.stroke();
+      };
+      piece(W / 2 - s - gap, true); piece(W / 2 + gap, false);
+      if (t >= 0.6 && !st.fired) { st.fired = true; st.parts = fxParts(st.key, W / 2, y, s); st.tb = t; }
+      if (t < 0.6) st.fired = false;
+      if (st.fired && st.parts) {
+        const tt = t - st.tb, S = s * 1.8;
+        for (const p of st.parts) {
+          const q = (tt - (p.d || 0)) / p.dur; if (q < 0 || q > 1) continue;
+          c.globalAlpha = 1 - q; c.fillStyle = p.c; c.strokeStyle = p.c;
+          if (p.ring) { c.lineWidth = S * 0.05 * (1 - q); c.beginPath(); c.arc(p.x, p.y, S * (0.1 + q * 0.55), 0, 6.283); c.stroke(); continue; }
+          const ee = 1 - Math.pow(1 - q, 2), x = p.x + p.vx * ee * S, yy = p.y + p.vy * ee * S + (p.g || 0) * q * q * S;
+          if (p.sh === 'petal') { c.save(); c.translate(x, yy); c.rotate(q * 6 + p.vx); c.beginPath(); c.ellipse(0, 0, S * 0.06, S * 0.03, 0, 0, 6.283); c.fill(); c.restore(); }
+          else if (p.sh === 'sq') { const r = S * p.r; c.fillRect(x - r / 2, yy - r / 2, r, r); }
+          else if (p.sh === 'star') { const R = S * p.r * (1 - q * 0.4); c.save(); c.translate(x, yy); c.rotate(q * 3); c.beginPath(); for (let i = 0; i < 10; i++) { const rr = i % 2 ? R * 0.45 : R, aa = (i * Math.PI) / 5; c.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr); } c.closePath(); c.fill(); c.restore(); }
+          else { c.beginPath(); c.arc(x, yy, S * p.r * (1 - q * 0.5), 0, 6.283); c.fill(); }
+        }
+        c.globalAlpha = 1;
+      }
+    }
+    fxRaf = fxCanvases.size ? requestAnimationFrame(fxFrame) : 0;
+  }
+  ui.fxPreview = function (cv, key) {
+    cv._fx = { key, t0: performance.now() / 1000 - Math.random() * 1.5 };
+    fxCanvases.add(cv); if (!fxRaf) fxRaf = requestAnimationFrame(fxFrame);
+  };
+  /* foto de perfil: el retrato pintado del aspecto que cada jugador ha elegido, con el color de su marco */
+  const FRAME_COL = (ui.FRAME_COL = { bronce: '#a0703a', plata: '#c8c8d0', oro: '#f2c45a', arcano: '#b88cff', fractura: '#63e2d4', rubi: '#e0425a', esmeralda: '#3fcf7a', zafiro: '#3f7cff', obsidiana: '#2b2233', aurora: 'conic-gradient(#63e2d4,#b88cff,#ff7fc8,#f2c45a,#63e2d4)' });
+  ui.avatar = function (o = {}, cls = '') {
+    const img = (NX.brand.SKIN_IMG && NX.brand.SKIN_IMG[o.skin]) || 'assets/art/vesper-etapa4.webp';
+    return `<span class="pav ${cls}" style="--fr:${FRAME_COL[o.frame] || FRAME_COL.bronce}"><span style="background-image:url('${img}')"></span></span>`;
+  };
 
   /* ---------- cartas ---------- */
   ui.cardHTML = function (c, opts = {}) {

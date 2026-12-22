@@ -83,7 +83,7 @@
     const back = id && id !== 'menu' && id !== 'title';
     h.innerHTML = `<div class="hl">${back ? `<button class="hbtn back" id="hBack" aria-label="${esc(t('back'))}">${I('back')}<kbd>Esc</kbd></button><span class="crumb">${esc(id === 'world' && NX.screens.curWorld && NX.screens.curWorld.event ? NX.L({ es: 'Evento', en: 'Event' }) : t(NAMES[id] || 'menu.campaign'))}</span>` : ''}</div>
       <div class="hr">
-        <button class="lvl" id="hLvl" title="${esc(L(li.rank))}"><span class="hav">${sh.vesperBust()}</span><span class="badge rk">${NX.brand.rankImg(li.L)}<b>${li.L}</b></span><span class="who"><b>${esc(P.name || L({ es: 'Restaurador', en: 'Restorer' }))}</b><i><em style="width:${(li.pct * 100).toFixed(1)}%"></em></i><small>${esc(L(li.rank))}</small></span></button>
+        <button class="lvl" id="hLvl" title="${esc(L(li.rank))}"><span class="hav">${ui.avatar(P.equip)}</span><span class="badge rk">${NX.brand.rankImg(li.L)}<b>${li.L}</b></span><span class="who"><b>${esc(P.name || L({ es: 'Restaurador', en: 'Restorer' }))}</b><i><em style="width:${(li.pct * 100).toFixed(1)}%"></em></i><small>${esc(L(li.rank))}</small></span></button>
         <span class="cur" data-cur="coins" title="${esc(t('coins'))}">${I('coin')}<b>${NX.fmtNum(P.coins)}</b></span>
         <span class="cur rift" data-cur="shards" title="${esc(t('shards'))}">${I('shard')}<b>${NX.fmtNum(P.shards)}</b></span>
         <span class="cur dust" data-cur="dust" title="${esc(t('dust'))}">${I('dust')}<b>${NX.fmtNum(P.dust)}</b></span>

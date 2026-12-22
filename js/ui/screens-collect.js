@@ -152,9 +152,9 @@
   /* ======================= TIENDA ======================= */
   /* Todo se paga con monedas o fragmentos ganados jugando: no hay dinero real. */
   let shopTab = 'packs';
-  const SHOP_TABS = [['look', { es: 'Tienda del día', en: 'Daily shop' }], ['packs', { es: 'Sobres', en: 'Packs' }], ['table', { es: 'Mesa y partida', en: 'Table & play' }]];
-  const SWC = { table: { mundo: 'conic-gradient(#4a3022 0 25%,#80a0b8 0 50%,#3e1e52 0 75%,#c0965e 0)', nogal: '#4a3022', roble: '#b08356', fieltro: '#1f4a37', pizarra: '#2a3036', lino: '#d9cdb8', noche: '#16161d', terracota: '#8c4a30' }, fx: { destello: '#f3dca4', ondas: '#63e2d4', petalos: '#ff9ec8', luciernagas: '#d8ff7a' }, snd: { madera: '#8a5a30', suave: '#b8a0e0', cristal: '#bfe8ff' } };
-  const KIND = { skin: { es: 'Aspecto', en: 'Look' }, aura: { es: 'Aura', en: 'Aura' }, acc: { es: 'Accesorio', en: 'Accessory' }, table: { es: 'Mesa', en: 'Table' }, fx: { es: 'Efecto de encaje', en: 'Snap effect' }, snd: { es: 'Sonido de pieza', en: 'Piece sound' } };
+  const SHOP_TABS = [['look', { es: 'Tienda del día', en: 'Daily shop' }], ['packs', { es: 'Sobres', en: 'Packs' }], ['table', { es: 'Mesas', en: 'Tables' }], ['frame', { es: 'Marcos de perfil', en: 'Profile frames' }], ['fx', { es: 'Efectos y sonidos', en: 'Effects & sounds' }]];
+  const SWC = { table: { mundo: 'conic-gradient(#4a3022 0 25%,#80a0b8 0 50%,#3e1e52 0 75%,#c0965e 0)', nogal: '#4a3022', roble: '#b08356', fieltro: '#1f4a37', pizarra: '#2a3036', lino: '#d9cdb8', noche: '#16161d', terracota: '#8c4a30' }, fx: { destello: '#f3dca4', ondas: '#63e2d4', petalos: '#ff9ec8', luciernagas: '#d8ff7a', nieve: '#ffffff', burbujas: '#7ff0e0', chispas: '#ff8a3c', estrellas: '#ffd166', confeti: '#ff5a7a' }, snd: { madera: '#8a5a30', suave: '#b8a0e0', cristal: '#bfe8ff' } };
+  const KIND = { skin: { es: 'Aspecto', en: 'Look' }, aura: { es: 'Aura', en: 'Aura' }, acc: { es: 'Accesorio', en: 'Accessory' }, table: { es: 'Mesa', en: 'Table' }, frame: { es: 'Marco de perfil', en: 'Profile frame' }, fx: { es: 'Efecto de encaje', en: 'Snap effect' }, snd: { es: 'Sonido de pieza', en: 'Piece sound' } };
   ui.register('packs', {
     music: 'galeria', amb: 'santuario',
     show(el, arg) {
@@ -199,7 +199,7 @@
       return;
     }
     if (shopTab === 'look') return dailyShopBody(el, box);
-    const kinds = ['table', 'fx', 'snd'];
+    const kinds = shopTab === 'table' ? ['table'] : shopTab === 'frame' ? ['frame'] : ['fx', 'snd'];
     const items = NX.profile.COSMETICS.filter((c) => kinds.includes(c.kind) && (c.coins || c.shards));
     const earned = NX.profile.COSMETICS.filter((c) => kinds.includes(c.kind) && !c.coins && !c.shards && !c.free);
     const prev = (c) => {
@@ -209,6 +209,8 @@
       if (c.kind === 'acc') return NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), aura: P.equip.aura, acc: { [c.key]: 1 }, still: true });
       const col = (SWC[c.kind] || {})[c.key] || '#555';
       if (c.kind === 'table') return `<canvas class="swatch mesa" data-mesa="${c.key}" width="180" height="120"></canvas>`;
+      if (c.kind === 'frame') return `<span class="fr-prev" style="--frb:${ui.FRAME_COL[c.key] || '#a0703a'}">${ui.avatar({ skin: P.equip.skin, frame: c.key })}</span>`;
+      if (c.kind === 'fx') return `<canvas class="fxprev" data-fx="${c.key}" width="180" height="120"></canvas>`;
       return `<span class="swatch round" style="background:radial-gradient(circle,${col},transparent 70%)">${I(c.kind === 'snd' ? 'sound' : 'star')}</span>`;
     };
     const nm = (c) => (c.kind === 'skin' ? L(NX.brand.SKINS[c.key].name) : c.kind === 'table' ? L(ui.TABLE_NAMES[c.key]) : c.name ? L(c.name) : c.key);
@@ -217,8 +219,9 @@
         ${own ? `<span class="owned-tag">✓ ${L({ es: 'Comprado', en: 'Owned' })}</span>${c.kind === 'snd' ? `<button class="btn sm" data-try="${c.key}">${L({ es: 'Escuchar', en: 'Listen' })}</button>` : ''}`
         : `<div class="row" style="justify-content:center">${c.kind === 'snd' ? `<button class="btn sm" data-try="${c.key}">${L({ es: 'Escuchar', en: 'Listen' })}</button>` : ''}<button class="btn sm ${can ? 'pri' : ''}" data-cbuy="${c.id}" ${can ? '' : 'disabled'}>${c.coins ? I('coin') + c.coins : I('shard') + c.shards}</button></div>`}</div>`; }).join('')}</div>
       ${earned.length ? `<h3 style="margin:28px 0 10px">${L({ es: 'Se consiguen jugando', en: 'Earned by playing' })}</h3><div class="earned">${earned.map((c) => `<span class="chip ${P.owned.includes(c.id) ? 'gold' : ''}">${P.owned.includes(c.id) ? '✓' : I('lock')} ${esc(nm(c))} · <span class="muted">${esc(howTo(c))}</span></span>`).join('')}</div>` : ''}
-      <p class="muted" style="font-size:14px;margin-top:18px">${L({ es: 'Lo que compres se equipa en Personalización.', en: 'Equip what you buy in Customisation.' })} <button class="link" data-go="custom">${t('menu.custom')} ›</button></p>`;
+      <p class="muted" style="font-size:14px;margin-top:18px">${L({ es: 'Lo que compres aparece en tu Inventario.', en: 'What you buy goes to your Inventory.' })} <button class="link" data-go="custom">${t('menu.custom')} ›</button></p>`;
     box.querySelectorAll('canvas[data-mesa]').forEach((cv, i) => setTimeout(() => NX.mesas.preview(cv, cv.dataset.mesa), 30 * i));
+    box.querySelectorAll('canvas[data-fx]').forEach((cv) => ui.fxPreview(cv, cv.dataset.fx));
     box.querySelectorAll('[data-try]').forEach((b) => (b.onclick = () => { const cur = NX.audio.get().snd; NX.audio.set({ snd: b.dataset.try }); NX.audio.play('snap', 2); setTimeout(() => NX.audio.set({ snd: cur }), 600); }));
     box.querySelectorAll('[data-cbuy]').forEach((b) => (b.onclick = async () => {
       const c = NX.profile.COSMETICS.find((x) => x.id === b.dataset.cbuy);
@@ -243,13 +246,13 @@
       return `<button class="ftile r-${RARK[c.rar]} ${big ? 'big' : ''} ${own ? 'owned' : ''}" data-ft="${c.id}" aria-label="${esc(cosName(c))}">
         <span class="ft-pv">${cosPreview(c, P, big)}</span>
         <span class="ft-info"><small>${esc(t('r' + c.rar))} · ${esc(L(KIND[c.kind]))}</small><b>${esc(cosName(c))}</b>
-        <span class="ft-price ${own ? '' : can ? '' : 'poor'}">${own ? '✓ ' + L({ es: 'En tu taquilla', en: 'In your locker' }) : I('coin') + ' ' + NX.fmtNum(c.coins)}</span></span></button>`; };
+        <span class="ft-price ${own ? '' : can ? '' : 'poor'}">${own ? '✓ ' + L({ es: 'En tu inventario', en: 'In your inventory' }) : I('coin') + ' ' + NX.fmtNum(c.coins)}</span></span></button>`; };
     box.innerHTML = `<div class="dshop">
       <div class="ds-head">
         <span class="ds-clock">${L({ es: 'Se renueva en', en: 'Refreshes in' })} <b id="dsClock">--:--:--</b></span></div>
       <h3 class="pk-group">${L({ es: 'Destacados', en: 'Featured' })}</h3><div class="ft-row feat">${D.featured.map((id) => tile(byId(id), true)).join('')}</div>
       <h3 class="pk-group">${L({ es: 'Diarios', en: 'Daily' })}</h3><div class="ft-row">${D.daily.map((id) => tile(byId(id), false)).join('')}</div>
-      <p style="margin-top:18px"><button class="link" data-go="custom">${L({ es: 'Ir a tu taquilla', en: 'Go to your locker' })} ›</button></p></div>`;
+      <p style="margin-top:18px"><button class="link" data-go="custom">${L({ es: 'Ir a tu Inventario', en: 'Go to your Inventory' })} ›</button></p></div>`;
     clearInterval(shopClock);
     const tick = () => { const c = box.querySelector('#dsClock'); if (!c) return clearInterval(shopClock); let s = Math.max(0, Math.floor((D.endsAt - Date.now()) / 1000)); if (s <= 0) { clearInterval(shopClock); return shopBody(el); } const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); s %= 60; c.textContent = [h, m, s].map((x) => String(x).padStart(2, '0')).join(':'); };
     tick(); shopClock = setInterval(tick, 1000);
@@ -259,7 +262,7 @@
   function cosModal(el, c) {
     const P = NX.profile.get(), own = P.owned.includes(c.id), can = P.coins >= c.coins;
     const m = ui.modal(`<div class="ftmodal r-${RARK[c.rar]}"><div class="ft-pv">${cosPreview(c, P, true)}</div><div class="sp"><small class="ft-rar">${esc(t('r' + c.rar))} · ${esc(L(KIND[c.kind]))}</small><h2>${esc(cosName(c))}</h2>
-      <p class="muted">${own ? L({ es: 'Ya es tuyo. Equípalo en tu taquilla (Personalización).', en: 'Already yours. Equip it in your locker (Customisation).' }) : L({ es: `Cuesta ${NX.fmtNum(c.coins)} monedas. Tienes ${NX.fmtNum(P.coins)}.`, en: `Costs ${NX.fmtNum(c.coins)} coins. You have ${NX.fmtNum(P.coins)}.` })}</p>
+      <p class="muted">${own ? L({ es: 'Ya es tuyo. Equípalo en tu Inventario.', en: 'Already yours. Equip it in your locker (Customisation).' }) : L({ es: `Cuesta ${NX.fmtNum(c.coins)} monedas. Tienes ${NX.fmtNum(P.coins)}.`, en: `Costs ${NX.fmtNum(c.coins)} coins. You have ${NX.fmtNum(P.coins)}.` })}</p>
       <div class="acts"><button class="btn" id="ftX">${t('close')}</button>${own ? `<button class="btn pri" id="ftEq">${L({ es: 'Equipar', en: 'Equip' })}</button>` : `<button class="btn pri" id="ftBuy" ${can ? '' : 'disabled'}>${I('coin')} ${L({ es: 'Comprar', en: 'Buy' })} · ${NX.fmtNum(c.coins)}</button>`}</div></div></div>`);
     m.querySelector('#ftX').onclick = ui.closeModal;
     const eq = m.querySelector('#ftEq'); if (eq) eq.onclick = () => { NX.profile.equip(c.id); NX.audio.play('equip'); ui.closeModal(); NX.shell.renderHud(); };

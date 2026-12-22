@@ -429,6 +429,7 @@
           const x = f.x + f.vx * e * s, y = f.y + f.vy * e * s + (f.grav || 0) * t * t * s;
           ctx.globalAlpha = 1 - t; ctx.fillStyle = f.color;
           if (f.shape === 'petal') { ctx.save(); ctx.translate(x, y); ctx.rotate(t * 6 + f.vx); ctx.beginPath(); ctx.ellipse(0, 0, s * 0.06, s * 0.03, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+          else if (f.shape === 'star') { const R = s * (f.size || 0.05) * (1 - t * 0.4); ctx.save(); ctx.translate(x, y); ctx.rotate(t * 3); ctx.beginPath(); for (let k = 0; k < 10; k++) { const rr = k % 2 ? R * 0.45 : R, aa = (k * Math.PI) / 5; ctx.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr); } ctx.closePath(); ctx.fill(); ctx.restore(); }
           else if (f.shape === 'sq') { const q = s * (f.size || 0.06); ctx.fillRect(x - q / 2, y - q / 2, q, q); }
           else { ctx.beginPath(); ctx.arc(x, y, s * f.size * (1 - t * 0.5), 0, TAU); ctx.fill(); }
         } else if (f.type === 'hint') {
@@ -455,13 +456,18 @@
     _burst(x, y, strong) {
       if (this.reduced) { this.effects.push({ type: 'ring', x, y, t0: performance.now(), dur: 350, color: '#ffe3a3' }); return; }
       const now = performance.now(), fx = this.fx;
-      const cols = { destello: ['#fff3c4', '#ffd166', '#ffb36b'], ondas: ['#9be7ff', '#d6f6ff'], petalos: ['#ffb7c9', '#ffd1dc', '#ff8fab'], luciernagas: ['#e6ff8a', '#c5ff5a'] }[fx] || ['#fff3c4'];
+      const cols = { destello: ['#fff3c4', '#ffd166', '#ffb36b'], ondas: ['#9be7ff', '#d6f6ff'], petalos: ['#ffb7c9', '#ffd1dc', '#ff8fab'], luciernagas: ['#e6ff8a', '#c5ff5a'], nieve: ['#ffffff', '#e4f4ff'], burbujas: ['#bff7ff', '#7ff0e0'], chispas: ['#ffd27a', '#ff8a3c', '#ff5a1f'], estrellas: ['#fff1b8', '#ffd166'], confeti: ['#ff5a7a', '#ffd166', '#63e2d4', '#b88cff', '#7cff8a'] }[fx] || ['#fff3c4'];
       if (fx === 'ondas') { for (let i = 0; i < 3; i++) this.effects.push({ type: 'ring', x, y, t0: now + i * 90, dur: 600, color: cols[i % 2] }); return; }
       this.effects.push({ type: 'ring', x, y, t0: now, dur: 420, color: cols[0] });
       const n = strong ? 14 : 8;
       for (let i = 0; i < n; i++) {
         const a = Math.random() * TAU, v = 0.3 + Math.random() * 0.5;
-        if (fx === 'petalos') this.effects.push({ type: 'p', shape: 'petal', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.5 - 0.2, grav: 0.8, t0: now, dur: 900, color: cols[i % 3] });
+        if (fx === 'nieve') this.effects.push({ type: 'p', x: x + (Math.random() - 0.5) * this.s * 0.8, y: y - this.s * 0.3, vx: (Math.random() - 0.5) * 0.3, vy: 0.2 + Math.random() * 0.4, t0: now, dur: 1100, size: 0.025 + Math.random() * 0.02, color: cols[i % 2] });
+        else if (fx === 'burbujas') this.effects.push({ type: 'ring', x: x + (Math.random() - 0.5) * this.s * 0.6, y: y - Math.random() * this.s * 0.6, t0: now + i * 40, dur: 700, color: cols[i % 2] });
+        else if (fx === 'chispas') this.effects.push({ type: 'p', x, y, vx: Math.cos(a) * v * 1.4, vy: -0.5 - Math.random() * 0.9, grav: 1.4, t0: now, dur: 700, size: 0.018, color: cols[i % 3] });
+        else if (fx === 'estrellas') this.effects.push({ type: 'p', shape: 'star', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t0: now, dur: 800, size: 0.05, color: cols[i % 2] });
+        else if (fx === 'confeti') this.effects.push({ type: 'p', shape: 'sq', x, y, vx: Math.cos(a) * v * 1.2, vy: Math.sin(a) * v - 0.6, grav: 1.2, t0: now, dur: 900, size: 0.05, color: cols[i % 5] });
+        else if (fx === 'petalos') this.effects.push({ type: 'p', shape: 'petal', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.5 - 0.2, grav: 0.8, t0: now, dur: 900, color: cols[i % 3] });
         else if (fx === 'luciernagas') this.effects.push({ type: 'p', x, y, vx: (Math.random() - 0.5) * 0.5, vy: -0.4 - Math.random() * 0.6, t0: now, dur: 1200, size: 0.035, color: cols[i % 2] });
         else this.effects.push({ type: 'p', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t0: now, dur: 520, size: 0.03, color: cols[i % 3] });
       }
