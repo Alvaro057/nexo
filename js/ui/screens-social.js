@@ -98,28 +98,47 @@
             <div id="dBoard" style="margin-top:12px"></div></div>
           <div class="orn box"><h3>${t('chal.missions')} · ${t('chal.dailyM')}</h3>${ms.daily.map(mrow).join('')}<h3 style="margin-top:18px">${t('chal.missions')} · ${t('chal.weekly')}</h3>${ms.weekly.map(mrow).join('')}</div>
         </div>
-        <h2 style="margin:30px 0 12px">${t('chal.events')}</h2><div class="chal">${Object.entries(NX.catalog.EVENTS).map(([id, e]) => {
-          const on = ev === id, cards = NX.catalog.cards.filter((c) => c.event === id);
-          const fmt = (d) => new Date(2000, d[0] - 1, d[1]).toLocaleDateString(NX.i18n.lang, { day: 'numeric', month: 'long' });
-          return `<div class="event orn" ${on ? 'style="border-color:var(--gold)"' : ''}><canvas data-ev="${id}"></canvas><h3 style="font-size:26px">${esc(L(e.name))}</h3><p class="muted">${fmt(e.from)} – ${fmt(e.to)}${on ? ` · <b class="gold">${L({ es: 'Activo ahora', en: 'Live now' })}</b>` : ''}</p>
-            ${on ? `<p>${L({ es: 'Puzles de temporada, música propia y el Sobre de Temporada con sus ilustraciones. Cada puzle de evento da +15 fragmentos.', en: 'Seasonal puzzles, their own music and the Seasonal Pack with its illustrations. Each event puzzle gives +15 shards.' })}</p><div class="row">${(cards.length ? cards : [null, null, null]).slice(0, 4).map((c, i) => `<button class="btn sm" data-evp="${id}:${c ? c.id : 'gen' + i}">${c ? esc(L(c.title)).slice(0, 26) : L({ es: 'Puzle ', en: 'Puzzle ' }) + (i + 1)}</button>`).join('')}</div>` : `<p class="muted">${L({ es: 'Este evento volverá en esas fechas.', en: 'This event returns on those dates.' })}</p>`}</div>`;
-        }).join('')}</div>
+        ${S.eventSection(ev, P)}
         <h2 style="margin:30px 0 12px">${t('chal.ach')} · ${Object.keys(P.ach).length}/${NX.profile.ACH.length}</h2>
         <div class="orn box" style="columns:2 320px;column-gap:28px">${NX.profile.ACH.map((a) => `<div class="ach ${P.ach[a.id] ? 'ok' : 'lock'}" style="break-inside:avoid"><span class="ic">${I(P.ach[a.id] ? 'star' : 'lock')}</span><div><b>${esc(L(a.name))}</b><br><small>${esc(L(a.desc))} · ${esc(ui.gotText(Object.entries(a.reward).flatMap(([k, v]) => (k === 'packs' ? Object.entries(v).map(([x, y]) => ['pack', x, y]) : k === 'title' ? [['title', v]] : v ? [[k, v]] : []))))}</small></div></div>`).join('')}</div></div>`;
       ui.thumbs(el);
       el.querySelector('#dGo').onclick = S.startDaily;
       el.querySelectorAll('[data-claim]').forEach((b) => (b.onclick = () => { const got = NX.profile.claim(b.dataset.claim); if (got) { NX.audio.play('coin'); ui.toast(ui.gotText(got), 'gold'); NX.shell.flyGot(got, b); ui.go('chal', null, { instant: true }); } }));
-      el.querySelectorAll('[data-ev]').forEach((cv) => { const id = cv.dataset.ev, gen = { navidad: 'winterVillage', halloween: 'pumpkinNight', verano: 'summerBeach' }[id]; cv.width = 640; cv.height = 300; try { const g = NX.art.scene(gen, 7, 640, 300); const x = cv.getContext('2d'); x.drawImage(g, 0, 0); x.fillStyle = 'rgba(20,15,28,.62)'; x.fillRect(0, 0, 640, 300); } catch (e) {} });
-      el.querySelectorAll('[data-evp]').forEach((b) => (b.onclick = () => startEvent(...b.dataset.evp.split(/:(.+)/))));
+      S.bindEvent(el);
       dailyBoard(el.querySelector('#dBoard'), day);
     },
   });
+  /* ---------- evento de temporada: solo se muestra el activo ---------- */
+  let evSize = 100;
+  const evDate = (d) => new Date(2000, d[0] - 1, d[1]).toLocaleDateString(NX.i18n.lang, { day: 'numeric', month: 'long' });
+  S.eventSection = function (ev, P) {
+    const E = NX.catalog.EVENTS, others = Object.entries(E).filter(([id]) => id !== ev);
+    const next = others.map(([id, e]) => `<b>${esc(L(e.name))}</b> <span class="muted">(${evDate(e.from)} – ${evDate(e.to)})</span>`).join(' · ');
+    if (!ev) return `<h2 style="margin:30px 0 12px">${t('chal.events')}</h2><div class="orn box"><p>${L({ es: 'Ahora no hay ningún evento. Próximos:', en: 'No event right now. Coming up:' })} ${next}</p></div>`;
+    const e = E[ev], cards = NX.catalog.cards.filter((c) => c.event === ev), have = cards.filter((c) => P.cards[c.id]).length;
+    const hero = cards.find((c) => c.id.startsWith('a:')) || cards[0];
+    return `<section class="evlive" style="${hero && hero.src.t === 'art' ? `background-image:linear-gradient(180deg,rgba(40,8,14,.86),rgba(14,10,20,.94) 55%),url('assets/art/${hero.src.id}')` : ''}">
+      <div class="ev-head"><span class="ev-tag">${L({ es: 'Evento de temporada', en: 'Seasonal event' })}</span><h2>${esc(L(e.name))}</h2>
+        <p>${L({ es: `Hasta el ${evDate(e.to)}. Monta sus puzles para ganar cada ilustración (+15 fragmentos la primera vez). Música propia y el Sobre de Evento en la tienda.`, en: `Until ${evDate(e.to)}. Build its puzzles to win each illustration (+15 shards the first time). Its own music and the Event Pack in the shop.` })}</p>
+        <div class="row" style="gap:10px;flex-wrap:wrap"><span class="ds-clock">${L({ es: 'Termina en', en: 'Ends in' })} <b id="evClock">—</b></span><span class="ds-clock">${L({ es: `Tienes ${have} de ${cards.length}`, en: `You have ${have} of ${cards.length}` })}</span></div></div>
+      <div class="row ev-size" style="gap:6px;margin-top:14px;align-items:center"><span class="muted" style="font-size:13.5px">${L({ es: 'Tamaño', en: 'Size' })}:</span>${[50, 100, 200, 500, 1000].map((n) => `<button class="pill ${evSize === n ? 'on' : ''}" data-evn="${n}">${n}</button>`).join('')}</div>
+      <div class="ev-grid">${cards.map((c) => `<button class="ev-p ${P.cards[c.id] ? 'got' : ''}" data-evp="${ev}:${c.id}" title="${esc(L(c.title))}"><span class="thumb" data-thumb="${c.id}"></span><b>${esc(L(c.title))}</b>${P.cards[c.id] ? '<i>✓</i>' : ''}</button>`).join('')}</div>
+      <p class="muted" style="margin:14px 0 0;font-size:13.5px">${L({ es: 'Próximos eventos:', en: 'Coming up:' })} ${next}</p></section>`;
+  };
+  S.bindEvent = function (el) {
+    el.querySelectorAll('[data-evn]').forEach((b) => (b.onclick = () => { evSize = +b.dataset.evn; el.querySelectorAll('[data-evn]').forEach((x) => x.classList.toggle('on', x === b)); NX.audio.play('ui'); }));
+    el.querySelectorAll('[data-evp]').forEach((b) => (b.onclick = () => startEvent(...b.dataset.evp.split(/:(.+)/))));
+    const ck = el.querySelector('#evClock'), ev = NX.catalog.activeEvent(); if (!ck || !ev) return;
+    const end = NX.catalog.eventEnds(ev);
+    const tick = () => { if (!document.body.contains(ck)) return clearInterval(tm); let s = Math.max(0, Math.floor((end - Date.now()) / 1000)); const d = Math.floor(s / 86400); s %= 86400; const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); ck.textContent = (d ? d + (NX.i18n.lang === 'es' ? ' d ' : ' d ') : '') + `${h} h ${String(m).padStart(2, '0')} min`; };
+    const tm = setInterval(tick, 30000); tick();
+  };
   async function startEvent(id, ref) {
     const gen = { navidad: 'winterVillage', halloween: 'pumpkinNight', verano: 'summerBeach' }[id];
     let req;
     if (ref.startsWith('gen')) { const k = +ref.slice(3); req = { src: { t: 'proc', gen, fx: ['oleo', 'acuarela', 'cuento'][k % 3] }, seed: 1000 + k + new Date().getFullYear(), title: { es: 'Postal de temporada ' + (k + 1), en: 'Season postcard ' + (k + 1) }, aspect: 4 / 3, key: 'ev:' + id + ':' + k }; }
     else { const c = NX.catalog.byId.get(ref); req = { src: c.src, title: c.title, card: c.id, key: 'ev:' + c.id }; }
-    const cfg = await NX.game.make({ ...req, mode: 'event', event: id, n: 100, back: 'chal' });
+    const cfg = await NX.game.make({ ...req, mode: 'event', event: id, n: evSize, back: 'chal' });
     NX.game.start(cfg);
   }
   async function dailyBoard(box, day) {

@@ -146,3 +146,12 @@ Aspectos, auras y accesorios tienen rareza, de común (0) a mítica (5), con los
 La selección es la misma para todos los jugadores ese día y se renueva a medianoche. `buy()` solo acepta lo que está hoy a la venta (`forSale`). Las mesas, los efectos y los sonidos siguen siempre a la venta, y los aspectos de los mundos son exclusivos de la campaña.
 
 Los retratos pintados se registran en `NX.brand.SKIN_IMG`. Hasta que lleguen, el aspecto se dibuja con el Vesper vectorial.
+
+### Eventos de temporada
+Solo se muestra el evento activo (`NX.catalog.activeEvent()`):
+- **Menú:** un aviso con su imagen.
+- **Desafíos:** una sección con todos sus puzles en miniatura, el tamaño a elegir, tu progreso y una cuenta atrás hasta `eventEnds()`. Los demás eventos aparecen solo como una línea de «próximos eventos».
+- **Álbum:** muestra la colección del evento activo y las de eventos pasados de los que ya tienes alguna carta.
+- **Tienda:** el Sobre de Evento solo se vende mientras dura.
+
+Cada evento puede tener ilustraciones propias en `C.EVENT_ART`. Navidad tiene 7, como cartas `a:navidad-*.jpg`, además de las 4 litografías de Currier & Ives. Montar un puzle de evento regala su carta, más 15 fragmentos la primera vez.

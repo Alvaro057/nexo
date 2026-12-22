@@ -36,6 +36,24 @@
     verano: { name: L('Verano Eterno', 'Endless Summer'), from: [6, 21], to: [9, 15] },
   };
   C.EVENTS = EVENTS;
+  // Ilustraciones propias de cada evento ('a:archivo'): solo se juegan mientras dura su evento
+  C.EVENT_ART = {
+    navidad: [
+      ['navidad-natividad.jpg', L('La primera Nochebuena', 'The first Christmas Eve'), 4],
+      ['navidad-cabana.jpg', L('Navidad en la cabaña nevada', 'Christmas in the snowy cabin'), 2],
+      ['navidad-mercado.jpg', L('Mercado de invierno del castillo', 'Winter market by the castle'), 3],
+      ['navidad-aldea.jpg', L('Aldea alpina en Nochebuena', 'Alpine village on Christmas Eve'), 2],
+      ['navidad-taller.jpg', L('El taller de juguetes', 'The toy workshop'), 3],
+      ['navidad-capilla.jpg', L('La capilla del bosque', 'The forest chapel'), 1],
+      ['navidad-panaderia.jpg', L('La panadería de Navidad', 'The Christmas bakery'), 1],
+    ],
+  };
+  // fecha de fin del evento activo (para la cuenta atrás)
+  C.eventEnds = function (id, d = new Date()) {
+    const e = EVENTS[id]; if (!e) return 0;
+    let y = d.getFullYear(); if (e.to[0] < e.from[0] && d.getMonth() + 1 >= e.from[0]) y++;
+    return new Date(y, e.to[0] - 1, e.to[1], 23, 59, 59).getTime();
+  };
   C.activeEvent = function (d = new Date()) {
     const md = (d.getMonth() + 1) * 100 + d.getDate();
     for (const [id, e] of Object.entries(EVENTS)) {
@@ -76,6 +94,9 @@
       if (!ref.startsWith('a:')) continue;
       add({ id: ref, src: C.ref(ref), title: p.title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar: p.rar, world: w.id, story: true, styles: ['fantastico'], coll: 'w:' + w.id, w: 1536, h: 1024, campaign: p.id });
     }
+    // ilustraciones de los eventos
+    for (const [ev, list] of Object.entries(C.EVENT_ART)) for (const [file, title, rar] of list)
+      add({ id: 'a:' + file, src: C.ref('a:' + file), title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar, event: ev, styles: ['fantastico'], coll: 'ev:' + ev, w: 1536, h: 1024 });
     // museo
     for (const m of NX.MUSEUM) {
       const s = msrc[m.id] || {};
@@ -113,7 +134,9 @@
     for (const w of NX.WORLDS) list.push({ id: 'i:' + w.id, group: 'inspo', name: w.name, cards: C.cards.filter((c) => c.world === w.id && !c.id.startsWith('a:') && !c.museum) });
     list.push({ id: 'museo', group: 'museum', name: L('Museo del Multiverso', 'Museum of the Multiverse'), cards: C.cards.filter((c) => c.museum) });
     for (const s of NX.styles.LIST) list.push({ id: 's:' + s.id, group: 'style', name: { es: s.es, en: s.en }, cards: C.cards.filter((c) => c.styles && c.styles.includes(s.id)) });
-    for (const [id, e] of Object.entries(EVENTS)) list.push({ id: 'ev:' + id, group: 'event', name: e.name, cards: C.cards.filter((c) => c.event === id) });
+    // solo el evento de la temporada, o los pasados de los que ya tienes alguna carta
+    const own = (NX.profile && NX.profile.get().cards) || {}, live = C.activeEvent();
+    for (const [id, e] of Object.entries(EVENTS)) { const cards = C.cards.filter((c) => c.event === id); if (id === live || cards.some((c) => own[c.id])) list.push({ id: 'ev:' + id, group: 'event', name: e.name, cards }); }
     return list.filter((c) => c.cards.length);
   };
   C.name = (c) => NX.L(c.title);

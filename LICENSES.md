@@ -313,3 +313,6 @@ Reproducciones fotográficas fieles de obras bidimensionales en dominio público
 | Nenúfares y puente japonés | Claude Monet | 1899 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Water_Lilies_and_Japanese_Bridge.jpg) |
 | Viento del sur, cielo despejado (Fuji rojo) | Katsushika Hokusai | c. 1830–1832 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Red_Fuji_southern_wind_clear_morning.jpg) |
 <!-- fin obras famosas -->
+
+## Evento de Navidad (ilustraciones propias)
+Siete ilustraciones creadas para el proyecto por su autor (generadas con ChatGPT a partir de sus indicaciones) y usadas como puzles del evento «Invierno del Nexo»: `assets/art/navidad-natividad.jpg`, `navidad-cabana.jpg`, `navidad-mercado.jpg`, `navidad-aldea.jpg`, `navidad-taller.jpg`, `navidad-capilla.jpg` y `navidad-panaderia.jpg`. Licencia: NEXO · original art.

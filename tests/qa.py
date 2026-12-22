@@ -458,7 +458,19 @@ async def t_shop(b):
     check('La Tienda del día muestra los 8 artículos con cuenta atrás', n == 8 and await pg.evaluate("/\\d\\d:\\d\\d:\\d\\d/.test(document.querySelector('#dsClock').textContent)"), n)
     await pg.context.close()
 
-GROUPS = dict(boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills, shop=t_shop)
+async def t_event(b):
+    pg = await page(b)
+    r = await pg.evaluate("""(()=>{const C=NX.catalog;const ev=C.activeEvent(new Date(2026,11,22)),none=C.activeEvent(new Date(2026,2,10));
+      const art=C.cards.filter(c=>c.event==='navidad'&&c.id.startsWith('a:'));const pool=NX.packs.poolOf('temporada');
+      return {ev,none,art:art.length,inPack:art.every(c=>pool.includes(c)),ends:new Date(C.eventEnds('navidad',new Date(2026,11,22))).toISOString().slice(0,10)}})()""")
+    check('Evento de Navidad: 7 ilustraciones propias, en el Sobre de Evento, activo en diciembre y no en marzo', r['ev'] == 'navidad' and r['none'] is None and r['art'] == 7 and r['inPack'], r)
+    await pg.evaluate("NX.ui.go('chal',null,{instant:true})"); await pg.wait_for_timeout(900)
+    live = await pg.evaluate("[!!document.querySelector('.evlive'), document.querySelectorAll('.ev-p').length]")
+    on = await pg.evaluate("NX.catalog.activeEvent()")
+    check('Desafíos muestra solo el evento de temporada con sus puzles', (live[0] and live[1] >= 7) if on else not live[0], live)
+    await pg.context.close()
+
+GROUPS = dict(boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills, shop=t_shop, event=t_event)
 async def main():
     sel = sys.argv[1:] or list(GROUPS)
     async with async_playwright() as p:

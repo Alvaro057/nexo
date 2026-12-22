@@ -4,7 +4,7 @@ Fecha de ejecución: 2026-12-21 · Entorno: Chrome (headless, Playwright) en Lin
 
 Comando: `python3 -m http.server 8770` en la raíz y `python3 tests/qa.py`. Capturas en `tests/out/`.
 
-## 1. Pruebas EJECUTADAS (89/89 superadas)
+## 1. Pruebas EJECUTADAS (91/91 superadas)
 
 | # | Prueba | Resultado | Detalle |
 |---|---|---|---|
@@ -106,6 +106,8 @@ El multijugador se ha probado con un *mock* de la plataforma de artefactos (`tes
 | 87 | Tienda del día: 8 artículos distintos, iguales todo el día, cambian al siguiente y con precio por rareza | ✅ superada | |
 | 88 | Solo se puede comprar lo que está hoy en la tienda | ✅ superada | |
 | 89 | La Tienda del día muestra los 8 artículos con cuenta atrás | ✅ superada | |
+| 90 | Evento de Navidad: 7 ilustraciones propias, en el Sobre de Evento, activo en diciembre y no en marzo | ✅ superada | |
+| 91 | Desafíos muestra solo el evento de temporada con sus puzles | ✅ superada | |
 
 ## 2. Pruebas PENDIENTES (no ejecutadas todavía)
 
