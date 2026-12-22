@@ -116,6 +116,13 @@
   function cardDetail(id) {
     const c = NX.catalog.byId.get(id), P = NX.profile.get(), own = P.cards[id];
     if (!c) return;
+    if (!own && c.story) {
+      const w = NX.world(c.world), b = ui.modal(`<div class="row" style="align-items:flex-start;gap:20px"><div style="width:180px">${ui.cardHTML(c, { sil: true })}</div><div class="sp"><h2>${t('album.unknown')}</h2><p class="muted">${L({ es: 'Es una ilustración de la historia: se consigue restaurando este fragmento en la campaña, en', en: 'This is a story illustration: you get it by restoring this fragment in the campaign, in' })} <b>${esc(L(w.name))}</b>. ${L({ es: 'No sale en sobres ni se puede fabricar.', en: 'It never appears in packs and cannot be crafted.' })}</p></div></div><div class="acts"><button class="btn" id="cdX">${t('close')}</button><button class="btn pri" id="cdGo">${L({ es: 'Ir al mundo', en: 'Go to the world' })}</button></div>`);
+      ui.thumbs(b);
+      b.querySelector('#cdX').onclick = ui.closeModal;
+      b.querySelector('#cdGo').onclick = () => { ui.closeModal(); ui.go(NX.profile.worldUnlocked(w.index) ? 'world' : 'map', w.id); };
+      return;
+    }
     if (!own) {
       const cost = NX.packs.CRAFT[c.rar];
       const b = ui.modal(`<div class="row" style="align-items:flex-start;gap:20px"><div style="width:180px">${ui.cardHTML(c, { sil: true })}</div><div class="sp"><h2>${t('album.unknown')}</h2><p class="muted">${t('album.rarity')}: <b style="color:var(--r-${['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'][c.rar]})">${t('r' + c.rar)}</b></p><p class="muted">${L({ es: 'Consíguela en sobres o fabrícala con polvo de restauración.', en: 'Get it from packs or craft it with restoration dust.' })}</p><p>${I('dust')} ${NX.fmtNum(P.dust)} / ${NX.fmtNum(cost)}</p></div></div><div class="acts"><button class="btn" id="cdX">${t('close')}</button><button class="btn pri" id="cdCraft" ${P.dust < cost ? 'disabled' : ''}>${t('album.craft')} · ${NX.fmtNum(cost)}</button></div>`);

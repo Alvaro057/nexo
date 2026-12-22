@@ -4,7 +4,7 @@ Fecha de ejecución: 2026-12-21 · Entorno: Chrome (headless, Playwright) en Lin
 
 Comando: `python3 -m http.server 8770` en la raíz y `python3 tests/qa.py`. Capturas en `tests/out/`.
 
-## 1. Pruebas EJECUTADAS (81/81 superadas)
+## 1. Pruebas EJECUTADAS (83/83 superadas)
 
 | # | Prueba | Resultado | Detalle |
 |---|---|---|---|
@@ -98,6 +98,8 @@ experie |
 | 81 | Móvil sin errores | ✅ superada | [] |
 
 El multijugador se ha probado con un *mock* de la plataforma de artefactos (`tests/mock-platform.js`) que reproduce sus APIs `db`, `room` y `user` entre pestañas del mismo navegador (BroadcastChannel + localStorage). No hay jugadores simulados dentro del juego: el mock solo sustituye al servidor en las pruebas.
+| 82 | Los sobres nunca dan ilustraciones de la historia (4000 sobres abiertos) | ✅ superada | |
+| 83 | Las ilustraciones de la historia no se pueden fabricar | ✅ superada | |
 
 ## 2. Pruebas PENDIENTES (no ejecutadas todavía)
 

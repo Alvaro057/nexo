@@ -68,7 +68,7 @@
     // ilustraciones propias del proyecto usadas como puzles de campaña ('a:archivo')
     for (const [ref, { w, p }] of campaignOf) {
       if (!ref.startsWith('a:')) continue;
-      add({ id: ref, src: C.ref(ref), title: p.title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar: p.rar, world: w.id, styles: ['fantastico'], coll: 'w:' + w.id, w: 1536, h: 1024, campaign: p.id });
+      add({ id: ref, src: C.ref(ref), title: p.title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar: p.rar, world: w.id, story: true, styles: ['fantastico'], coll: 'w:' + w.id, w: 1536, h: 1024, campaign: p.id });
     }
     // museo
     for (const m of NX.MUSEUM) {

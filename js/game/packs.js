@@ -12,7 +12,7 @@
   const PITY_EPIC = 10, PITY_LEGEND = 40;
   const TYPES = {
     restaurador: { name: L('Sobre del Restaurador', 'Restorer\'s Pack'), desc: L('El sobre básico. 4 ilustraciones de todo el multiverso.', 'The basic pack. 4 illustrations from across the multiverse.'), n: 4, odds: [58, 25, 11, 4.5, 1.2, 0.3], coins: 150 },
-    mundos: { name: L('Sobre de los Mundos', 'Worlds Pack'), desc: L('4 ilustraciones de los mundos de la campaña; al menos una rara.', '4 illustrations from the campaign worlds; at least one rare.'), n: 4, odds: [45, 30, 17, 6, 1.6, 0.4], pool: (c) => !!c.world && !c.museum, min: 2, coins: 260 },
+    mundos: { name: L('Sobre de los Mundos', 'Worlds Pack'), desc: L('4 ilustraciones reales que inspiraron los mundos de la campaña; al menos una rara.', '4 real illustrations that inspired the campaign worlds; at least one rare.'), n: 4, odds: [45, 30, 17, 6, 1.6, 0.4], pool: (c) => !!c.world && !c.museum, min: 2, coins: 260 },
     artistico: { name: L('Sobre Artístico', 'Artistic Pack'), desc: L('4 ilustraciones de las colecciones de estilos artísticos.', '4 illustrations from the art-style collections.'), n: 4, odds: [45, 30, 17, 6, 1.6, 0.4], pool: (c) => c.styles && c.styles.length > 0, min: 1, coins: 260 },
     historico: { name: L('Sobre Histórico', 'Historic Pack'), desc: L('3 cartas de obras y fotografías anteriores a 1930; garantiza una épica.', '3 cards of works and photographs from before 1930; one epic guaranteed.'), n: 3, odds: [30, 30, 25, 11, 3.2, 0.8], pool: (c) => c.museum || /^p:/.test(c.id) || parseInt(c.date, 10) < 1930, min: 3, shards: 120 },
     epico: { name: L('Sobre Épico', 'Epic Pack'), desc: L('3 cartas; todas raras o mejores y al menos una épica.', '3 cards; all rare or better and at least one epic.'), n: 3, odds: [0, 0, 70, 24, 5, 1], min: 3, minAll: 2, shards: 220 },
@@ -26,8 +26,10 @@
   function draw(type, rnd) {
     const T = TYPES[type]; if (!T) throw new Error('type');
     const P = NX.profile.get(), r = rnd || Math.random;
-    let pool = NX.catalog.cards.filter((c) => !T.pool || T.pool(c));
-    if (!pool.length) pool = NX.catalog.cards.slice();
+    // Las ilustraciones de la historia solo se ganan restaurándolas en la campaña: nunca salen en sobres.
+    const all = NX.catalog.cards.filter((c) => !c.story);
+    let pool = all.filter((c) => !T.pool || T.pool(c));
+    if (!pool.length) pool = all.slice();
     if (T.unowned) { const u = pool.filter((c) => !P.cards[c.id]); if (u.length) pool = u; }
     const byR = [0, 1, 2, 3, 4, 5].map((k) => pool.filter((c) => c.rar === k));
     const out = [];
@@ -61,7 +63,7 @@
   }
 
   const api = (NX.packs = {
-    TYPES, DUST, CRAFT, PITY_EPIC, PITY_LEGEND,
+    TYPES, DUST, CRAFT, PITY_EPIC, PITY_LEGEND, draw, // draw: solo sorteo, sin abrir ni guardar (pruebas)
     count: (t) => NX.profile.get().packs[t] || 0,
     price(t) { const T = TYPES[t]; return T.coins ? { coins: T.coins } : T.shards ? { shards: T.shards } : null; },
     canBuy(t) { const p = api.price(t), P = NX.profile.get(); if (!p) return false; return p.coins ? P.coins >= p.coins : P.shards >= p.shards; },
@@ -90,7 +92,7 @@
     },
     craft(id) {
       const P = NX.profile.get(), c = NX.catalog.byId.get(id);
-      if (!c || P.cards[id]) return false;
+      if (!c || P.cards[id] || c.story) return false;
       const cost = CRAFT[c.rar]; if (P.dust < cost) return false;
       P.dust -= cost; NX.profile.addCard(id); P.stats.crafted = (P.stats.crafted || 0) + 1;
       NX.profile.checkAch(); NX.profile.unlockCheck(); NX.profile.save();

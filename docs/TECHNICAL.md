@@ -78,3 +78,7 @@ Navegación por teclado (Tab, Intro, Escape, atajos en partida), foco visible, `
 | La Galería Eterna | Sin color: piezas en gris hasta unirse |
 | Cosmos | Ingravidez: las piezas lanzadas siguen flotando |
 | El Vacío | Cada puzle junta las mecánicas de los dos mundos que muestra su imagen (hielo + apagón, arena + hojarasca, interferencia + corriente, dragón + ecos). El final añade sin color, corriente y destellos |
+
+
+### Ilustraciones de la historia
+Las cartas `a:mundo-*` (colecciones `w:<mundo>`, marcadas con `story: true` en el catálogo) solo se consiguen restaurando su fragmento en la campaña. No entran en ningún sobre ni se pueden fabricar con polvo. El «Sobre de los Mundos» da las ilustraciones reales que inspiraron cada mundo (colecciones `i:<mundo>`).
