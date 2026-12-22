@@ -110,3 +110,28 @@ El museo tiene 65 obras: 14 originales y 51 famosas añadidas, de Wikimedia Comm
 | Ingravidez | Gravedad | frena lo que flota y anula la ingravidez 90 s |
 
 Las cargas se compran en la pantalla del mundo o en la partida (botón bajo el título: «comprar y usar»). Se guardan en `profile.skills`. Solo existen en campaña de un jugador, igual que las mecánicas.
+
+### Sobres (diseño)
+Cada sobre tiene un solo propósito. Las claves internas no cambian, para no romper los sobres guardados.
+
+**Por tema** (monedas):
+
+| Sobre | Clave | Contenido |
+|---|---|---|
+| Básico | `restaurador` | de todo |
+| Obras Maestras | `mundos` | cuadros del museo, 1 rara+ |
+| Estilos | `artistico` | ilustraciones de las colecciones de estilo |
+| Fotografía | `historico` | fotos históricas `p:` |
+
+**Por rareza** (fragmentos, cualquier tema):
+
+| Sobre | Clave | Garantía |
+|---|---|---|
+| Épico | `epico` | todas raras+, 1 épica |
+| Legendario | `legendario` | 1 legendaria o mítica |
+
+**Especiales:**
+- **Evento** (`temporada`): solo se vende durante un evento.
+- **Sorpresa** (`misterioso`): solo cartas nuevas; no se vende.
+
+La tienda muestra de cada sobre qué contiene, cuántas cartas trae, su garantía y cuántas cartas de su contenido tienes ya (`NX.packs.poolOf`).

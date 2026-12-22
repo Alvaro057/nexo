@@ -173,8 +173,18 @@
     const box = el.querySelector('#shopBody'), P = NX.profile.get();
     if (shopTab === 'packs') {
       const pity = NX.packs.pity();
-      box.innerHTML = `<div class="packs">${Object.entries(NX.packs.TYPES).map(([k, T]) => { const pr = NX.packs.price(k); return `<div class="pack shop-item"><div class="env">${NX.brand.envelope(k)}</div><b>${esc(L(T.name))}</b><small>${esc(L(T.desc))}</small>
-          ${pr ? `<button class="btn sm ${NX.packs.canBuy(k) ? 'pri' : ''}" data-buy="${k}" ${NX.packs.canBuy(k) ? '' : 'disabled'}>${t('packs.buy')} · ${pr.coins ? I('coin') + pr.coins : I('shard') + pr.shards}</button>` : `<span class="muted" style="font-size:13px">${L({ es: 'Solo se gana jugando', en: 'Earned only by playing' })}</span>`}</div>`; }).join('')}</div>
+      const own = P.cards, ev = NX.catalog.activeEvent();
+      const packCard = ([k, T]) => {
+        const pr = NX.packs.price(k), pool = NX.packs.poolOf(k), have = pool.filter((c) => own[c.id]).length, pct = pool.length ? Math.round((have / pool.length) * 100) : 0;
+        const theme = k === 'temporada' && ev ? L({ es: `Cartas de «${L(NX.catalog.EVENTS[ev].name)}»`, en: `${L(NX.catalog.EVENTS[ev].name)} cards` }) : L(T.theme);
+        const buy = pr ? `<button class="btn sm ${NX.packs.canBuy(k) ? 'pri' : ''}" data-buy="${k}" ${NX.packs.canBuy(k) ? '' : 'disabled'}>${t('packs.buy')} · ${pr.coins ? I('coin') + pr.coins : I('shard') + pr.shards}</button>`
+          : `<span class="pk-note">${T.needsEvent ? L({ es: 'Vuelve en el próximo evento', en: 'Back in the next event' }) : L({ es: 'Se gana: desafío diario, secretos y logros', en: 'Earned: daily challenge, secrets and achievements' })}</span>`;
+        return `<div class="pack shop-item pk2 ${pr ? '' : 'pk-off'}"><div class="env">${NX.brand.envelope(k)}</div><b>${esc(L(T.name))}</b><p class="pk-tag">${esc(L(T.tagline))}</p>
+          <ul class="pk-facts"><li><span>${L({ es: 'Contiene', en: 'Contains' })}</span><b>${esc(theme)}</b></li><li><span>${L({ es: 'Cartas', en: 'Cards' })}</span><b>${T.n}</b></li><li><span>${L({ es: 'Garantía', en: 'Guarantee' })}</span><b>${T.guarantee ? esc(L(T.guarantee)) : '—'}</b></li></ul>
+          <div class="pk-prog" title="${have}/${pool.length}"><i style="width:${pct}%"></i><small>${L({ es: `Tienes ${have} de ${pool.length}`, en: `You have ${have} of ${pool.length}` })}</small></div>${buy}</div>`;
+      };
+      box.innerHTML = `<p class="pk-intro">${L({ es: 'Cada carta es una imagen para tu álbum que además puedes montar como puzle. Las ilustraciones de la campaña no salen en sobres: se ganan jugando la historia.', en: 'Each card is a picture for your album that you can also build as a puzzle. Campaign illustrations never appear in packs: you earn them by playing the story.' })}</p>
+        ${NX.packs.GROUPS.map(([g, name, sub]) => `<h3 class="pk-group">${esc(L(name))}${sub ? `<small>${esc(L(sub))}</small>` : ''}</h3><div class="packs">${Object.entries(NX.packs.TYPES).filter(([, T]) => T.group === g).map(packCard).join('')}</div>`).join('')}
         <div class="grid2" style="margin-top:30px"><section class="orn box"><h3>${t('packs.odds')}</h3><div style="overflow:auto"><table class="odds"><thead><tr><th></th><th>${L({ es: 'Cartas', en: 'Cards' })}</th>${[0, 1, 2, 3, 4, 5].map((r) => `<th style="color:var(--r-${['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'][r]})">${t('r' + r)}</th>`).join('')}</tr></thead><tbody>
           ${Object.entries(NX.packs.TYPES).map(([k, T]) => { const tot = T.odds.reduce((a, b) => a + b, 0); return `<tr><td>${esc(L(T.name))}</td><td>${T.n}</td>${T.odds.map((o) => `<td>${o ? ((o / tot) * 100).toFixed(1).replace('.0', '') + ' %' : '—'}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>
           <p class="muted" style="font-size:14px">${L({ es: 'Probabilidad por carta. Algunos sobres garantizan además una rareza mínima (ver su descripción). Las cartas que aún no tienes pesan el doble dentro de su rareza.', en: 'Odds per card. Some packs also guarantee a minimum rarity (see their description). Cards you do not own yet weigh double within their rarity.' })}</p></section>

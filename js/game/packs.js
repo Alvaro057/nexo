@@ -10,16 +10,34 @@
   const DUST = [5, 10, 25, 60, 150, 400];
   const CRAFT = [40, 80, 200, 500, 1200, 3000];
   const PITY_EPIC = 10, PITY_LEGEND = 40;
+  /* Cada sobre tiene UN propósito: o un tema (qué tipo de imagen da) o una rareza (qué calidad garantiza).
+     Las claves internas se mantienen para no romper los sobres guardados de partidas anteriores. */
+  const isPhoto = (c) => /^p:/.test(c.id);
+  const isStyle = (c) => !c.museum && !isPhoto(c) && !c.event;
   const TYPES = {
-    restaurador: { name: L('Sobre del Restaurador', 'Restorer\'s Pack'), desc: L('El sobre básico. 4 ilustraciones de todo el multiverso.', 'The basic pack. 4 illustrations from across the multiverse.'), n: 4, odds: [58, 25, 11, 4.5, 1.2, 0.3], coins: 150 },
-    mundos: { name: L('Sobre de Obras Maestras', 'Masterpieces Pack'), desc: L('4 obras maestras famosas del museo (Van Gogh, Klimt, Monet, Vermeer…); al menos una rara.', '4 famous masterpieces from the museum (Van Gogh, Klimt, Monet, Vermeer…); at least one rare.'), n: 4, odds: [0, 30, 40, 20, 8, 2], pool: (c) => !!c.museum, min: 3, coins: 260 },
-    artistico: { name: L('Sobre Artístico', 'Artistic Pack'), desc: L('4 ilustraciones de las colecciones de estilos artísticos.', '4 illustrations from the art-style collections.'), n: 4, odds: [45, 30, 17, 6, 1.6, 0.4], pool: (c) => c.styles && c.styles.length > 0, min: 1, coins: 260 },
-    historico: { name: L('Sobre Histórico', 'Historic Pack'), desc: L('3 cartas de obras y fotografías anteriores a 1930; garantiza una épica.', '3 cards of works and photographs from before 1930; one epic guaranteed.'), n: 3, odds: [30, 30, 25, 11, 3.2, 0.8], pool: (c) => c.museum || /^p:/.test(c.id) || parseInt(c.date, 10) < 1930, min: 3, shards: 120 },
-    epico: { name: L('Sobre Épico', 'Epic Pack'), desc: L('3 cartas; todas raras o mejores y al menos una épica.', '3 cards; all rare or better and at least one epic.'), n: 3, odds: [0, 0, 70, 24, 5, 1], min: 3, minAll: 2, shards: 220 },
-    legendario: { name: L('Sobre Legendario', 'Legendary Pack'), desc: L('3 cartas; garantiza una legendaria o mítica.', '3 cards; one legendary or mythic guaranteed.'), n: 3, odds: [0, 20, 45, 25, 8, 2], min: 4, shards: 500 },
-    temporada: { name: L('Sobre de Temporada', 'Seasonal Pack'), desc: L('4 ilustraciones del evento activo (o de todo el multiverso si no hay evento).', '4 illustrations from the active event (or the whole multiverse if there is none).'), n: 4, odds: [45, 30, 17, 6, 1.6, 0.4], pool: (c) => { const e = NX.catalog.activeEvent(); return e ? c.event === e : true; }, coins: 300 },
-    misterioso: { name: L('Sobre Misterioso', 'Mystery Pack'), desc: L('2 cartas que aún no tienes, si quedan. Solo se gana: desafío diario, secretos y logros.', '2 cards you don\'t own yet, if any remain. Earned only: daily challenge, secrets and achievements.'), n: 2, odds: [35, 30, 20, 10, 4, 1], unowned: true },
+    // --- por tema ---
+    restaurador: { group: 'tema', name: L('Sobre Básico', 'Basic Pack'), tagline: L('Un poco de todo. El más barato para empezar el álbum.', 'A bit of everything. The cheapest way to start your album.'),
+      theme: L('Cuadros, ilustraciones y fotos', 'Paintings, illustrations and photos'), guarantee: null, n: 4, odds: [58, 25, 11, 4.5, 1.2, 0.3], pool: (c) => !c.event, coins: 150 },
+    mundos: { group: 'tema', name: L('Sobre de Obras Maestras', 'Masterpieces Pack'), tagline: L('Los cuadros más famosos del mundo: Van Gogh, Klimt, Monet, Vermeer…', 'The world\'s most famous paintings: Van Gogh, Klimt, Monet, Vermeer…'),
+      theme: L('Cuadros del museo', 'Museum paintings'), guarantee: L('1 rara o mejor', '1 rare or better'), n: 4, odds: [0, 30, 40, 20, 8, 2], pool: (c) => !!c.museum, min: 2, coins: 260 },
+    artistico: { group: 'tema', name: L('Sobre de Estilos', 'Styles Pack'), tagline: L('Ilustraciones de las 18 colecciones de estilo: acuarela, ukiyo-e, art nouveau…', 'Illustrations from the 18 style collections: watercolour, ukiyo-e, art nouveau…'),
+      theme: L('Ilustraciones por estilo', 'Illustrations by style'), guarantee: null, n: 4, odds: [45, 30, 17, 6, 1.6, 0.4], pool: isStyle, coins: 220 },
+    historico: { group: 'tema', name: L('Sobre de Fotografía', 'Photography Pack'), tagline: L('Fotografías reales de otra época: ciudades, paisajes y viajes.', 'Real photographs from another era: cities, landscapes and travels.'),
+      theme: L('Fotografías históricas', 'Historic photographs'), guarantee: null, n: 3, odds: [40, 30, 18, 9, 2.4, 0.6], pool: isPhoto, coins: 200 },
+    // --- por rareza (cualquier tema) ---
+    epico: { group: 'rareza', name: L('Sobre Épico', 'Epic Pack'), tagline: L('Para mejorar tu álbum: nada de cartas comunes.', 'To upgrade your album: no common cards.'),
+      theme: L('Cualquier tema', 'Any theme'), guarantee: L('Todas raras o mejor · 1 épica', 'All rare or better · 1 epic'), n: 3, odds: [0, 0, 70, 24, 5, 1], pool: (c) => !c.event, min: 3, minAll: 2, shards: 220 },
+    legendario: { group: 'rareza', name: L('Sobre Legendario', 'Legendary Pack'), tagline: L('El sobre de las joyas del álbum.', 'The pack for the jewels of the album.'),
+      theme: L('Cualquier tema', 'Any theme'), guarantee: L('1 legendaria o mítica', '1 legendary or mythic'), n: 3, odds: [0, 20, 45, 25, 8, 2], pool: (c) => !c.event, min: 4, shards: 500 },
+    // --- especiales ---
+    temporada: { group: 'especial', name: L('Sobre de Evento', 'Event Pack'), tagline: L('Cartas exclusivas del evento activo. Solo se vende mientras dura.', 'Exclusive cards from the active event. Only sold while it lasts.'),
+      theme: L('Cartas del evento', 'Event cards'), guarantee: null, n: 4, odds: [45, 30, 17, 6, 1.6, 0.4], pool: (c) => { const e = NX.catalog.activeEvent(); return e ? c.event === e : !!c.event; }, coins: 300, needsEvent: true },
+    misterioso: { group: 'especial', name: L('Sobre Sorpresa', 'Surprise Pack'), tagline: L('Solo cartas que todavía no tienes. No se vende: se gana jugando.', 'Only cards you don\'t have yet. Not for sale: earned by playing.'),
+      theme: L('Cualquier tema', 'Any theme'), guarantee: L('Siempre cartas nuevas', 'Always new cards'), n: 2, odds: [35, 30, 20, 10, 4, 1], unowned: true },
   };
+  const GROUPS = [['tema', L('Elige por tema', 'Choose by theme'), L('Cada uno da un solo tipo de imagen.', 'Each one gives a single kind of picture.')], ['rareza', L('Elige por rareza', 'Choose by rarity'), L('Cartas de cualquier tema, pero mejores. Se pagan con fragmentos.', 'Cards of any theme, but better ones. Paid with shards.')], ['especial', L('Especiales', 'Special'), null]];
+  // cartas que puede dar un sobre (nunca las de la campaña)
+  const poolOf = (k) => { const T = TYPES[k]; return NX.catalog.cards.filter((c) => !NX.catalog.isCampaign(c) && (!T.pool || T.pool(c))); };
 
   function pick(r, odds) { const tot = odds.reduce((a, b) => a + b, 0); let x = r() * tot; for (let i = 0; i < odds.length; i++) { x -= odds[i]; if (x < 0) return i; } return odds.length - 1; }
 
@@ -63,9 +81,9 @@
   }
 
   const api = (NX.packs = {
-    TYPES, DUST, CRAFT, PITY_EPIC, PITY_LEGEND, draw, // draw: solo sorteo, sin abrir ni guardar (pruebas)
+    TYPES, GROUPS, poolOf, DUST, CRAFT, PITY_EPIC, PITY_LEGEND, draw, // draw: solo sorteo, sin abrir ni guardar (pruebas)
     count: (t) => NX.profile.get().packs[t] || 0,
-    price(t) { const T = TYPES[t]; return T.coins ? { coins: T.coins } : T.shards ? { shards: T.shards } : null; },
+    price(t) { const T = TYPES[t]; if (T.needsEvent && !NX.catalog.activeEvent()) return null; return T.coins ? { coins: T.coins } : T.shards ? { shards: T.shards } : null; },
     canBuy(t) { const p = api.price(t), P = NX.profile.get(); if (!p) return false; return p.coins ? P.coins >= p.coins : P.shards >= p.shards; },
     buy(t) {
       const p = api.price(t), P = NX.profile.get(); if (!p || !api.canBuy(t)) return false;

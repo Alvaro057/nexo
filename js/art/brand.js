@@ -215,7 +215,9 @@
   /* sobres pintados (assets/art/sobre-<tipo>.webp); el dibujo vectorial queda como respaldo */
   const PACK_IMG = ['restaurador', 'mundos', 'artistico', 'historico', 'epico', 'legendario', 'temporada', 'misterioso'];
   B.envelope = function (type) {
-    if (PACK_IMG.includes(type)) return `<img class="envimg" src="assets/art/sobre-${type}.webp" alt="" draggable="false" decoding="async">`;
+    // Obras Maestras usa el sello del templo-museo y Fotografía el del globo (viajes y paisajes)
+    const img = { mundos: 'historico', historico: 'mundos' }[type] || type;
+    if (PACK_IMG.includes(type)) return `<img class="envimg" src="assets/art/sobre-${img}.webp" alt="" draggable="false" decoding="async">`;
     return B.envelopeSVG(type);
   };
   B.envelopeSVG = function (type) {
