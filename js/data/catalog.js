@@ -24,10 +24,13 @@
   };
   /* Imagen principal de cada mundo (mapa, cabecera y fondo) */
   C.HERO = { santuario: 'a:mundo-santuario-fondo.jpg', frostheim: 'a:mundo-frostheim-fondo.jpg', nocturnia: 'a:mundo-nocturnia-fondo.jpg', akharet: 'a:mundo-akharet-fondo.jpg', sylvaria: 'a:mundo-sylvaria-fondo.jpg', neon: 'a:mundo-neon-fondo.jpg', abismo: 'a:mundo-abismo-fondo.jpg', eldoria: 'a:mundo-eldoria-fondo.jpg', cronopolis: 'a:mundo-cronopolis-fondo.jpg', galeria: 'a:mundo-galeria-fondo.jpg', cosmos: 'a:mundo-cosmos-fondo.jpg', vacio: 'a:mundo-vacio-fondo.jpg' };
-  const SKIP = new Set(['santuario-robert-3', 'abismo-mar-1', 'japones-hokusai-1', 'japones-hokusai-3']);
+  // fuera las ilustraciones flojas: oscuras, borrosas, duplicadas, recortes raros o que no pegan con su colección
+  const SKIP = new Set(['santuario-robert-3', 'abismo-mar-1', 'japones-hokusai-1', 'japones-hokusai-3',
+    'navidad-nieve-1', 'neon-tokio-1', 'neon-tokio-2', 'neon-tokio-3', 'neon-noche-5', 'cosmos-anillo-1', 'cosmos-anillo-2', 'neon-foto-1', 'neon-foto-2',
+    'surreal-redon-1', 'vacio-redon-2', 'fantastico-redon-1', 'minimal-tinta-1', 'cuento-crane-3', 'sylvaria-oleo-2', 'abismo-homer-1', 'abismo-homer-2',
+    'p:mar-1', 'p:mar-2', 'p:canon-1', 'p:canon-2', 'p:monumento-1', 'p:monumento-4', 'p:monumento-6']);
   const FX = {
-    pixel: ['neon-tokio-2', 'eldoria-neu-2', 'frostheim-fiordo-4', 'cronopolis-roma-2', 'akharet-templo-4', 'sylvaria-bosque-2'],
-    comic: ['neon-foto-1', 'eldoria-heidelberg-2', 'cronopolis-pompeya-1', 'nocturnia-ruinas-1', 'akharet-piramide-2', 'frostheim-glaciar-1'],
+    // las versiones «pixel» y «cómic» generadas con filtros quedaban mal: retiradas
   };
   const EXTRA = { gotico: ['nocturnia-bocklin-2', 'nocturnia-ruinas-3', 'nocturnia-ruinas-2', 'santuario-piranesi-2'], fantastico: ['vacio-redon-1', 'surreal-redon-1', 'vacio-pilares-1'], renacentista: ['surreal-bosch-2'], oleo: ['frostheim-bierstadt-1', 'abismo-aivazovsky-1', 'abismo-gulf-1'], realista: ['frostheim-bierstadt-2', 'sylvaria-met-1'] };
   const EVENTS = {
@@ -106,14 +109,15 @@
     for (const [id, v] of Object.entries(lib)) {
       if (SKIP.has(id)) continue;
       const camp = campaignOf.get(id);
-      const styles = [v.style].filter(Boolean);
+      const st0 = v.style === 'minimalista' ? 'japones' : v.style, styles = [st0].filter(Boolean);
       for (const [s, list] of Object.entries(EXTRA)) if (list.includes(id) && !styles.includes(s)) styles.push(s);
       add({
         id, src: { t: 'lib', id }, title: camp ? camp.p.title : v.title, original: v.title, artist: v.artist, date: v.date, source: v.source, page: v.page, license: v.license,
-        rar: camp ? camp.p.rar : rarFor(id), world: v.world || null, insp: !!v.world && !v.event, styles, event: v.event || null, coll: v.event ? 'ev:' + v.event : v.world ? 'w:' + v.world : 's:' + (v.style || 'realista'), w: v.w, h: v.h, campaign: camp ? camp.p.id : null,
+        rar: camp ? camp.p.rar : rarFor(id), world: v.world || null, insp: !!v.world && !v.event, styles, event: v.event || null, coll: v.event ? 'ev:' + v.event : v.world ? 'w:' + v.world : 's:' + (st0 || 'realista'), w: v.w, h: v.h, campaign: camp ? camp.p.id : null,
       });
     }
     for (const [id, v] of Object.entries(photos)) {
+      if (SKIP.has('p:' + id)) continue;
       const st = /arquitectura|monumento/.test(v.tag) ? 'foto-arquitectura' : 'foto-naturaleza';
       add({ id: 'p:' + id, src: { t: 'photo', id }, title: v.title, artist: v.artist, date: v.date, source: v.source, page: v.page, license: v.license, rar: Math.max(1, rarFor('p' + id) % 4), styles: [st], coll: 's:' + st });
     }

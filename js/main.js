@@ -17,6 +17,7 @@
 
   await NX.catalog.load();
   NX.profile.syncCampaignCards();
+  { const P = NX.profile.get(); let n = 0; for (const id of Object.keys(P.cards)) if (!NX.catalog.byId.has(id)) { delete P.cards[id]; n++; } if (n) NX.profile.save(); } // cartas retiradas del catálogo
   NX.profile.unlockCheck();
   NX.game.init();
   NX.backend.init().then(() => {

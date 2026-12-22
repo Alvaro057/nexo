@@ -73,4 +73,14 @@ La intensidad sube con el número del puzle dentro del mundo (`lvl(e)` = puzle /
 ## Online
 
 - **Salas.** En partida, la cabecera de la sala muestra el código y un botón «Invitar». Ese botón comparte (o copia) un enlace `…/#sala=código`, y quien lo abre entra directamente en la sala (pide su nombre si aún no tiene).
+- **Eliminar salas.** Quien crea una sala puede borrarla con la papelera, en la cabecera de la sala o en la lista «Salas abiertas». Antes pide confirmación. La base de datos solo permite borrar una sala a su anfitrión (política `el anfitrion elimina su sala`), y los mensajes del chat se borran en cascada. Quien siga dentro recibe el aviso «El anfitrión ha cerrado la sala» y vuelve a la lista. El aviso llega por dos vías: un mensaje del anfitrión y el borrado en Realtime. Los borrados no admiten filtro en Realtime, así que se escucha la tabla y se compara el código.
+- **Presencia sin cortes.** El puntero y la pieza que cada jugador lleva en la mano viajan como mensajes efímeros (`{t:'cur'}`, como mucho uno cada 70 ms). La presencia de Supabase solo guarda lo que cambia despacio: nombre, aspecto, marco, color, progreso y si terminó. Se actualiza como mucho cada 2 s y solo si algo cambió. Antes el puntero iba en la presencia, y Supabase cortaba el canal por superar su límite de actualizaciones (`ClientPresenceRateLimitReached`). Con el canal cortado, los jugadores dejaban de verse.
 - **Reacciones.** Hay 6 reacciones rápidas (👏 🔥 😂 😮 ❤️ 🎉) que todos los jugadores de la sala ven flotar sobre la mesa, con el nombre de quien las manda.
+
+## Colecciones depuradas
+
+Se retiraron las ilustraciones flojas: oscuras, borrosas, duplicadas, con recortes raros o que no pegaban con su colección (lista `SKIP` en `js/data/catalog.js`, también para las fotos `p:`). Desaparecen las colecciones «Pixel» y «Cómic», que se hacían con filtros. Las dos acuarelas de nieve de «Minimalista» pasan a «Japonés». Si un jugador tenía alguna carta retirada, se quita de su álbum al arrancar.
+
+## Pantalla de título con el aspecto equipado
+
+Con el aspecto de serie, el título muestra la ilustración completa de Vesper. Con cualquier otro aspecto, muestra el santuario vacío (`fondo-titulo.jpg`) y, delante, el retrato pintado del aspecto equipado.

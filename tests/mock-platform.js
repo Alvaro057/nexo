@@ -27,7 +27,7 @@
    if(d.type==='leave'){ R.peers.delete(d.peer); R.notify(); } };
  const write=(path,val)=>{ localStorage.setItem(key(path), JSON.stringify(val)); setTimeout(()=>dbNotify(path),1); bc.postMessage({type:'db',path}); };
  const deepMerge=(a,b)=>{ for(const k in b){ if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k])) deepMerge(a[k],b[k]); else a[k]=b[k]; } return a; };
- const doc=(path)=>({ id:path.split('/').pop(), path, get: async()=>snap(path), set: async(v)=>write(path, JSON.parse(JSON.stringify(v))),
+ const doc=(path)=>({ id:path.split('/').pop(), path, get: async()=>snap(path), delete: async()=>{ localStorage.removeItem(key(path)); setTimeout(()=>dbNotify(path),1); bc.postMessage({type:'db',path}); }, set: async(v)=>write(path, JSON.parse(JSON.stringify(v))),
    update: async(v)=>{ const s=snap(path); if(!s.exists) throw {code:'invalid_argument'}; write(path, deepMerge(JSON.parse(JSON.stringify(s.data())), JSON.parse(JSON.stringify(v)))); },
    onSnapshot:(fn)=>{ (subs[path]=subs[path]||[]).push(fn); setTimeout(()=>fn(snap(path)),5); return ()=>{ subs[path]=subs[path].filter(x=>x!==fn) }; } });
  const collection=(path)=>{ const q={ limit:()=>q, get: async()=>{ const docs=Object.keys(localStorage).filter(k=>k.startsWith(key(path)+'/') && k.slice(key(path).length+1).indexOf('/')<0).map(k=>snap(k.slice(7))); return {docs,size:docs.length,empty:!docs.length}; }, doc:(id)=>doc(path+'/'+id) }; return q; };

@@ -13,6 +13,7 @@
 
   /* ---------- iconos (24×24, trazo) ---------- */
   const I = {
+    trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
     campaign: '<path d="M12 2l2.6 6.4L21 11l-6.4 2.6L12 20l-2.6-6.4L3 11l6.4-2.6z"/><circle cx="12" cy="11" r="1.6"/>',
     free: '<path d="M4 4h6c0-2 4-2 4 0h6v6c2 0 2 4 0 4v6h-6c0-2-4-2-4 0H4v-6c2 0 2-4 0-4z"/>',
     multi: '<path d="M3 6h5c0-2 3-2 3 0h3v5c2 0 2 3 0 3v4H3z"/><path d="M14 9h3c0-2 3-2 3 0h1v12h-8"/>',

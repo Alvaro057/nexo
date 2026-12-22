@@ -92,6 +92,7 @@
         leave: async () => { offs.forEach((f) => { try { f(); } catch (e) {} }); try { await named.leave(); } catch (e) {} },
       };
     },
+    async deleteRoom(code) { if (!PF.db) return false; const ref = PF.db.doc('rooms/' + code), d = await ref.get(); if (!d.exists || d.data().host !== B.uid) return false; await ref.delete(); return true; },
     async listRooms() { if (!PF.db) return []; const s = await PF.db.collection('rooms').limit(300).get(); return s.docs.filter((d) => d.exists).map((d) => ({ code: d.id, ...d.data() })).filter((r) => Date.now() - (r.at || 0) < 3 * 3600e3).sort((a, b) => b.at - a.at).slice(0, 30); },
     async report(r) {
       if (!PF.db || !B.uid) return false;
@@ -177,7 +178,9 @@
         for (const [k, arr] of Object.entries(st)) { const p = arr[arr.length - 1] || {}; list.push({ peer: k, by: k.split(':')[0], presence: p.s || {}, me: k === ch.params.config.presence.key, live: true, updatedAt: p.t || Date.now() }); }
         h.onPeers && h.onPeers(list);
       });
-      ch.on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: 'code=eq.' + code }, (ev) => h.onDoc && h.onDoc({ exists: !!ev.new, data: toDoc(ev.new), fromCache: false }));
+      ch.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rooms', filter: 'code=eq.' + code }, (ev) => h.onDoc && h.onDoc({ exists: true, data: toDoc(ev.new), fromCache: false }));
+      // los borrados no admiten filtro en Realtime: se escucha la tabla y se compara el código
+      ch.on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'rooms' }, (ev) => { if (ev.old && ev.old.code === code && h.onDoc) h.onDoc({ exists: false, data: null, fromCache: false }); });
       ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'room_messages', filter: 'room=eq.' + code }, (ev) => h.onChat && h.onChat({ id: ev.new.id, by: ev.new.user_id, nm: ev.new.name, text: ev.new.body, at: Date.parse(ev.new.created_at) }));
       await new Promise((res, rej) => ch.subscribe((s) => { if (s === 'SUBSCRIBED') res(); else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') { h.onConn && h.onConn(false); rej(new Error(s)); } }));
       const { data } = await SB.c.from('rooms').select('*').eq('code', code).maybeSingle();
@@ -201,6 +204,8 @@
         leave: async () => { try { await ch.untrack(); } catch (e) {} try { await SB.c.removeChannel(ch); } catch (e) {} },
       };
     },
+    // solo el anfitrión puede borrarla (lo impone la política de la base de datos); los mensajes caen en cascada
+    async deleteRoom(code) { const { data, error } = await SB.c.from('rooms').delete().eq('code', code).eq('host', B.uid).select('code'); if (error) throw error; return !!(data && data.length); },
     async listRooms() { const { data } = await SB.c.from('rooms').select('code,kind,cfg,created_at,host').gt('created_at', new Date(Date.now() - 3 * 3600e3).toISOString()).order('created_at', { ascending: false }).limit(30); return (data || []).map((r) => ({ code: r.code, kind: r.kind, cfg: r.cfg, at: Date.parse(r.created_at), host: r.host })); },
     async report(r) { const { error } = await SB.c.from('reports').insert({ target: r.target || null, room: r.room || null, body: String(r.text || '').slice(0, 300), reason: r.reason || 'chat' }); return !error; },
     async follow(uid, on) { if (on) await SB.c.from('friendships').upsert({ user_id: B.uid, friend_id: uid }); else await SB.c.from('friendships').delete().eq('user_id', B.uid).eq('friend_id', uid); },
@@ -232,7 +237,7 @@
     return B.kind;
   };
   const need = (f) => (...a) => (A && A[f] ? A[f](...a) : Promise.resolve(null));
-  for (const f of ['names', 'setCard', 'getCards', 'board', 'createRoom', 'joinRoom', 'report', 'invite', 'inbox', 'signInEmail', 'signOut', 'listRooms']) B[f] = need(f);
+  for (const f of ['names', 'setCard', 'getCards', 'board', 'createRoom', 'joinRoom', 'report', 'invite', 'inbox', 'signInEmail', 'signOut', 'listRooms', 'deleteRoom']) B[f] = need(f);
   B.names = async (ids) => (A ? A.names(ids) : {});
   B.startRun = async (cfg) => { try { return A ? await A.startRun(cfg) : { id: 'l' + Date.now(), local: true }; } catch (e) { return { id: 'l' + Date.now(), local: true, err: String(e.message || e) }; } };
   B.finishRun = async (run, stats) => { if (!A || !run || run.local) return { verified: false }; try { return await A.finishRun(run, stats); } catch (e) { return { verified: false }; } };

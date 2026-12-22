@@ -1372,3 +1372,9 @@ img.rankimg.sm{width:56px;height:56px;flex:none}
 .fr-prev .pav::after{padding:4px}
 .inv-more{font-size:13.5px;margin:14px 0 0}
 .fxprev{display:block;width:100%;max-width:180px;height:auto;aspect-ratio:3/2;margin:0 auto;border-radius:8px;background:radial-gradient(circle at 50% 55%,#2a2036,#140f1c)}
+
+/* título con aspecto equipado */
+#v-title .tt-skin{position:absolute;z-index:1;right:3vw;bottom:0;height:90vh;max-width:44vw;object-fit:contain;object-position:bottom;pointer-events:none;opacity:0;transform:translateY(24px);filter:drop-shadow(0 20px 40px rgba(0,0,0,.6));-webkit-mask:linear-gradient(180deg,#000 82%,transparent);mask:linear-gradient(180deg,#000 82%,transparent)}
+#v-title.ready .tt-skin{transition:opacity 1.4s .5s ease,transform 1.6s .5s cubic-bezier(.2,.8,.2,1);opacity:1;transform:none}
+#v-title.leaving .tt-skin{transition:opacity .5s;opacity:0}
+@media(max-width:760px){#v-title .tt-skin{right:50%;transform:translate(50%,24px);opacity:0;height:78vh;max-width:none}#v-title.ready .tt-skin{opacity:.5;transform:translate(50%,0)}}

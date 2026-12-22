@@ -164,7 +164,9 @@
     music: 'menu', amb: 'santuario', hud: false,
     show(el) {
       const P = NX.profile.get();
-      el.innerHTML = `<div class="tt-bg"><img src="assets/art/vesper-heroe.jpg" alt="" draggable="false"></div>
+      // con el aspecto de serie, la ilustración completa; con otro, el santuario vacío y Vesper con su aspecto equipado delante
+      const skinImg = P.equip.skin !== 'indigo' && NX.brand.SKIN_IMG[P.equip.skin];
+      el.innerHTML = `<div class="tt-bg"><img src="${skinImg ? 'assets/art/fondo-titulo.jpg' : 'assets/art/vesper-heroe.jpg'}" alt="" draggable="false"></div>${skinImg ? `<img class="tt-skin" src="${skinImg}" alt="Vesper" draggable="false">` : ''}
         <div class="tt-center"><div class="tt-logo">${NX.brand.logo()}</div>
         <button class="tt-press" id="ttGo">${esc(L({ es: 'Pulsa cualquier tecla para empezar', en: 'Press any key to start' }))}</button>
         <p class="tt-sub">${esc(L({ es: 'Un multiverso roto. Millones de piezas. Un solo Restaurador.', en: 'A broken multiverse. Millions of pieces. One Restorer.' }))}</p></div>

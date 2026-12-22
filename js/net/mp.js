@@ -47,7 +47,7 @@
     if (!mp.available()) return NX.ui.toast(t('multi.unavailable'));
     if (mp.s) await mp.leave();
     const spect = !!opts.spectate;
-    const s = (mp.s = { code, rev: 0, kind: null, doc: null, peers: [], dirty: false, pres: {}, spect, chat: [], loaded: false });
+    const s = (mp.s = { code, rev: 0, kind: null, doc: null, peers: [], dirty: false, pres: {}, fast: {}, live: new Map(), spect, chat: [], loaded: false });
     let resolveFirst; const first = new Promise((r) => (resolveFirst = r));
     NX.ui.toast(opts.created ? L({ es: `Sala ${code} creada.`, en: `Room ${code} created.` }) : L({ es: `Entrando en la sala ${code}…`, en: `Joining room ${code}…` }));
     try {
@@ -84,7 +84,7 @@
   mp.leave = async function () {
     const s = mp.s; mp.s = null;
     if (!s) return;
-    clearInterval(s.cdT);
+    clearInterval(s.cdT); clearTimeout(s.presT); clearTimeout(s.fastT);
     if (s.writeT) { clearTimeout(s.writeT); if (s.dirty) await writeState(s).catch(() => {}); }
     if (s.conn) await s.conn.leave();
     $('#players').innerHTML = ''; $('#chatLog').innerHTML = '';
@@ -103,7 +103,12 @@
   function scheduleWrite(s, ms = 1200) { s.dirty = true; clearTimeout(s.writeT); s.writeT = setTimeout(() => { s.writeT = 0; writeState(s); }, ms); }
   function requestSync(s) { if (s.kind === 'coop') emit(s, { t: 'req' }); }
   async function onDoc(s, d) {
-    if (!d.exists) return;
+    if (!d.exists) { // el anfitrión eliminó la sala
+      if (s.closing) return;
+      NX.ui.toast(L({ es: 'El anfitrión ha cerrado la sala.', en: 'The host closed the room.' }));
+      if (NX.game.cfg) NX.game.exit(true, 'multi:rooms'); else await mp.leave();
+      return;
+    }
     s.doc = d.data;
     if (s.kind === 'coop') {
       if (d.pending) return;
@@ -117,6 +122,8 @@
   }
   function onMsg(s, m) {
     const d = m.data; if (!d || typeof d !== 'object' || m.sameTab) return;
+    if (d.t === 'closed') { if (s.doc && m.by && m.by === s.doc.host) onDoc(s, { exists: false }); return; } // solo cuenta si lo manda el anfitrión
+    if (d.t === 'cur' && s.kind === 'coop') { const v = { cur: Array.isArray(d.cur) ? d.cur : null, dr: Array.isArray(d.dr) ? d.dr : null }; s.live.set(m.peer || m.by, v); if (m.by) s.live.set(m.by, v); drawRemote(s); return; }
     if (d.t === 'emo') { const p = s.peers.find((x) => x.peer === m.peer || x.by === m.by); showEmo(s, d.e, p && p.presence && p.presence.nm); return; }
     if (d.t === 'mv' && s.kind === 'coop') { const ok = NX.game.eng.applyRemote({ g: Array.isArray(d.g) ? d.g : [], m: Array.isArray(d.m) ? d.m : [] }); if (!ok) requestSync(s); }
     else if (d.t === 'req' && s.kind === 'coop' && !s.spect) { clearTimeout(s.writeT); s.writeT = 0; writeState(s); }
@@ -136,10 +143,29 @@
   };
 
   /* ---------- presencia ---------- */
+  // Lo que cambia a cada momento (puntero y pieza en la mano) viaja por mensajes efímeros; la presencia solo lleva
+  // lo lento (nombre, aspecto, progreso…) y como mucho cada 2 s: el servidor corta a quien actualiza la presencia sin parar.
+  const FAST = ['cur', 'dr'];
   function setPresence(s, patch) {
-    Object.assign(s.pres, patch);
-    if (s.presT) return;
-    s.presT = setTimeout(() => { s.presT = 0; if (s.conn) s.conn.presence({ ...s.pres }); }, 80);
+    let fast = false, slow = false;
+    for (const [k, v] of Object.entries(patch)) { if (FAST.includes(k)) { s.fast[k] = v; fast = true; } else { s.pres[k] = v; slow = true; } }
+    if (fast && !s.fastT) s.fastT = setTimeout(() => { s.fastT = 0; emit(s, { t: 'cur', cur: s.fast.cur || null, dr: s.fast.dr || null }); }, 70);
+    if (!slow) return;
+    const js = JSON.stringify(s.pres);
+    if (js === s.presSent || s.presT) return;
+    const wait = Math.max(0, 2000 - (Date.now() - (s.presAt || 0)));
+    s.presT = setTimeout(() => { s.presT = 0; const j = JSON.stringify(s.pres); if (!s.conn || j === s.presSent) return; s.presSent = j; s.presAt = Date.now(); s.conn.presence({ ...s.pres }); }, wait);
+  }
+  function drawRemote(s) {
+    const E = NX.game.eng; if (s.kind !== 'coop' || !E) return;
+    const held = new Map(), cursors = [];
+    for (const p of s.peers) {
+      if (p.me || p.presence.spec) continue;
+      const pr = p.presence, f = s.live.get(p.peer) || s.live.get(p.by) || {}, col = /^#[0-9a-f]{6}$/i.test(pr.col) ? pr.col : colorFor(p.peer), nm = typeof pr.nm === 'string' && pr.nm ? pr.nm.slice(0, 24) : 'Jugador';
+      if (Array.isArray(f.dr) && f.dr.length === 4) held.set(f.dr[0] | 0, { color: col, name: nm, x: +f.dr[1], y: +f.dr[2], r: f.dr[3] | 0 });
+      if (Array.isArray(f.cur) && f.cur.length === 2) cursors.push({ x: +f.cur[0], y: +f.cur[1], color: col, name: nm });
+    }
+    E.setHeld(held); E.remoteCursors = cursors; E.dirty = true;
   }
   mp.onPointer = (x, y) => { const s = mp.s; if (s && s.kind === 'coop' && !s.spect) setPresence(s, { cur: [Math.round(x), Math.round(y)] }); };
   mp.onDrag = (gs) => { const s = mp.s; if (!s || s.kind !== 'coop' || !gs.length || s.spect) return; const g = gs[0]; setPresence(s, { dr: [g.id, Math.round(g.x), Math.round(g.y), g.rot] }); };
@@ -148,22 +174,24 @@
     const before = new Set(s.peers.map((p) => p.peer));
     s.peers = (peers || []).filter((p) => p.live);
     for (const p of s.peers) if (!before.has(p.peer) && !p.me && s.loaded) sys(s, L({ es: `${p.presence.nm || 'Alguien'} ha entrado${p.presence.spec ? ' como espectador' : ''}.`, en: `${p.presence.nm || 'Someone'} joined${p.presence.spec ? ' as a spectator' : ''}.` }));
-    const E = NX.game.eng;
-    if (s.kind === 'coop' && E) {
-      const held = new Map(), cursors = [];
-      for (const p of s.peers) {
-        if (p.me || p.presence.spec) continue;
-        const pr = p.presence, col = /^#[0-9a-f]{6}$/i.test(pr.col) ? pr.col : colorFor(p.peer), nm = typeof pr.nm === 'string' && pr.nm ? pr.nm.slice(0, 24) : 'Jugador';
-        if (Array.isArray(pr.dr) && pr.dr.length === 4) held.set(pr.dr[0] | 0, { color: col, name: nm, x: +pr.dr[1], y: +pr.dr[2], r: pr.dr[3] | 0 });
-        if (Array.isArray(pr.cur) && pr.cur.length === 2) cursors.push({ x: +pr.cur[0], y: +pr.cur[1], color: col, name: nm });
-      }
-      E.setHeld(held); E.remoteCursors = cursors; E.dirty = true;
-    }
+    drawRemote(s);
     renderPlayers(s);
     if (s.kind === 'race' && !(s.doc && s.doc.startAt)) raceLobby(s);
   }
   /* ---------- invitar con un enlace y reacciones rápidas ---------- */
   const EMO = ['👏', '🔥', '😂', '😮', '❤️', '🎉'];
+  /* eliminar una sala propia: pide confirmación, expulsa a quien siga dentro (le llega el borrado en tiempo real) */
+  mp.remove = function (code, done) {
+    NX.ui.confirm(L({ es: `¿Eliminar la sala ${code}?`, en: `Delete room ${code}?` }), L({ es: 'Quien esté dentro saldrá de ella. No se puede deshacer.', en: 'Anyone inside will be removed. This cannot be undone.' }), L({ es: 'Eliminar', en: 'Delete' })).then(async (yes) => {
+      if (!yes) return;
+      try {
+        if (mp.s && mp.s.code === code) { mp.s.closing = true; emit(mp.s, { t: 'closed' }); await new Promise((r) => setTimeout(r, 250)); await mp.leave(); }
+        const ok = await NX.backend.deleteRoom(code);
+        NX.ui.toast(ok ? L({ es: 'Sala eliminada.', en: 'Room deleted.' }) : L({ es: 'Solo quien creó la sala puede eliminarla.', en: 'Only the room creator can delete it.' }));
+        if (done) done(ok);
+      } catch (e) { NX.ui.toast(L({ es: 'No se pudo eliminar la sala.', en: 'Could not delete the room.' })); }
+    });
+  };
   mp.link = (code) => (location.protocol === 'https:' && !window.claude ? location.origin + location.pathname : NX.PUBLIC_URL || 'https://alvaro057.github.io/nexo/') + '#sala=' + code;
   mp.invite = async function (code, kind) {
     const url = mp.link(code), text = L(kind === 'race' ? { es: `¡Te reto a una carrera de puzles en NEXO! Sala ${code}: `, en: `I challenge you to a puzzle race in NEXO! Room ${code}: ` } : { es: `¡Ven a montar un puzle conmigo en NEXO! Sala ${code}: `, en: `Come build a puzzle with me in NEXO! Room ${code}: ` }) + url;
@@ -189,9 +217,10 @@
       const sk = typeof pr.sk === 'string' && /^[a-z]{2,12}$/.test(pr.sk) ? pr.sk : 'indigo', fr = typeof pr.fr === 'string' && /^[a-z]{2,12}$/.test(pr.fr) ? pr.fr : 'bronce';
       return `<div class="pl glass"><span class="pl-av" style="--pc:${col}">${NX.ui.avatar({ skin: sk, frame: fr })}</span><span>${esc(nm)}${p.me ? ' (tú)' : ''}</span><small>${esc(right)}</small></div>`;
     });
-    box.innerHTML = `<div class="pl glass rm-head"><span>${s.kind === 'race' ? t('multi.race') : t('multi.coop')} · <b>${esc(s.code)}</b>${specs ? ` · ${specs} 👁` : ''}</span><button class="btn sm pri" id="mpInvite">${L({ es: 'Invitar', en: 'Invite' })}</button></div>` + rows.join('') +
+    box.innerHTML = `<div class="pl glass rm-head"><span>${s.kind === 'race' ? t('multi.race') : t('multi.coop')} · <b>${esc(s.code)}</b>${specs ? ` · ${specs} 👁` : ''}</span><button class="btn sm pri" id="mpInvite">${L({ es: 'Invitar', en: 'Invite' })}</button>${s.doc && s.doc.host && s.doc.host === NX.backend.uid ? `<button class="ibtn" id="mpClose" title="${L({ es: 'Eliminar la sala', en: 'Delete the room' })}" aria-label="${L({ es: 'Eliminar la sala', en: 'Delete the room' })}">${NX.brand.icon('trash')}</button>` : ''}</div>` + rows.join('') +
       (s.spect ? '' : `<div class="emo-bar glass">${EMO.map((e) => `<button data-emo="${e}" aria-label="${e}">${e}</button>`).join('')}</div>`);
     box.querySelector('#mpInvite').onclick = () => mp.invite(s.code, s.kind);
+    const cl = box.querySelector('#mpClose'); if (cl) cl.onclick = () => mp.remove(s.code, () => { if (NX.game.cfg) NX.game.exit(true, 'multi:rooms'); });
     box.querySelectorAll('[data-emo]').forEach((b) => (b.onclick = () => { const now = Date.now(); if (now - (s.lastEmo || 0) < 900) return; s.lastEmo = now; emit(s, { t: 'emo', e: b.dataset.emo }); showEmo(s, b.dataset.emo, myName(), true); }));
   }
 
