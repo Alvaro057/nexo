@@ -233,7 +233,7 @@
       const P = NX.profile.get(), c = NX.profile.world(w.id);
       if (w.event) { const sk = w.event + ':' + new Date(NX.catalog.eventEnds(w.event)).getFullYear(); if (c.season !== sk) { Object.assign(c, { done: [], side: {}, secret: false, restored: 0, season: sk }); NX.profile.save(); } }
       const firstVisit = !c.seenIntro, arriving = ui.prev !== 'world' || prevW !== w;
-      if (firstVisit) { c.seenIntro = 1; NX.profile.save(); greeted[w.id] = Date.now(); setTimeout(async () => { await NX.story.worldIntro(w); if (ui.cur === 'world' && S.curWorld === w && P.settings.worldTalk !== false) { const tk = worldTalk(w, c, w.puzzles.findIndex((p, k) => !c.done.includes(k))); NX.story.dialogue([[tk.who, tk.text]]); } }, 400); }
+      if (firstVisit) { c.seenIntro = 1; NX.profile.save(); greeted[w.id] = Date.now(); setTimeout(async () => { await NX.story.worldIntro(w); if (ui.cur === 'world' && S.curWorld === w && P.settings.worldTalk !== false) { const tk = worldTalk(w, c, w.puzzles.findIndex((p, k) => !c.done.includes(k))); c.heard = NX.L(tk.text); NX.profile.save(); NX.story.dialogue([[tk.who, tk.text]]); } }, 400); }
       const next = w.puzzles.findIndex((p, k) => !c.done.includes(k));
       const cards = NX.catalog.cards.filter((x) => (w.event ? x.event === w.event : x.world === w.id)), have = cards.filter((x) => P.cards[x.id]).length;
       const talk = worldTalk(w, c, next), spk = NX.CHARS[talk.who] || NX.CHARS[w.chars[0]];
@@ -276,9 +276,10 @@
       el.querySelectorAll('[data-talkto]').forEach((b) => (b.onclick = () => NX.story.dialogue([[b.dataset.talkto, (w.puzzles.flatMap((p) => p.pre.concat(p.post)).find((l) => l[0] === b.dataset.talkto) || [0, w.intro])[1]]])));
       if (w.event) evClock(el.querySelector('#evWClock'), w.event);
       // al llegar a un mundo, su personaje te habla directamente (no al volver de un puzle ni al redibujar)
-      if (!firstVisit && arriving && P.settings.worldTalk !== false && Date.now() - (greeted[w.id] || 0) > 120000 && !(NX.game && NX.game.active)) {
+      // solo cuando tiene algo nuevo que decir: si ya te contó esta parte, no vuelve a salir en grande
+      if (!firstVisit && arriving && P.settings.worldTalk !== false && c.heard !== NX.L(talk.text) && Date.now() - (greeted[w.id] || 0) > 4000 && !(NX.game && NX.game.active)) {
         greeted[w.id] = Date.now();
-        const t0 = setTimeout(() => { if (ui.cur === 'world' && S.curWorld === w && !document.querySelector('#dlg.on,#cine.on,#modal:not(.hide),#enterFx')) NX.story.dialogue([[talk.who, talk.text]]); }, 650);
+        const t0 = setTimeout(() => { if (ui.cur === 'world' && S.curWorld === w && !document.querySelector('#dlg.on,#cine.on,#modal:not(.hide),#enterFx')) { c.heard = NX.L(talk.text); NX.profile.save(); NX.story.dialogue([[talk.who, talk.text]]); } }, 650);
         el.addEventListener('pointerdown', () => clearTimeout(t0), { once: true });
       }
       el.querySelectorAll('[data-talkme]').forEach((b) => (b.onclick = () => NX.story.dialogue(talk.lines)));
@@ -314,7 +315,7 @@
   }
   async function playCampaign(w, k) {
     const p = w.puzzles[k], ref = NX.catalog.CAMPAIGN[w.id][k], src = NX.catalog.ref(ref);
-    if (p.pre && p.pre.length) await NX.story.dialogue(p.pre);
+    if (p.pre && p.pre.length) { const cw0 = NX.profile.world(w.id), first = p.pre.find((l) => l[0] !== 'vesper') || p.pre[0]; cw0.heard = NX.L(first[1]); NX.profile.save(); await NX.story.dialogue(p.pre); }
     // la primera vez en cada mundo (y antes de cada puzle de El Vacío) un personaje explica la peculiaridad
     const cw = NX.profile.world(w.id), seenK = w.id === 'vacio' ? 'mech' + k : 'mech';
     if (!(cw.seen || {})[seenK]) { const lines = NX.MECH.talk(w.id, k); if (lines.length) await NX.story.dialogue(lines); cw.seen = Object.assign(cw.seen || {}, { [seenK]: 1 }); NX.profile.save(); }

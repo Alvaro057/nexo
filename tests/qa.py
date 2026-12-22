@@ -519,6 +519,10 @@ async def t_polish(b):
     g = await pg.evaluate("[document.querySelector('#dlg').classList.contains('on'), !!document.querySelector('#dlg .vn-pj.talk img'), document.querySelector('#dlg .vn-name b') && document.querySelector('#dlg .vn-name b').textContent]")
     check('Al entrar en un mundo, su personaje te habla de cuerpo entero con su nombre', g[0] and g[1] and g[2], g)
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
+    await pg.evaluate("NX.ui.go('map',null,{instant:true})"); await pg.wait_for_timeout(500)
+    await pg.evaluate("NX.ui.go('world','santuario',{instant:true})"); await pg.wait_for_timeout(1500)
+    again = await pg.evaluate("document.querySelector('#dlg').classList.contains('on')")
+    check('Si ya te contó esa parte, al volver no sale otra vez en grande', not again, again)
     sz = await pg.evaluate("""(async()=>{const c=NX.catalog.cards.find(x=>x.id==='a:mundo-santuario-1.jpg');NX.game.start(await NX.game.make({mode:'free',n:12,src:c.src,title:c.title}));
       await new Promise(r=>{const i=setInterval(()=>{if(NX.game.active&&!document.querySelector('#enterFx')){clearInterval(i);r()}},50)});""" + HELP.replace('\n',' ') + """;T.solve();
       await new Promise(r=>{const i=setInterval(()=>{if(document.querySelector('#dNext')){clearInterval(i);r()}},100)});const bl=await NX.game.shareImage();return [bl.size, !!document.querySelector('.donebox .dn-frame img'), !!document.querySelector('#dShare')]})()""")

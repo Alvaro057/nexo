@@ -31,7 +31,7 @@ Si el navegador lo permite, la comparte con Web Share. Si no, la descarga y copi
 
 `NX.story.dialogue` muestra al personaje que habla de medio cuerpo desde el borde inferior, con su retrato `pj-*.webp`. El corte del busto queda oculto tras el cuadro de texto. Los demás personajes de la escena se quedan en penumbra, y el nombre aparece en una placa con el color del personaje.
 
-Al llegar a un mundo desde otra pantalla, su personaje te saluda con la frase que toca según el avance. No lo hace al volver de un puzle ni más de una vez cada 2 minutos. Se desactiva con `settings.worldTalk = false`.
+Al llegar a un mundo desde otra pantalla, su personaje te saluda con la frase que toca según el avance. Solo habla cuando tiene algo nuevo que decir: si ya te contó esa parte (al saludarte o al empezar el puzle), al volver no sale otra vez en grande (`campaign[mundo].heard`). Se desactiva con `settings.worldTalk = false`.
 
 ## App instalable
 
