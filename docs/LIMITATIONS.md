@@ -22,6 +22,6 @@ Lista honesta de lo que hoy **no** hace el juego o hace con restricciones.
 13. Las imágenes importadas por el jugador se guardan solo en ese navegador (IndexedDB) y no se sincronizan.
 
 ## Plataforma
-14. Probado en Chrome de escritorio y en emulación móvil. Safari y Firefox, lectores de pantalla y móviles de gama baja con 1000 piezas están pendientes (ver `docs/TEST_REPORT.md`).
+14. Probado en Chrome de escritorio y en emulación móvil. Safari y Firefox, lectores de pantalla y móviles de gama baja con 1000 piezas están pendientes. Los puzles de 2000–6000 piezas solo se han medido en escritorio; en móviles pueden quedarse sin memoria, y el juego lo avisa al elegirlos. Con 6000 piezas cada pieza usa poca resolución: de cerca se ve algo borrosa, sobre todo con imágenes pequeñas (ver `docs/TEST_REPORT.md`).
 15. El artefacto de claude.ai no tiene miniatura; puede añadirse desde el menú Compartir.
 16. No hay compras con dinero real ni anuncios (por diseño).

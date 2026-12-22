@@ -11,14 +11,14 @@
   G.grid = function (n, aspect) {
     const a = NX.clamp(aspect || 4 / 3, 0.55, 2);
     let best = null;
-    for (let rows = 2; rows <= 60; rows++) for (const cols of [Math.floor(rows * a), Math.ceil(rows * a)]) {
+    for (let rows = 2; rows <= 130; rows++) for (const cols of [Math.floor(rows * a), Math.ceil(rows * a)]) {
       if (cols < 2) continue;
       const err = (Math.abs(cols * rows - n) / n) * 4 + (Math.abs(cols / rows - a) / a) * 0.5;
       if (!best || err < best.err) best = { cols, rows, err };
     }
     return { cols: best.cols, rows: best.rows };
   };
-  G.sizeFor = (cols, rows) => NX.clamp(Math.floor(Math.min(2600 / cols, 1950 / rows)), 46, 300);
+  G.sizeFor = (cols, rows) => { const n = cols * rows, min = n > 3500 ? 34 : n > 1500 ? 40 : 46; return NX.clamp(Math.floor(Math.min(2600 / cols, 1950 / rows)), min, 300); };
   /* Construye una configuración completa a partir de una petición sencilla */
   G.make = async function (req) {
     const n = req.n || 50;

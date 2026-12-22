@@ -2,7 +2,7 @@
 
 Juego web de puzles con fotografías y obras maestras **reales** de dominio público. Eres Vesper, el último Restaurador: recorre una campaña de 12 mundos, colecciona ilustraciones, restaura el Museo del Multiverso y juega con otras personas en salas cooperativas y competitivas.
 
-- **Motor clásico de puzles** en Canvas 2D: las piezas se quedan donde las sueltas, nunca vuelven solas a la bandeja. Bandejas por color, selección múltiple, rotación, zoom, táctil, 12–1000 piezas.
+- **Motor clásico de puzles** en Canvas 2D: las piezas se quedan donde las sueltas, nunca vuelven solas a la bandeja. Bandejas por color, selección múltiple, rotación, zoom, táctil, 12–6000 piezas (hasta 1000 en campaña y multijugador).
 - **Campaña**: 12 mundos, 60 puzles, cinemáticas, diálogos, mapa interactivo, misiones secundarias, secretos, puzle final por mundo y transformación visual al restaurar.
 - **Colecciones y tienda**: 189 cartas con 6 rarezas, 18 estilos, álbum con siluetas; una tienda con 8 tipos de sobre, aspectos, auras, mesas, efectos y sonidos, todo pagado con monedas del juego; con probabilidades publicadas, garantías, polvo de duplicados y fabricación. Todo se gana jugando; no hay dinero real.
 - **Museo**: 14 obras maestras con ficha (autor, fecha, movimiento, contexto, curiosidades, fuente y licencia).

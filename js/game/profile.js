@@ -6,7 +6,8 @@
 (function () {
   const L = (es, en) => ({ es, en });
   const KEY = 'nexo.mr.profile.v1';
-  const SIZES = [12, 25, 50, 100, 200, 500, 1000];
+  const SIZES = [12, 25, 50, 100, 200, 500, 1000, 2000, 3000, 4000, 5000, 6000];
+  const SIZES_STD = SIZES.filter((n) => n <= 1000); // campaña y multijugador
   const RANKS = [[1, L('Aprendiz', 'Apprentice')], [5, L('Recolector', 'Gatherer')], [10, L('Explorador', 'Explorer')], [16, L('Restaurador', 'Restorer')], [24, L('Guardián dimensional', 'Dimensional Guardian')], [34, L('Maestro del Nexo', 'Master of the Nexus')], [46, L('Arquitecto del Multiverso', 'Architect of the Multiverse')], [60, L('Restaurador legendario', 'Legendary Restorer')]];
   const MODS = { rotate: 1.25, noref: 1.2, timed: 1.1, fog: 1.4, nohelp: 1.15, noghost: 1.1 };
 
@@ -188,7 +189,7 @@
   }
 
   const api = (NX.profile = {
-    SIZES, RANKS, MODS, COSMETICS, TITLES, ACH, MISSIONS,
+    SIZES, SIZES_STD, RANKS, MODS, COSMETICS, TITLES, ACH, MISSIONS,
     get: () => P, save, on: (f) => (subs.add(f), () => subs.delete(f)),
     level, rank: (l) => rankOf(l)[1], rankIdx: (l = level()) => RANKS.indexOf(rankOf(l)), xpFor, grant, addCard, checkAch, unlockCheck,
     levelInfo() { const l = level(), a = xpFor(l), b = xpFor(l + 1); return { L: l, rank: rankOf(l)[1], cur: P.xp - a, need: b - a, pct: (P.xp - a) / (b - a) }; },
@@ -246,7 +247,7 @@
     worldUnlocked(i) { if (i === 0) return true; const prev = NX.WORLDS[i - 1]; return !!(P.campaign[prev.id] || {}).restored; },
     /* reglas de la dificultad épica: piezas giradas, sin ayudas ni imagen tenue; el puzle final, además, con niebla */
     campaignMods(final) { return P.settings.campaignDiff === 'epic' ? { rotate: true, nohelp: true, noghost: true, fog: !!final } : {}; },
-    campaignPieces(n) { const k = { relaxed: 0.5, normal: 1, epic: 2 }[P.settings.campaignDiff] || 1; const t = n * k; return SIZES.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a), 12); },
+    campaignPieces(n) { const k = { relaxed: 0.5, normal: 1, epic: 2 }[P.settings.campaignDiff] || 1; const t = n * k; return SIZES_STD.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a), 12); },
     puzzleDone(wid, k) {
       const w = api.world(wid), first = !w.done.includes(k), out = { first, restoredNow: false, rewards: [] };
       if (first) {

@@ -4,7 +4,7 @@ Fecha de ejecución: 2026-12-21 · Entorno: Chrome (headless, Playwright) en Lin
 
 Comando: `python3 -m http.server 8770` en la raíz y `python3 tests/qa.py`. Capturas en `tests/out/`.
 
-## 1. Pruebas EJECUTADAS (99/99 superadas)
+## 1. Pruebas EJECUTADAS (81/81 superadas)
 
 | # | Prueba | Resultado | Detalle |
 |---|---|---|---|
@@ -89,11 +89,13 @@ experie |
 | 72 | Amistad mutua registrada | ✅ superada | 1 |
 | 73 | Invitación recibida | ✅ superada | ['abc123'] |
 | 74 | Multijugador sin errores | ✅ superada | [] |
-| 75 | 500 piezas: carga 0.6 s, dibujo 0.8 ms (mediana) | ✅ superada | (587.5999999999767, 0.7999999999301508) |
-| 76 | 1000 piezas: carga 0.6 s, dibujo 1.5 ms (mediana) | ✅ superada | (595.5, 1.5) |
-| 77 | Móvil: ninguna pantalla se desborda en horizontal | ✅ superada | [] |
-| 78 | Móvil: arrastre táctil de piezas | ✅ superada | [199.99999715288934, 299.999993765642] |
-| 79 | Móvil sin errores | ✅ superada | [] |
+| 75 | 500 piezas: carga 0.6 s, fotograma 0.9 ms, arrastrando 1.3 ms, moviendo la cámara 1.4 ms | ✅ superada | |
+| 76 | 1000 piezas: carga 0.9 s, fotograma 3.3 ms, arrastrando 3.4 ms, moviendo la cámara 3.2 ms | ✅ superada | |
+| 77 | 3000 piezas: carga 1.7 s, fotograma 0.2 ms, arrastrando 0.5 ms, moviendo la cámara 0.5 ms | ✅ superada | |
+| 78 | 6000 piezas: carga 3.5 s, fotograma 0.4 ms, arrastrando 0.8 ms, moviendo la cámara 0.7 ms | ✅ superada | |
+| 79 | Móvil: ninguna pantalla se desborda en horizontal | ✅ superada | [] |
+| 80 | Móvil: arrastre táctil de piezas | ✅ superada | [199.99999715288934, 299.999993765642] |
+| 81 | Móvil sin errores | ✅ superada | [] |
 
 El multijugador se ha probado con un *mock* de la plataforma de artefactos (`tests/mock-platform.js`) que reproduce sus APIs `db`, `room` y `user` entre pestañas del mismo navegador (BroadcastChannel + localStorage). No hay jugadores simulados dentro del juego: el mock solo sustituye al servidor en las pruebas.
 

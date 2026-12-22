@@ -20,7 +20,7 @@
   /* la configuración de la sala viene de otros jugadores: se valida antes de usarla */
   async function cfgFrom(c, code, spectate) {
     if (!c || typeof c !== 'object') return null;
-    const n = NX.profile.SIZES.includes(c.n | 0) ? c.n | 0 : 50;
+    const n = (NX.profile.SIZES_STD || NX.profile.SIZES).includes(c.n | 0) ? c.n | 0 : 50;
     let src = null, title = '';
     if (typeof c.card === 'string' && NX.catalog.byId.has(c.card)) { const card = NX.catalog.byId.get(c.card); src = card.src; title = card.title; }
     else if (c.gen && NX.art.GEN[c.gen]) { src = { t: 'proc', gen: c.gen }; title = { es: 'Ilustración del Nexo', en: 'Nexus illustration' }; }

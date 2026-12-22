@@ -17,14 +17,14 @@
         <div class="grid2 g14">
           <section class="orn box"><div class="tabs" style="margin-bottom:12px">${['album', 'infinite', 'photos'].map((k) => `<button class="tab ${FS.tab === k ? 'on' : ''}" data-tab="${k}">${t(k === 'album' ? 'free.album' : k === 'infinite' ? 'free.infinite' : 'free.myphotos')}</button>`).join('')}</div><div id="fsPick"></div></section>
           <section class="orn box"><h3>${t('free.mode')}</h3><div class="pills">${['free', 'zen', 'timed'].map((m) => `<button class="pill ${FS.mode === m ? 'on' : ''}" data-mode="${m}">${t('mode.' + m)}</button>`).join('')}</div>
-            <h3 style="margin-top:18px">${t('free.size')}</h3><div class="pills">${NX.profile.SIZES.map((n) => `<button class="pill ${FS.n === n ? 'on' : ''}" data-n="${n}">${n}<small>${t('diff.' + n)}</small></button>`).join('')}</div>
+            <h3 style="margin-top:18px">${t('free.size')}</h3><div class="pills">${NX.profile.SIZES.map((n) => `<button class="pill ${FS.n === n ? 'on' : ''}" data-n="${n}">${n}<small>${t('diff.' + n)}</small></button>`).join('')}</div><p class="muted" id="bigHint" style="font-size:13px;margin:6px 0 0;${FS.n >= 2000 ? '' : 'display:none'}">${t('free.bigHint')}</p>
             <h3 style="margin-top:18px">${t('free.mods')}</h3><div class="mods">${Object.keys(NX.profile.MODS).map((k) => `<button class="mod ${FS.mods[k] ? 'on' : ''}" data-mod="${k}"><i></i><span><b>${t('mod.' + k)}</b><small>${t('mod.' + k + '.d')} · ×${NX.profile.MODS[k]} XP</small></span></button>`).join('')}</div>
             ${FS.world ? `<p class="muted" style="font-size:14px">${L({ es: 'Este puzle cuenta para las misiones secundarias de', en: 'This puzzle counts towards the side missions of' })} ${esc(L(NX.world(FS.world).name))}.</p>` : ''}
             <div class="acts"><button class="btn pri" id="fsGo">${t('free.start')}</button></div></section>
         </div></div>`;
       el.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { FS.tab = b.dataset.tab; el.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b)); renderPick(el); }));
       el.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { FS.mode = b.dataset.mode; el.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('on', x === b)); }));
-      el.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => { FS.n = +b.dataset.n; el.querySelectorAll('[data-n]').forEach((x) => x.classList.toggle('on', x === b)); }));
+      el.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => { FS.n = +b.dataset.n; el.querySelectorAll('[data-n]').forEach((x) => x.classList.toggle('on', x === b)); const bh = el.querySelector('#bigHint'); if (bh) bh.style.display = FS.n >= 2000 ? '' : 'none'; }));
       el.querySelectorAll('[data-mod]').forEach((b) => (b.onclick = () => { FS.mods[b.dataset.mod] = !FS.mods[b.dataset.mod]; b.classList.toggle('on', FS.mods[b.dataset.mod]); }));
       el.querySelector('#fsGo').onclick = startFree;
       renderPick(el);

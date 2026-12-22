@@ -294,10 +294,14 @@ async def t_multi(b):
 
 async def t_perf(b):
     pg = await page(b)
-    for n in (500, 1000):
+    for n in (500, 1000, 3000, 6000):
         t = await pg.evaluate(f"(async()=>{{const c=NX.catalog.cards.find(x=>x.id==='cosmos-hubble-2');const t0=performance.now();NX.game.start(await NX.game.make({{mode:'free',n:{n},src:c.src,title:c.title}}));await new Promise(r=>{{const i=setInterval(()=>{{if(NX.game.active&&document.querySelector('#loading').classList.contains('hide')){{clearInterval(i);r()}}}},20)}});return performance.now()-t0}})()")
         fr = await pg.evaluate("(async()=>{const E=NX.game.eng;const ts=[];for(let i=0;i<30;i++){const t0=performance.now();E.dirty=true;E._draw();ts.push(performance.now()-t0);await new Promise(r=>requestAnimationFrame(r))}ts.sort((a,b)=>a-b);return ts[15]})()")
-        check(f'{n} piezas: carga {t/1000:.1f} s, dibujo {fr:.1f} ms (mediana)', t < 15000 and fr < 33, (t, fr))
+        # arrastre: una pieza se mueve en cada fotograma (el resto, quieto)
+        dr = await pg.evaluate("(async()=>{const E=NX.game.eng;const g=[...E.groups.values()].find(x=>x.tray<0);const ts=[];for(let i=0;i<30;i++){g.x+=3;g.rx=g.x;E.baseSig=E.baseSig;const t0=performance.now();E.drag={set:new Set([g.id])};E._draw();ts.push(performance.now()-t0);await new Promise(r=>requestAnimationFrame(r))}E.drag=null;ts.sort((a,b)=>a-b);return ts[15]})()")
+        # desplazar la cámara obliga a repintar todo
+        pn = await pg.evaluate("(async()=>{const E=NX.game.eng;const ts=[];for(let i=0;i<20;i++){E.cam.x+=2;const t0=performance.now();E._draw();ts.push(performance.now()-t0);await new Promise(r=>requestAnimationFrame(r))}ts.sort((a,b)=>a-b);return ts[10]})()")
+        check(f'{n} piezas: carga {t/1000:.1f} s, fotograma {fr:.1f} ms, arrastrando {dr:.1f} ms, moviendo la cámara {pn:.1f} ms', t < 15000 and fr < 33 and dr < 33, (t, fr, dr, pn))
         await pg.screenshot(path=f'{OUT}/perf_{n}.png')
         await pg.evaluate("NX.game.exit(true)"); await pg.wait_for_timeout(500)
     await pg.context.close()

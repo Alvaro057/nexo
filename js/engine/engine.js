@@ -190,7 +190,7 @@
     setTable(id) {
       this.tableId = TABLES[id] ? id : 'nogal';
       this.texQ = (this.dpr || window.devicePixelRatio || 1) >= 1.5 ? 2 : 1;       // tesela de 512 px CSS a la densidad real
-      this.tableTex = NX.mesas.texture(this.tableId, 512 * this.texQ); this.tablePat = null; this.lightCv = null; this.dirty = true;
+      this.tableTex = NX.mesas.texture(this.tableId, 512 * this.texQ); this.tablePat = null; this.basePat = null; this.baseSig = null; this.lightCv = null; this.dirty = true;
     }
     bounds() {
       let x0 = 0, y0 = 0, x1 = this.W, y1 = this.H;
@@ -267,16 +267,66 @@
     /* ======================= dibujo ======================= */
     _draw() {
       const ctx = this.ctx, dpr = this.dpr, z = this.cam.z;
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      if (!this.tablePat) this.tablePat = ctx.createPattern(this.tableTex, 'repeat');
       const ex = dpr * (this.w / 2 - this.cam.x * z), ey = dpr * (this.h / 2 - this.cam.y * z);
+      const k = dpr * z, s = this.s;
+      const M = this.completed ? null : this.mech;
+      // Puzles enormes: las piezas quietas se pintan una vez en una capa guardada y en cada fotograma solo
+      // se repinta lo que se mueve. La capa se rehace si cambia la cámara o cualquier pieza quieta.
+      const useCache = this.N >= 1200 && !M && !this.fog;
+      if (!useCache) { this._paintBase(ctx, ex, ey, k, null); this._paintGroups(ctx, ex, ey, k, this.order, M); }
+      else {
+        const stat = [], dyn = [];
+        let sig = ((this.cam.x * 97) | 0) ^ ((this.cam.y * 89) | 0) ^ ((z * 1e5) | 0) ^ (this.cv.width << 3) ^ (this.cv.height << 13) ^ (this.ghost ? 7 : 0);
+        for (const id of this.order) {
+          const g = this.groups.get(id);
+          if (!g || g.tray >= 0) continue;
+          const moving = g.rx !== g.x || g.ry !== g.y || g.ra !== g.rot * HALF_PI || g.held || this.sel.has(id) || (this.drag && this.drag.set.has(id)) || g.anim;
+          if (moving) dyn.push(id);
+          else { stat.push(id); sig = (Math.imul(sig, 31) + id * 7 + ((g.x * 4) | 0) * 13 + ((g.y * 4) | 0) * 17 + g.rot + g.ids.length * 101) | 0; }
+        }
+        sig = (sig ^ stat.length) | 0;
+        // Vista alejada: capa de toda la mesa en coordenadas del mundo (desplazar y hacer zoom = una sola imagen).
+        let wsig = stat.length;
+        for (const id of stat) { const g = this.groups.get(id); wsig = (Math.imul(wsig, 31) + id * 7 + ((g.x * 4) | 0) * 13 + ((g.y * 4) | 0) * 17 + g.rot + g.ids.length * 101) | 0; }
+        if (wsig !== this.wSig) {
+          let x0 = 0, y0 = 0, x1 = this.W, y1 = this.H;
+          for (const id of stat) { const g = this.groups.get(id), e = g.ext, c = Math.cos(g.ra), sn = Math.sin(g.ra), cx = g.rx + c * e.cx - sn * e.cy, cy = g.ry + sn * e.cx + c * e.cy; if (cx - e.rad < x0) x0 = cx - e.rad; if (cy - e.rad < y0) y0 = cy - e.rad; if (cx + e.rad > x1) x1 = cx + e.rad; if (cy + e.rad > y1) y1 = cy + e.rad; }
+          const MAXW = 3072, sc = Math.min(MAXW / (x1 - x0), MAXW / (y1 - y0), 1);
+          const ww = Math.ceil((x1 - x0) * sc), wh = Math.ceil((y1 - y0) * sc);
+          if (!this.wCv || this.wCv.width !== ww || this.wCv.height !== wh) { this.wCv = NX.canvas(ww, wh); this.wCtx = this.wCv.getContext('2d'); }
+          this.wCtx.setTransform(1, 0, 0, 1, 0, 0); this.wCtx.clearRect(0, 0, ww, wh);
+          this.wBox = { x0, y0, sc };
+          const saved = this.cam; this.cam = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: sc };
+          const sw = this.w, sh = this.h; this.w = ww; this.h = wh;
+          this._paintGroups(this.wCtx, -x0 * sc, -y0 * sc, sc, stat, null, true);
+          this.cam = saved; this.w = sw; this.h = sh; this.wSig = wsig;
+        }
+        if (this.wBox && k <= this.wBox.sc * 1.3) {
+          this._paintBase(ctx, ex, ey, k, null);
+          const r = k / this.wBox.sc;
+          ctx.setTransform(r, 0, 0, r, ex + k * this.wBox.x0, ey + k * this.wBox.y0); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(this.wCv, 0, 0);
+          this._paintGroups(ctx, ex, ey, k, dyn, null);
+          this._drawOverlays(ctx, ex, ey, k, M);
+          return;
+        }
+        if (!this.baseCv || this.baseCv.width !== this.cv.width || this.baseCv.height !== this.cv.height) { this.baseCv = NX.canvas(this.cv.width, this.cv.height); this.baseCtx = this.baseCv.getContext('2d'); this.baseSig = null; this.basePat = null; }
+        if (sig !== this.baseSig) { this._paintBase(this.baseCtx, ex, ey, k, 'base'); this._paintGroups(this.baseCtx, ex, ey, k, stat, null); this.baseSig = sig; }
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(this.baseCv, 0, 0);
+        this._paintGroups(ctx, ex, ey, k, dyn, null);
+      }
+      this._drawOverlays(ctx, ex, ey, k, M);
+    }
+    _paintBase(ctx, ex, ey, k, which) {
+      const dpr = this.dpr, z = this.cam.z;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const pk = which ? 'basePat' : 'tablePat';
+      if (!this[pk]) this[pk] = ctx.createPattern(this.tableTex, 'repeat');
       const tq = dpr / (this.texQ || 1);
-      try { this.tablePat.setTransform(new DOMMatrix([tq, 0, 0, tq, ex % (512 * dpr), ey % (512 * dpr)])); } catch (e) {}
-      ctx.fillStyle = this.tablePat; ctx.fillRect(0, 0, this.cv.width, this.cv.height);
+      try { this[pk].setTransform(new DOMMatrix([tq, 0, 0, tq, ex % (512 * dpr), ey % (512 * dpr)])); } catch (e) {}
+      ctx.fillStyle = this[pk]; ctx.fillRect(0, 0, this.cv.width, this.cv.height);
       // luz de lámpara y viñeteado (fijos en pantalla, como la luz de una habitación)
       if (!this.lightCv || this.lightCv.width !== this.cv.width || this.lightCv.height !== this.cv.height) this.lightCv = NX.mesas.light(this.tableId, this.cv.width, this.cv.height);
       ctx.drawImage(this.lightCv, 0, 0);
-      const k = dpr * z;
       ctx.setTransform(k, 0, 0, k, ex, ey);
       // marco
       const s = this.s, W = this.W, H = this.H, fr = s * 0.12;
@@ -286,13 +336,17 @@
       if (this.ghost && this.image) { ctx.globalAlpha = 0.2; ctx.drawImage(this.image, 0, 0, W, H); ctx.globalAlpha = 1; }
       const M = this.completed ? null : this.mech;
       if (M && M.under) M.under(ctx);
+    }
+    _paintGroups(ctx, ex, ey, k, ids, M, world) {
+      const z = this.cam.z, s = this.s;
+      M = this.completed ? null : this.mech;
       // vista para recorte
       const vx0 = this.cam.x - this.w / 2 / z, vy0 = this.cam.y - this.h / 2 / z, vx1 = vx0 + this.w / z, vy1 = vy0 + this.h / z;
       const lowDetail = s * z < 22;
-      const sp = this.sp, lod = k < 0.42, sp2 = sp;
+      const sp = this.sp, lod = !world && k < 0.42, sp2 = sp;
       const sprOf = (p) => { if (!lod) return p.spr; if (!p.lo) { const q = Math.max(8, Math.ceil(sp * 0.4)); p.lo = NX.canvas(q, q); const lc = p.lo.getContext('2d'); lc.imageSmoothingQuality = 'high'; lc.drawImage(p.spr, 0, 0, q, q); } return p.lo; };
       const pad = this.pad, m = this.shm;
-      for (const id of this.order) {
+      for (const id of ids) {
         const g = this.groups.get(id);
         if (!g || g.tray >= 0) continue;
         const H = g.held && g.held.x != null ? g.held : null;
@@ -316,6 +370,9 @@
           for (const pid of g.ids) { const p = this.pieces[pid]; ctx.save(); ctx.translate(p.c * s, p.r * s); ctx.stroke(p.path); ctx.restore(); }
         }
       }
+    }
+    _drawOverlays(ctx, ex, ey, k, M) {
+      const dpr = this.dpr, z = this.cam.z;
       // etiquetas de jugadores remotos
       ctx.setTransform(k, 0, 0, k, ex, ey);
       for (const g of this.groups.values()) {
