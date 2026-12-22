@@ -44,7 +44,7 @@
     box.innerHTML = `<div class="swatches">${list.map((c) => {
       const own = P.owned.includes(c.id), on = dressTab === 'acc' ? P.equip.acc.includes(c.key) : P.equip[dressTab] === c.key;
       let sw = '';
-      if (dressTab === 'skin') { const s = NX.brand.SKINS[c.key]; sw = `<span style="width:100%;height:100%;background:linear-gradient(135deg,${s.cloak[0]},${s.cloak[1]});border:3px solid ${s.trim};border-radius:50%"></span>`; }
+      if (dressTab === 'skin') { const s = NX.brand.SKINS[c.key], img = NX.brand.SKIN_IMG[c.key]; sw = `<span style="width:100%;height:100%;background:${img ? `url('${img}') 50% 6%/230% no-repeat,` : ''}linear-gradient(135deg,${s.cloak[0]},${s.cloak[1]});border:3px solid ${s.trim};border-radius:50%"></span>`; }
       else if (dressTab === 'aura') { const a = NX.brand.AURAS[c.key]; sw = `<span style="width:70%;height:70%;border-radius:50%;background:${a === 'prism' ? 'conic-gradient(#ff7fc8,#ffe08a,#63e2d4,#b88cff,#ff7fc8)' : a || 'transparent'};box-shadow:0 0 14px ${a && a !== 'prism' ? a : '#fff'}"></span>`; }
       else if (dressTab === 'music' || dressTab === 'bg') sw = `<span data-th="${c.key}" style="width:100%;height:100%"></span>`;
       else if (dressTab === 'table') sw = `<canvas data-mesa="${c.key}" width="112" height="112" style="width:100%;height:100%;display:block"></canvas>`;

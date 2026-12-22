@@ -316,3 +316,6 @@ Reproducciones fotográficas fieles de obras bidimensionales en dominio público
 
 ## Evento de Navidad (ilustraciones propias)
 Siete ilustraciones creadas para el proyecto por su autor (generadas con ChatGPT a partir de sus indicaciones) y usadas como puzles del evento «Invierno del Nexo»: `assets/art/navidad-natividad.jpg`, `navidad-cabana.jpg`, `navidad-mercado.jpg`, `navidad-aldea.jpg`, `navidad-taller.jpg`, `navidad-capilla.jpg` y `navidad-panaderia.jpg`. Licencia: NEXO · original art.
+
+## Aspectos pintados de Vesper
+`assets/art/vesper-skin-{arena,carmesi,ceniza,escarcha,esmeralda,neon,vacio,alba}.webp`: ilustraciones creadas para el proyecto por su autor (generadas con ChatGPT a partir de `vesper-etapa4`). Licencia: NEXO · original art.
