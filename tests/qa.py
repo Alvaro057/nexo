@@ -409,7 +409,39 @@ async def t_mech(b):
     check('Peculiaridades sin errores', not pg.errs, pg.errs)
     await pg.context.close()
 
-GROUPS = dict(boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name)
+async def t_skills(b):
+    pg = await page(b)
+    WORLDS = ['santuario','frostheim','nocturnia','akharet','sylvaria','neon','abismo','eldoria','cronopolis','galeria','cosmos']
+    res = {}
+    for w in WORLDS:
+        await pg.evaluate(f"""(async()=>{{const P=NX.profile.get();P.tutorial.done=true;P.coins=1000;P.skills={{}};NX.profile.save();
+          const W=NX.world('{w}'),p=W.puzzles[0],ref=NX.catalog.CAMPAIGN['{w}'][0];
+          NX.game.start(await NX.game.make({{mode:'campaign',key:p.id,n:25,mech:NX.MECH.forPuzzle('{w}',0),src:NX.catalog.ref(ref),seed:p.seed,title:p.title,world:'{w}',k:0,id:'skilltest:{w}'}}))}})()""")
+        await pg.wait_for_function("NX.game.active && document.querySelector('#loading').classList.contains('hide')")
+        await pg.wait_for_timeout(500)
+        id = await pg.evaluate("NX.game.eng.mech.parts[0].id")
+        before = await pg.evaluate("(()=>{const M=NX.game.eng.mech.parts[0];return {cnt:M.count?M.count():null,fog:NX.game.eng.fog}})()")
+        has = await pg.evaluate("!!document.querySelector('#gSkills [data-sk]')")
+        await pg.click('#gSkills [data-sk]'); await pg.wait_for_timeout(300)
+        await pg.click('#cYes'); await pg.wait_for_timeout(600)
+        after = await pg.evaluate("""(()=>{const E=NX.game.eng,M=E.mech.parts[0],P=NX.profile.get();const g=[...E.groups.values()].find(x=>x.ids.length===1&&!x.locked&&x.tray<0);
+          return {cnt:M.count?M.count():null,fog:E.fog,coins:P.coins,left:NX.profile.skillCount(M.id),gray:M.id==='gris'?!!M.spriteFor(E.pieces[g.ids[0]],g):null,act:!!document.querySelector('#gSkills .skb.act')}})()""")
+        k = await pg.evaluate(f"NX.MECH.SKILLS['{id}'].price")
+        ok = has and after['coins'] == 1000 - k and after['left'] == 0 and after['act']
+        if id in ('hielo','hojarasca'): ok = ok and before['cnt'] > 0 and after['cnt'] == 0
+        if id == 'apagon': ok = ok and before['fog'] and not after['fog']
+        if id == 'gris': ok = ok and after['gray'] is False
+        res[w] = (id, ok, before, after)
+        await pg.evaluate("NX.game.exit(true)"); await pg.wait_for_timeout(300)
+    bad = {w: v for w, v in res.items() if not v[1]}
+    check('Habilidades: se compran con monedas y anulan la peculiaridad en los 11 mundos', not bad, bad or {w: v[0] for w, v in res.items()})
+    # tienda en la pantalla del mundo
+    r = await pg.evaluate("""(async()=>{const P=NX.profile.get();P.coins=500;P.skills={};NX.ui.go('world','santuario',{instant:true});await new Promise(r=>setTimeout(r,700));
+      const b=document.querySelector('[data-skbuy]');if(!b)return null;b.click();await new Promise(r=>setTimeout(r,300));return {coins:P.coins,n:NX.profile.skillCount('destellos')}})()""")
+    check('Tienda de habilidades en la pantalla del mundo', r and r['coins'] == 460 and r['n'] == 1, r)
+    await pg.context.close()
+
+GROUPS = dict(boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills)
 async def main():
     sel = sys.argv[1:] or list(GROUPS)
     async with async_playwright() as p:

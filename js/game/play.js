@@ -108,7 +108,7 @@
         if (T[kind]) NX.ui.toast(NX.L(T[kind]), 'mech', 2200);
       },
       onProgress: (p) => onProgress(p),
-      onComplete: () => setTimeout(onComplete, 120),
+      onComplete: () => { setTimeout(onComplete, 120); setTimeout(renderSkills, 150); },
       onTrays: (counts) => renderTrayTabs(counts),
       trayHover,
       onAction: (ev) => { NX.mp.onAction(ev); if (!G.room) saveSoon(); },
@@ -187,8 +187,41 @@
   };
   G.syncSoundBtn = function () { const b = $('#gSnd'); if (b) b.classList.toggle('on', !!NX.profile.get().settings.muted); };
 
+  /* ---------- habilidades contra la peculiaridad del mundo ---------- */
+  const SKDUR = { apagon: 30, arena: 120, interferencia: 120, corriente: 90, dragon: 120, ecos: 9, gris: 40, ingravidez: 90 };
+  const skUntil = {}; let skTimer = 0;
+  function renderSkills() {
+    const box = $('#gSkills'); if (!box) return;
+    const M = G.eng && G.eng.mech, cfg = G.cfg;
+    if (!M || G.eng.completed || G.room || !cfg || cfg.mode !== 'campaign') { box.innerHTML = ''; clearInterval(skTimer); skTimer = 0; return; }
+    const P = NX.profile.get(), now = Date.now();
+    box.innerHTML = M.parts.filter((p) => NX.MECH.SKILLS[p.id]).map((p) => {
+      const k = NX.MECH.SKILLS[p.id], n = NX.profile.skillCount(p.id), left = Math.ceil(((skUntil[p.id] || 0) - now) / 1000);
+      const badge = left > 0 ? `${left}s` : n ? `×${n}` : `${NX.brand.icon('coin')}${k.price}`;
+      return `<button class="skb glass ${left > 0 ? 'act' : ''} ${!n && P.coins < k.price && left <= 0 ? 'poor' : ''}" data-sk="${p.id}" title="${esc(NX.L(k.name))}: ${esc(NX.L(k.desc))}" aria-label="${esc(NX.L(k.name))}"><span class="sk-ic">${k.icon}</span><span class="sk-t">${esc(NX.L(k.name))}</span><span class="sk-b">${badge}</span></button>`;
+    }).join('');
+    box.querySelectorAll('[data-sk]').forEach((b) => (b.onclick = () => useSkill(b.dataset.sk)));
+    if (!skTimer) skTimer = setInterval(() => { if (!G.active) { clearInterval(skTimer); skTimer = 0; return; } if (Object.values(skUntil).some((t) => t > Date.now() - 1500)) renderSkills(); }, 1000);
+  }
+  async function useSkill(id) {
+    const M = G.eng && G.eng.mech, part = M && M.parts.find((p) => p.id === id), k = NX.MECH.SKILLS[id]; if (!part || !k) return;
+    if ((skUntil[id] || 0) > Date.now()) return;
+    if (!NX.profile.skillCount(id)) {
+      if (NX.profile.get().coins < k.price) { NX.audio.play('error'); return NX.ui.toast(NX.L({ es: `Te faltan monedas: ${k.price} para ${NX.L(k.name)}.`, en: `Not enough coins: ${k.price} for ${NX.L(k.name)}.` })); }
+      if (!(await NX.ui.confirm(`${k.icon} ${NX.L(k.name)}`, NX.L(k.desc) + ' ' + NX.L({ es: `¿La compras por ${k.price} monedas y la usas ya?`, en: `Buy it for ${k.price} coins and use it now?` }), NX.L({ es: 'Comprar y usar', en: 'Buy and use' })))) return;
+      if (!NX.profile.buySkill(id)) return;
+    }
+    if (!part.power()) { renderSkills(); return NX.ui.toast(NX.L({ es: 'Ahora mismo no hace falta: no hay nada que contrarrestar.', en: 'Not needed right now: there is nothing to counter.' })); }
+    NX.profile.useSkill(id); NX.audio.play('restore');
+    skUntil[id] = Date.now() + (SKDUR[id] || 2) * 1000; G.eng.dirty = true;
+    NX.ui.toast(`${k.icon}  ${NX.L(k.name)}`, 'mech', 2200);
+    renderSkills();
+  }
+  G.useSkill = useSkill;
   function setupHud() {
     const cfg = G.cfg;
+    for (const k in skUntil) delete skUntil[k];
+    renderSkills();
     $('#gMode').textContent = t('mode.' + cfg.mode);
     $('#gName').textContent = NX.L(cfg.title) || '';
     $('#gRef').classList.toggle('hide', !allow('ref'));

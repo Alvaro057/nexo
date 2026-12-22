@@ -24,10 +24,12 @@
   const DEFS = {
     /* Santuario · Destellos: de vez en cuando brillan dos piezas que encajan entre sí */
     destellos(e) {
-      const due = every(20000, 28000, 9000);
+      const due = every(20000, 28000, 9000); let force = false;
       return {
+        power() { force = true; return true; },
         tick(t) {
-          if (!due(t)) return false;
+          if (!due(t) && !force) return false;
+          force = false;
           const cand = [];
           for (const g of e.groups.values()) {
             if (!loose(e, g)) continue;
@@ -62,6 +64,7 @@
       };
       return {
         count: () => ice.size,
+        power() { if (!ice.size) return false; for (const id of ice.keys()) { const [cx, cy] = e._pieceCenter(e.pieces[id]); e.effects.push({ type: 'ring', x: cx, y: cy, t0: now(), dur: 600, color: '#ffb46a' }); } ice.clear(); say(e, 'thaw'); e.dirty = true; return true; },
         canPick: (g) => !g.ids.some((id) => ice.has(id)),
         tap(g, p) {
           const id = ice.has(p.id) ? p.id : g.ids.find((i) => ice.has(i)); if (id == null) return;
@@ -88,9 +91,12 @@
     /* Nocturnia · Apagón: solo ves la mesa a la luz de un farol, que parpadea y a veces casi se apaga */
     apagon(e) {
       e.fog = true;
-      const due = every(30000, 45000, 18000); let black = 0;
+      const due = every(30000, 45000, 18000); let black = 0, lit = 0;
       return {
+        power() { lit = now() + 30000; black = 0; return true; },
         tick(t) {
+          if (t < lit) { e.fog = false; return false; }
+          if (!e.fog) { e.fog = true; }
           let sc = 1.5 + Math.sin(t / 170) * 0.035 + Math.sin(t / 61) * 0.02;
           if (due(t)) { black = t; say(e, 'blackout'); }
           if (black && t - black < 3600) { const k = (t - black) / 3600; sc *= 0.35 + 0.65 * Math.pow(k, 3); }
@@ -101,9 +107,11 @@
 
     /* Akharet · Tormenta de arena: cada cierto tiempo una ráfaga arrastra las piezas sueltas */
     arena(e) {
-      const due = every(30000, 42000, 20000); let storm = null;
+      const due = every(30000, 42000, 20000); let storm = null, calm = 0;
       return {
+        power() { calm = now() + 120000; storm = null; return true; },
         tick(t) {
+          if (t < calm) { due(t); return false; }
           if (!storm && due(t)) { storm = { t0: t, a: Math.random() * TAU, pushed: false }; say(e, 'storm'); }
           if (!storm) return false;
           const k = t - storm.t0;
@@ -158,6 +166,7 @@
       };
       return {
         count: () => cov.size,
+        power() { if (!cov.size) return false; for (const id of [...cov]) reveal(id); e.dirty = true; return true; },
         spriteFor: (p) => (cov.has(p.id) ? leaf(p) : null),
         onPick(list) { for (const g of list) for (const id of g.ids) reveal(id); },
         save: () => ({ cov: [...cov] }),
@@ -166,9 +175,10 @@
 
     /* Neon City · Interferencia: la señal falla y la mesa se llena de ruido durante unos segundos */
     interferencia(e) {
-      const due = every(22000, 32000, 14000); let g0 = 0;
+      const due = every(22000, 32000, 14000); let g0 = 0, off = 0;
       return {
-        tick(t) { if (due(t)) { g0 = t; say(e, 'glitch'); } return !!g0 && t - g0 < 2800; },
+        power() { off = now() + 120000; g0 = 0; e.dirty = true; return true; },
+        tick(t) { if (t < off) { due(t); return false; } if (due(t)) { g0 = t; say(e, 'glitch'); } return !!g0 && t - g0 < 2800; },
         overlay(ctx, w, h, dpr) {
           if (!g0) return; const k = now() - g0; if (k > 2800) return;
           const amp = Math.sin((Math.PI * k) / 2800), cv = e.cv, W = cv.width, H = cv.height;
@@ -186,10 +196,12 @@
 
     /* Abismo · Corriente: las piezas sueltas giran despacio alrededor del marco, como en un remolino */
     corriente(e) {
-      let last = now();
+      let last = now(), off = 0;
       return {
+        power() { off = now() + 90000; return true; },
         tick(t) {
           const dt = Math.min(0.05, (t - last) / 1000); last = t;
+          if (t < off) return false;
           const cx = e.W / 2, cy = e.H / 2, sp = e.s * 0.07; let moved = false;
           for (const g of e.groups.values()) {
             if (!loose(e, g) || g.ids.length > 1) continue;
@@ -199,6 +211,7 @@
           return moved;
         },
         overlay(ctx, w, h) {
+          if (now() < off) return;
           const t = now() / 1000; ctx.save(); ctx.globalCompositeOperation = 'screen';
           for (let i = 0; i < 5; i++) {
             const x = w * (0.5 + 0.42 * Math.sin(t * 0.13 + i * 1.7)), y = h * (0.5 + 0.4 * Math.cos(t * 0.11 + i * 2.3)), R = Math.min(w, h) * (0.25 + 0.1 * Math.sin(t * 0.3 + i));
@@ -212,7 +225,7 @@
 
     /* Eldoria · Aliento del dragón: un dragón cruza la mesa y chamusca las piezas sueltas de una franja */
     dragon(e) {
-      const due = every(36000, 50000, 22000), burnt = new Map(); let fly = null;
+      const due = every(36000, 50000, 22000), burnt = new Map(); let fly = null, shield = 0;
       const scorched = (p) => {
         if (p.burn) return p.burn;
         const cv = NX.canvas(e.sp, e.sp), x = cv.getContext('2d'), r = NX.rng(p.id * 17 + 3);
@@ -222,10 +235,13 @@
         p.burn = cv; return cv;
       };
       return {
+        power() { shield = now() + 120000; burnt.clear(); e.dirty = true; return true; },
         tick(t) {
           let ch = false;
+          if (t < shield && fly && !fly.done) { fly.done = true; }
           for (const [id, t0] of burnt) if (t - t0 > 24000) { burnt.delete(id); ch = true; }
-          if (!fly && due(t)) { const vy0 = e.cam.y - e.h / 2 / e.cam.z, vh = e.h / e.cam.z; fly = { t0: t, y: vy0 + vh * (0.3 + Math.random() * 0.4), band: e.s * 1.7, dir: Math.random() < 0.5 ? 1 : -1, done: false }; say(e, 'dragon'); }
+          if (!fly && t < shield) due(t);
+          else if (!fly && due(t)) { const vy0 = e.cam.y - e.h / 2 / e.cam.z, vh = e.h / e.cam.z; fly = { t0: t, y: vy0 + vh * (0.3 + Math.random() * 0.4), band: e.s * 1.7, dir: Math.random() < 0.5 ? 1 : -1, done: false }; say(e, 'dragon'); }
           if (fly) {
             const k = t - fly.t0;
             if (!fly.done && k > 1700) { fly.done = true; for (const g of e.groups.values()) { if (!loose(e, g) || g.ids.length > 1) continue; const [, cy] = e._center(g); if (Math.abs(cy - fly.y) < fly.band) burnt.set(g.ids[0], t); } say(e, 'fire'); }
@@ -255,11 +271,12 @@
 
     /* Cronópolis · Ecos del pasado: cada cierto tiempo la imagen completa aparece un instante sobre el marco */
     ecos(e) {
-      const due = every(24000, 32000, 10000); let t0 = 0;
+      const due = every(24000, 32000, 10000); let t0 = 0, dur = 4200;
       return {
-        tick(t) { if (due(t)) { t0 = t; say(e, 'echo'); } return !!t0 && t - t0 < 4200; },
+        power() { t0 = now(); dur = 9000; say(e, 'echo'); return true; },
+        tick(t) { if (due(t) && !(t0 && t - t0 < dur)) { t0 = t; dur = 4200; say(e, 'echo'); } return !!t0 && t - t0 < dur; },
         under(ctx) {
-          if (!t0 || !e.image) return; const k = (now() - t0) / 4200; if (k > 1) return;
+          if (!t0 || !e.image) return; const k = (now() - t0) / dur; if (k > 1) return;
           ctx.globalAlpha = Math.sin(Math.PI * k) * 0.34; ctx.drawImage(e.image, 0, 0, e.W, e.H);
           // aguja de reloj que barre el marco
           ctx.globalAlpha = Math.sin(Math.PI * k) * 0.5; ctx.strokeStyle = '#ffe3a3'; ctx.lineWidth = e.s * 0.04;
@@ -278,17 +295,23 @@
         x.globalCompositeOperation = 'destination-in'; x.drawImage(p.spr, 0, 0);
         p.gray = cv; return cv;
       };
-      return { spriteFor: (p, g) => (g.ids.length === 1 && !g.locked ? gray(p) : null) };
+      let color = 0, wasOn = false;
+      return {
+        power() { color = now() + 40000; wasOn = true; e.dirty = true; return true; },
+        tick(t) { if (wasOn && t >= color) { wasOn = false; return true; } return false; },
+        spriteFor: (p, g) => (now() >= color && g.ids.length === 1 && !g.locked ? gray(p) : null),
+      };
     },
 
     /* Cosmos · Ingravidez: al soltar una pieza con impulso sigue flotando hasta frenarse */
     ingravidez(e) {
-      const mv = new Map(); let last = now();
+      const mv = new Map(); let last = now(), off = 0;
       return {
         moving: () => mv.size,
+        power() { off = now() + 90000; for (const id of mv.keys()) { const g = e.groups.get(id); if (g) { const res = e._snap(g); if (res.joined || res.placed) e.hooks.onDrop && e.hooks.onDrop([g], res.joined, false); } } mv.clear(); return true; },
         onPick(list) { for (const g of list) mv.delete(g.id); },
         onDrop(groups, joined, vel) {
-          if (joined || !vel || now() - vel.t > 90) return;
+          if (joined || !vel || now() - vel.t > 90 || now() < off) return;
           let { vx, vy } = vel; const sp = Math.hypot(vx, vy), max = e.s * 14; if (sp < e.s * 0.8) return;
           if (sp > max) { vx *= max / sp; vy *= max / sp; }
           for (const g of groups) { const gg = e.groups.get(e.pieces[g.ids[0]].g); if (loose(e, gg)) mv.set(gg.id, { vx, vy }); }
@@ -341,6 +364,20 @@
     gris: { icon: '◐', name: L('Sin color', 'Colourless'), desc: L('Las piezas sueltas están en gris; recuperan el color al unirse.', 'Loose pieces are grey; they get their colour back when joined.') },
     ingravidez: { icon: '✧', name: L('Ingravidez', 'Zero gravity'), desc: L('Si sueltas una pieza en movimiento, sigue flotando hasta frenarse.', 'If you let go of a moving piece, it keeps floating until it slows down.') },
   };
+  /* Habilidades: se compran con monedas del juego y contrarrestan (o aprovechan) cada peculiaridad */
+  const SKILLS = {
+    destellos: { icon: '✦', price: 40, name: L('Llamada del Nexo', 'Call of the Nexus'), desc: L('Hace brillar al momento dos piezas que encajan entre sí.', 'Makes two pieces that fit together sparkle right now.') },
+    hielo: { icon: '♨', price: 80, name: L('Antorcha', 'Torch'), desc: L('Derrite el hielo de todas las piezas congeladas.', 'Melts the ice off every frozen piece.') },
+    apagon: { icon: '☀', price: 70, name: L('Bengala', 'Flare'), desc: L('Ilumina toda la mesa durante 30 segundos.', 'Lights up the whole table for 30 seconds.') },
+    arena: { icon: '⚓', price: 60, name: L('Ancla', 'Anchor'), desc: L('Durante 2 minutos, ninguna tormenta mueve tus piezas.', 'For 2 minutes, no storm moves your pieces.') },
+    hojarasca: { icon: '༄', price: 70, name: L('Soplo de viento', 'Gust of wind'), desc: L('Barre las hojas de todas las piezas tapadas.', 'Sweeps the leaves off every covered piece.') },
+    interferencia: { icon: '⌁', price: 50, name: L('Filtro de señal', 'Signal filter'), desc: L('Sin interferencias durante 2 minutos.', 'No interference for 2 minutes.') },
+    corriente: { icon: '≈', price: 60, name: L('Calma', 'Stillness'), desc: L('La corriente se detiene durante 90 segundos.', 'The current stops for 90 seconds.') },
+    dragon: { icon: '⛨', price: 70, name: L('Escudo ignífugo', 'Fireproof shield'), desc: L('Limpia las piezas chamuscadas y te protege del dragón durante 2 minutos.', 'Cleans scorched pieces and protects you from the dragon for 2 minutes.') },
+    ecos: { icon: '⧗', price: 50, name: L('Detener el tiempo', 'Stop time'), desc: L('Muestra la imagen completa sobre el marco durante 9 segundos.', 'Shows the whole picture over the frame for 9 seconds.') },
+    gris: { icon: '✎', price: 60, name: L('Pincel', 'Brush'), desc: L('Devuelve el color a todas las piezas durante 40 segundos.', 'Brings the colour back to every piece for 40 seconds.') },
+    ingravidez: { icon: '⊕', price: 50, name: L('Gravedad', 'Gravity'), desc: L('Frena las piezas que flotan y anula la ingravidez durante 90 segundos.', 'Stops floating pieces and cancels zero gravity for 90 seconds.') },
+  };
   /* mecánica de cada mundo; El Vacío repasa todas las anteriores, una por puzle */
   const WORLD = { santuario: 'destellos', frostheim: 'hielo', nocturnia: 'apagon', akharet: 'arena', sylvaria: 'hojarasca', neon: 'interferencia', abismo: 'corriente', eldoria: 'dragon', cronopolis: 'ecos', galeria: 'gris', cosmos: 'ingravidez' };
   // cada puzle de El Vacío junta dos mundos (como su ilustración) y sus dos peculiaridades;
@@ -379,5 +416,5 @@
     const parts = list.map((m, i) => { const x = DEFS[m](eng, Array.isArray(saved) ? saved[i] : null); x.id = m; return x; });
     return parts.length === 1 ? Object.assign(parts[0], { parts }) : combine(parts);
   }
-  NX.MECH = { make, forPuzzle, infoFor, talk, INFO, WORLD, VACIO };
+  NX.MECH = { make, forPuzzle, infoFor, talk, INFO, WORLD, VACIO, SKILLS };
 })();

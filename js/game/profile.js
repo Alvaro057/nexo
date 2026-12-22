@@ -127,7 +127,7 @@
       history: [], rewarded: {}, daily: {}, streak: { count: 0, best: 0, last: '' },
       missions: { day: '', daily: [], week: '', weekly: [] },
       settings: { lang: NX.i18n.lang, music: 0.55, sfx: 0.75, amb: 0.45, muted: false, motion: false, contrast: false, text: 1, gfx: 'high', campaignDiff: 'normal', theme: 'dark' },
-      tutorial: { done: false, seen: {} }, seenPrologue: false,
+      tutorial: { done: false, seen: {} }, seenPrologue: false, skills: {},
     };
   }
   let P;
@@ -135,6 +135,7 @@
     const base = fresh(), s = NX.LS.get(KEY, null) || {};
     P = Object.assign(base, s);
     for (const k of ['stats', 'settings', 'equip', 'pity', 'streak', 'missions', 'tutorial']) P[k] = Object.assign(fresh()[k], s[k] || {});
+    P.skills = P.skills || {};
     P.stats.mods = P.stats.mods || {}; P.stats.byMode = P.stats.byMode || {}; P.stats.best = P.stats.best || {};
   }
   load();
@@ -196,6 +197,10 @@
     stage() { const n = Object.values(P.campaign).filter((w) => w.restored).length; return Math.min(4, 1 + Math.floor(n / 3)); },
     missions() { rollMissions(); const m = (l) => l.map((x) => ({ ...x, def: mdef(x.id) })).filter((x) => x.def); return { daily: m(P.missions.daily), weekly: m(P.missions.weekly) }; },
     claim(id) { const m = [...P.missions.daily, ...P.missions.weekly].find((x) => x.id === id), d = mdef(id); if (!m || !d || m.claimed || m.prog < d[3]) return null; m.claimed = true; const got = grant(d[4]); save(); return got; },
+    /* habilidades contra las peculiaridades de los mundos (se compran solo con monedas del juego) */
+    skillCount: (id) => (P.skills && P.skills[id]) || 0,
+    buySkill(id, n = 1) { const S = NX.MECH && NX.MECH.SKILLS[id]; if (!S) return false; const cost = S.price * n; if (P.coins < cost) return false; P.coins -= cost; P.skills = P.skills || {}; P.skills[id] = (P.skills[id] || 0) + n; save(); return true; },
+    useSkill(id) { if (!(P.skills && P.skills[id] > 0)) return false; P.skills[id]--; P.stats.skills = (P.stats.skills || 0) + 1; save(); return true; },
     links(n) { if (n > 0) { P.stats.links += n; bump('links', n); save(); } },
     addTime(ms) { P.stats.time += ms; },
     packOpened() { P.stats.packsOpened = (P.stats.packsOpened || 0) + 1; bump('pack'); },

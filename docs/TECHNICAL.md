@@ -82,3 +82,22 @@ Navegación por teclado (Tab, Intro, Escape, atajos en partida), foco visible, `
 
 ### Ilustraciones de la historia
 Las cartas `a:mundo-*` (colecciones `w:<mundo>`, marcadas con `story: true` en el catálogo) solo se consiguen restaurando su fragmento en la campaña. No entran en ningún sobre ni se pueden fabricar con polvo. El «Sobre de los Mundos» da las ilustraciones reales que inspiraron cada mundo (colecciones `i:<mundo>`).
+
+### Habilidades contra las peculiaridades
+`NX.MECH.SKILLS` define una habilidad por mecánica, con precio en monedas del juego. Cada mecánica expone `power()`, que devuelve `false` si en ese momento no hay nada que contrarrestar; entonces no se gasta la carga.
+
+| Mecánica | Habilidad | Efecto |
+|---|---|---|
+| Destellos | Llamada del Nexo | un destello inmediato |
+| Hielo | Antorcha | derrite todo el hielo |
+| Apagón | Bengala | luz total 30 s |
+| Arena | Ancla | sin tormentas 2 min |
+| Hojarasca | Soplo de viento | quita todas las hojas |
+| Interferencia | Filtro de señal | sin interferencias 2 min |
+| Corriente | Calma | corriente parada 90 s |
+| Dragón | Escudo ignífugo | limpia lo chamuscado y protege 2 min |
+| Ecos | Detener el tiempo | imagen completa 9 s |
+| Sin color | Pincel | color 40 s |
+| Ingravidez | Gravedad | frena lo que flota y anula la ingravidez 90 s |
+
+Las cargas se compran en la pantalla del mundo o en la partida (botón bajo el título: «comprar y usar»). Se guardan en `profile.skills`. Solo existen en campaña de un jugador, igual que las mecánicas.

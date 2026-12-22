@@ -932,3 +932,25 @@ img.rankimg.sm{width:56px;height:56px;flex:none}
 @media (max-width:520px){.gbanner .gb-cta{display:none}}
 .gsave{display:flex;align-items:center;gap:10px;margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:14px;text-align:left}
 .gsave>svg{width:20px;height:20px;flex:none;margin:0!important}.gsave span{flex:1}
+/* habilidades en partida */
+#gSkills{top:66px;left:12px;flex-direction:column;align-items:flex-start;gap:8px}
+#gSkills:empty{display:none}
+.skb{display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 12px 0 10px;border-radius:12px;border:1px solid rgba(255,227,163,.35);color:var(--txt,#eee);cursor:pointer;font-size:14px}
+.skb .sk-ic{font-size:19px;line-height:1;color:#ffe3a3;width:22px;text-align:center}
+.skb .sk-b{font-size:12.5px;padding:2px 7px;border-radius:9px;background:rgba(255,255,255,.1);display:inline-flex;align-items:center;gap:3px}
+.skb .sk-b svg{width:13px;height:13px}
+.skb.act{border-color:#7ff0e0;box-shadow:0 0 14px rgba(127,240,224,.35)}
+.skb.act .sk-b{background:rgba(127,240,224,.2);color:#bffaf2}
+.skb.poor{opacity:.6}
+.skb:hover{border-color:rgba(255,227,163,.7)}
+@media (max-width:900px){.skb .sk-t{display:none}.skb{padding:0 9px}}
+/* tienda de habilidades en la pantalla del mundo */
+.skshop{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.skshop h4{margin:0 0 4px;font-size:15px;letter-spacing:.04em}
+.skrow{display:flex;align-items:center;gap:10px;padding:7px 0}
+.skrow .sk-ic{font-size:20px;color:#ffe3a3;width:26px;text-align:center}
+.skrow .sp{flex:1;min-width:0}.skrow small{display:block;opacity:.72;font-size:12.5px;line-height:1.35}
+.skrow .sk-n{color:#7ff0e0;font-weight:700;font-size:13px}
+.skrow .btn{white-space:nowrap}
+
+@media (max-width:700px){#gSkills{top:62px;gap:6px}.skb{height:40px}}

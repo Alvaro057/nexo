@@ -61,6 +61,18 @@
       try { const cv = await NX.catalog.render(NX.catalog.ref(h.dataset.ref), W, H); h.prepend(cv); } catch (e) {}
     }
   }
+  /* tienda de habilidades del mundo (contrarrestan su peculiaridad) */
+  S.skillIds = (w) => { const ids = w.id === 'vacio' ? [...new Set(NX.MECH.VACIO.flat())] : [NX.MECH.WORLD[w.id]]; return ids.filter((m) => NX.MECH.SKILLS[m]); };
+  S.skillShop = (w) => {
+    const P = NX.profile.get(), ids = S.skillIds(w); if (!ids.length) return '';
+    return `<div class="skshop"><h4>${L({ es: 'Habilidades', en: 'Skills' })}</h4><p class="muted" style="font-size:13px;margin:0 0 8px">${L({ es: 'Se compran con monedas y se usan durante los puzles de este mundo, con el botón de la esquina.', en: 'Bought with coins and used during this world\'s puzzles, with the corner button.' })}</p>${ids.map((m) => { const k = NX.MECH.SKILLS[m], n = NX.profile.skillCount(m); return `<div class="skrow"><span class="sk-ic">${k.icon}</span><div class="sp"><b>${esc(L(k.name))}</b>${n ? ` <span class="sk-n">×${n}</span>` : ''}<small>${esc(L(k.desc))}</small></div><button class="btn sm" data-skbuy="${m}" ${P.coins < k.price ? 'disabled' : ''}>${I('coin')} ${k.price}</button></div>`; }).join('')}</div>`;
+  };
+  S.bindSkillShop = (el, w) => el.querySelectorAll('[data-skbuy]').forEach((b) => (b.onclick = () => {
+    const m = b.dataset.skbuy;
+    if (!NX.profile.buySkill(m)) { NX.audio.play('error'); return ui.toast(L({ es: 'No tienes monedas suficientes.', en: 'Not enough coins.' })); }
+    NX.audio.play('coin'); ui.toast(`${NX.MECH.SKILLS[m].icon} ${L(NX.MECH.SKILLS[m].name)} ×${NX.profile.skillCount(m)}`, 'gold');
+    const box = b.closest('.skshop'); if (box) { box.outerHTML = S.skillShop(w); S.bindSkillShop(el, w); }
+  }));
   function svcState() {
     const el = $('#svcState'); if (!el) return;
     const B = NX.backend;
@@ -205,7 +217,7 @@
             <div class="row" style="flex-direction:column;gap:6px">${open ? `<button class="btn ${done ? 'sm' : 'pri'}" data-play="${k}">${done ? L({ es: 'Rejugar', en: 'Replay' }) : t('restore')}</button>${done ? `<button class="btn sm" data-opts="${k}">${L({ es: 'Con opciones', en: 'With options' })}</button>` : ''}` : `<span class="muted">${I('lock')}</span>`}</div></div>`;
         }).join('')}</div>
         <div>
-          ${(() => { const mi = NX.MECH.infoFor(w.id, next < 0 ? 4 : next); return mi ? `<div class="side orn mechcard"><h3>${L({ es: 'Peculiaridad del mundo', en: 'World quirk' })}</h3><div class="row" style="gap:12px;align-items:flex-start"><span class="mech-ic">${mi.icon}</span><div><b>${esc(L(mi.name))}</b><p class="muted" style="margin:4px 0 0;font-size:14px">${esc(L(mi.desc))}</p><button class="btn sm" id="mechTalk" style="margin-top:8px">${L({ es: 'Que me lo expliquen', en: 'Explain it to me' })}</button></div></div></div>` : ''; })()}
+          ${(() => { const mi = NX.MECH.infoFor(w.id, next < 0 ? 4 : next); return mi ? `<div class="side orn mechcard"><h3>${L({ es: 'Peculiaridad del mundo', en: 'World quirk' })}</h3><div class="row" style="gap:12px;align-items:flex-start"><span class="mech-ic">${mi.icon}</span><div><b>${esc(L(mi.name))}</b><p class="muted" style="margin:4px 0 0;font-size:14px">${esc(L(mi.desc))}</p><button class="btn sm" id="mechTalk" style="margin-top:8px">${L({ es: 'Que me lo expliquen', en: 'Explain it to me' })}</button></div></div>${S.skillShop(w)}</div>` : ''; })()}
           <div class="side orn"><h3>${t('world.cast')}</h3><div class="cast">${w.chars.map((id) => { const ch = NX.CHARS[id]; return `<div class="who"><div class="face">${NX.brand.face(id)}</div><div><b>${esc(L(ch.name))}</b><span class="muted" style="font-size:14px">${esc(L(ch.role))}</span></div></div>`; }).join('')}</div></div>
           <div class="side orn"><h3>${t('world.side')}</h3>${w.side.map((s) => { const st = sideState(w, s); return `<div class="qrow ${st.ok ? 'ok' : ''}"><i></i><div class="sp">${esc(L(s.t))}${st.prog ? `<div class="muted" style="font-size:13px">${st.prog}</div>` : ''}</div>${st.ok && !c.side[s.id] ? `<button class="btn sm pri" data-side="${s.id}">${t('chal.claim')}</button>` : c.side[s.id] ? `<span class="gold" style="font-size:13px">${t('chal.claimed')}</span>` : ''}</div>`; }).join('')}</div>
           <div class="side orn"><h3>${t('world.collect')}</h3><p class="muted" style="margin:0 0 8px">${have}/${cards.length} ${L({ es: 'ilustraciones de este mundo en tu álbum', en: 'illustrations from this world in your album' })}</p><div class="bar"><i style="width:${cards.length ? (have / cards.length) * 100 : 0}%"></i></div><div class="acts" style="justify-content:flex-start"><button class="btn sm" data-go="album" data-arg="w:${w.id}">${t('menu.album')}</button></div></div>
@@ -215,6 +227,7 @@
       await ui.bgImage(el.querySelector('#worldBg'), NX.catalog.HERO[w.id], { gray: c.restored ? 0 : 0.8 - c.done.length * 0.14, mid: 0.5 });
       if (c.restored && !c.secret) placeSecret(el, w);
       el.querySelectorAll('[data-play]').forEach((b) => (b.onclick = () => playCampaign(w, +b.dataset.play)));
+      S.bindSkillShop(el, w);
       const mt = el.querySelector('#mechTalk'); if (mt) mt.onclick = () => NX.story.dialogue(NX.MECH.talk(w.id, next < 0 ? 0 : next));
       el.querySelectorAll('[data-opts]').forEach((b) => (b.onclick = () => NX.screens.freeSetup({ card: NX.catalog.CAMPAIGN[w.id][+b.dataset.opts], world: w.id, back: 'world:' + w.id })));
       el.querySelectorAll('[data-side]').forEach((b) => (b.onclick = () => { const got = NX.profile.sideDone(w.id, b.dataset.side); if (got) { NX.audio.play('coin'); ui.toast(ui.gotText(got), 'gold'); NX.shell.flyGot(got, b); } ui.go('world', w.id, { instant: true }); }));
