@@ -109,38 +109,25 @@
     },
   });
   /* ---------- evento de temporada: solo se muestra el activo ---------- */
-  let evSize = 100;
   const evDate = (d) => new Date(2000, d[0] - 1, d[1]).toLocaleDateString(NX.i18n.lang, { day: 'numeric', month: 'long' });
   S.eventSection = function (ev, P) {
     const E = NX.catalog.EVENTS, others = Object.entries(E).filter(([id]) => id !== ev);
     const next = others.map(([id, e]) => `<b>${esc(L(e.name))}</b> <span class="muted">(${evDate(e.from)} – ${evDate(e.to)})</span>`).join(' · ');
     if (!ev) return `<h2 style="margin:30px 0 12px">${t('chal.events')}</h2><div class="orn box"><p>${L({ es: 'Ahora no hay ningún evento. Próximos:', en: 'No event right now. Coming up:' })} ${next}</p></div>`;
-    const e = E[ev], cards = NX.catalog.cards.filter((c) => c.event === ev), have = cards.filter((c) => P.cards[c.id]).length;
-    const hero = cards.find((c) => c.id.startsWith('a:')) || cards[0];
-    return `<section class="evlive" style="${hero && hero.src.t === 'art' ? `background-image:linear-gradient(180deg,rgba(40,8,14,.86),rgba(14,10,20,.94) 55%),url('assets/art/${hero.src.id}')` : ''}">
+    const e = E[ev], evw = NX.eventWorld(ev), cards = NX.catalog.cards.filter((c) => c.event === ev), have = cards.filter((c) => P.cards[c.id]).length;
+    const hero = cards.find((c) => c.id.startsWith('a:')) || cards[0], ec = evw ? P.campaign[evw.id] || {} : {}, done = evw && ec.season === ev + ':' + new Date(NX.catalog.eventEnds(ev)).getFullYear() ? (ec.done || []).length : 0;
+    return `<section class="evlive" style="${hero && hero.src.t === 'art' ? `background-image:linear-gradient(90deg,rgba(40,8,14,.92),rgba(14,10,20,.55)),url('assets/art/${hero.src.id}')` : ''}">
       <div class="ev-head"><span class="ev-tag">${L({ es: 'Evento de temporada', en: 'Seasonal event' })}</span><h2>${esc(L(e.name))}</h2>
-        <p>${L({ es: `Hasta el ${evDate(e.to)}. Monta sus puzles para ganar cada ilustración (+15 fragmentos la primera vez). Música propia y el Sobre de Evento en la tienda.`, en: `Until ${evDate(e.to)}. Build its puzzles to win each illustration (+15 shards the first time). Its own music and the Event Pack in the shop.` })}</p>
-        <div class="row" style="gap:10px;flex-wrap:wrap"><span class="ds-clock">${L({ es: 'Termina en', en: 'Ends in' })} <b id="evClock">—</b></span><span class="ds-clock">${L({ es: `Tienes ${have} de ${cards.length}`, en: `You have ${have} of ${cards.length}` })}</span></div></div>
-      <div class="row ev-size" style="gap:6px;margin-top:14px;align-items:center"><span class="muted" style="font-size:13.5px">${L({ es: 'Tamaño', en: 'Size' })}:</span>${[50, 100, 200, 500, 1000].map((n) => `<button class="pill ${evSize === n ? 'on' : ''}" data-evn="${n}">${n}</button>`).join('')}</div>
-      <div class="ev-grid">${cards.map((c) => `<button class="ev-p ${P.cards[c.id] ? 'got' : ''}" data-evp="${ev}:${c.id}" title="${esc(L(c.title))}"><span class="thumb" data-thumb="${c.id}"></span><b>${esc(L(c.title))}</b>${P.cards[c.id] ? '<i>✓</i>' : ''}</button>`).join('')}</div>
+        <div class="row" style="gap:10px;flex-wrap:wrap;margin:8px 0 14px"><span class="ds-clock">${L({ es: 'Termina en', en: 'Ends in' })} <b id="evClock">—</b></span>${evw ? `<span class="ds-clock">${done}/${evw.puzzles.length} ${L({ es: 'restaurados', en: 'restored' })}</span>` : ''}<span class="ds-clock">${have}/${cards.length} ${L({ es: 'ilustraciones', en: 'illustrations' })}</span></div>
+        ${evw ? `<button class="btn pri" data-go="world" data-arg="${evw.id}">${L({ es: 'Entrar en el mundo del evento', en: 'Enter the event world' })} ›</button>` : ''}</div>
       <p class="muted" style="margin:14px 0 0;font-size:13.5px">${L({ es: 'Próximos eventos:', en: 'Coming up:' })} ${next}</p></section>`;
   };
   S.bindEvent = function (el) {
-    el.querySelectorAll('[data-evn]').forEach((b) => (b.onclick = () => { evSize = +b.dataset.evn; el.querySelectorAll('[data-evn]').forEach((x) => x.classList.toggle('on', x === b)); NX.audio.play('ui'); }));
-    el.querySelectorAll('[data-evp]').forEach((b) => (b.onclick = () => startEvent(...b.dataset.evp.split(/:(.+)/))));
     const ck = el.querySelector('#evClock'), ev = NX.catalog.activeEvent(); if (!ck || !ev) return;
     const end = NX.catalog.eventEnds(ev);
     const tick = () => { if (!document.body.contains(ck)) return clearInterval(tm); let s = Math.max(0, Math.floor((end - Date.now()) / 1000)); const d = Math.floor(s / 86400); s %= 86400; const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); ck.textContent = (d ? d + (NX.i18n.lang === 'es' ? ' d ' : ' d ') : '') + `${h} h ${String(m).padStart(2, '0')} min`; };
     const tm = setInterval(tick, 30000); tick();
   };
-  async function startEvent(id, ref) {
-    const gen = { navidad: 'winterVillage', halloween: 'pumpkinNight', verano: 'summerBeach' }[id];
-    let req;
-    if (ref.startsWith('gen')) { const k = +ref.slice(3); req = { src: { t: 'proc', gen, fx: ['oleo', 'acuarela', 'cuento'][k % 3] }, seed: 1000 + k + new Date().getFullYear(), title: { es: 'Postal de temporada ' + (k + 1), en: 'Season postcard ' + (k + 1) }, aspect: 4 / 3, key: 'ev:' + id + ':' + k }; }
-    else { const c = NX.catalog.byId.get(ref); req = { src: c.src, title: c.title, card: c.id, key: 'ev:' + c.id }; }
-    const cfg = await NX.game.make({ ...req, mode: 'event', event: id, n: evSize, back: 'chal' });
-    NX.game.start(cfg);
-  }
   async function dailyBoard(box, day) {
     if (!NX.backend.can('db')) { box.innerHTML = `<p class="muted" style="font-size:14px">${L({ es: 'La clasificación del día necesita conexión con el servidor del juego.', en: 'The daily leaderboard needs a connection to the game server.' })}</p>`; return; }
     box.innerHTML = '<span class="loader"></span>';
@@ -251,7 +238,7 @@
     box.innerHTML = `<div class="grid2"><section class="orn box"><div class="row" style="align-items:flex-start;gap:18px"><div class="pfig" style="width:130px;height:180px;border:3px solid ${fr};border-radius:3px;background:radial-gradient(circle at 50% 70%,#3a2c52,#140f1c);overflow:hidden">${NX.shell.vesperFigure(P)}</div>
       <div class="sp"><h2 style="font-size:30px">${esc(P.name || L({ es: 'Restaurador sin nombre', en: 'Unnamed Restorer' }))}</h2><p class="gold" style="margin:4px 0">${esc(L(NX.profile.TITLES[P.equip.title] || ''))}</p><p class="muted rkline" style="margin:0">${NX.brand.rankImg(li.L, 'rankimg sm')}<span>${t('level')} ${li.L} · ${esc(L(li.rank))}</span></p><div class="bar" style="margin:8px 0"><i style="width:${li.pct * 100}%"></i></div><small class="muted">${NX.fmtNum(li.cur)}/${NX.fmtNum(li.need)} XP</small>
       <div class="acts" style="justify-content:flex-start"><button class="btn sm" id="pName">${t('set.name')}</button><button class="btn sm" data-go="custom">${t('menu.custom')}</button></div></div></div>
-      <div class="rew">${[[st.completed, L({ es: 'puzles', en: 'puzzles' })], [NX.fmtNum(st.links), L({ es: 'uniones', en: 'links' })], [Math.round(st.time / 60000), L({ es: 'minutos', en: 'minutes' })], [Object.keys(P.cards).length, L({ es: 'cartas', en: 'cards' })], [Object.values(P.campaign).filter((w) => w.restored).length + '/12', L({ es: 'mundos', en: 'worlds' })], [Object.keys(P.museum).length + '/14', L({ es: 'obras', en: 'works' })], [st.wins || 0, L({ es: 'victorias', en: 'wins' })], [P.streak.best, L({ es: 'mejor racha', en: 'best streak' })]].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div></section>
+      <div class="rew">${[[st.completed, L({ es: 'puzles', en: 'puzzles' })], [NX.fmtNum(st.links), L({ es: 'uniones', en: 'links' })], [Math.round(st.time / 60000), L({ es: 'minutos', en: 'minutes' })], [Object.keys(P.cards).length, L({ es: 'cartas', en: 'cards' })], [NX.WORLDS.filter((w) => (P.campaign[w.id] || {}).restored).length + '/12', L({ es: 'mundos', en: 'worlds' })], [Object.keys(P.museum).length + '/14', L({ es: 'obras', en: 'works' })], [st.wins || 0, L({ es: 'victorias', en: 'wins' })], [P.streak.best, L({ es: 'mejor racha', en: 'best streak' })]].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div></section>
       <section class="orn box"><h3>${t('multi.history')}</h3><div id="pHist" style="max-height:60vh;overflow:auto">${P.history.length ? `<table class="tbl"><tbody>${P.history.map((h) => `<tr><td>${new Date(h.at).toLocaleDateString(NX.i18n.lang)}</td><td>${esc(h.title || '')}<br><small class="muted">${t('mode.' + h.mode)} · ${h.pieces} ${t('pieces')}${h.mods && h.mods.length ? ' · ' + h.mods.map((m) => t('mod.' + m)).join(', ') : ''}</small></td><td class="n">${NX.fmtTime(h.ms)}</td><td>+${h.xp}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">${L({ es: 'Aún no has completado ninguna partida.', en: 'You have not completed any games yet.' })}</p>`}</div>
       ${NX.backend.kind === 'supabase' ? `<h3 style="margin-top:16px">${L({ es: 'Partidas verificadas en el servidor', en: 'Server-verified games' })}</h3><div id="pSrv"><span class="loader"></span></div>` : ''}</section></div>`;
     box.querySelector('#pName').onclick = async () => { await S.askName(); profile(box); };

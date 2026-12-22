@@ -228,6 +228,47 @@
     },
   ];
   W.forEach((w, i) => { w.index = i; w.puzzles.forEach((p, k) => { p.id = w.id + ':' + k; p.world = w.id; p.k = k; p.final = k === w.puzzles.length - 1; p.seed = NX.hash('campaign:' + p.id) % 1000000; }); });
-  NX.WORLDS = W; NX.CHARS = CHARS; NX.PROLOGUE = PROLOGUE; NX.EPILOGUE = EPILOGUE;
-  NX.world = (id) => W.find((w) => w.id === id);
+  /* ---------- mundos de evento ----------
+     Cada evento de temporada es un mundo temporal: aparece como isla en el mapa mientras dura, con su
+     anfitrión, su historia, su peculiaridad y su recompensa exclusiva. Lo ganado se queda al terminar. */
+  CHARS.klaus = { name: L('Maese Klaus', 'Master Klaus'), role: L('Juguetero del Solsticio', 'Toymaker of the Solstice'), p: { motif: 'beard', hair: '#f4f0e8', garb: '#8a1f2a', skin: '#e0a88a', accent: '#f3dca4', bg: '#3a1418' } };
+  const EP = (ref, title, n, rar, pre, post) => ({ ref, title, n, rar, pre, post, gen: 'winterVillage', fx: 'plano' });
+  const EVW = [
+    {
+      id: 'ev-navidad', event: 'navidad', name: L('Invierno del Nexo', 'Nexus Winter'), tag: L('Evento de temporada', 'Seasonal event'),
+      col: '#ff8a8a', music: 'navidad', amb: 'viento', hero: 'a:navidad-aldea.jpg', isleImg: 'assets/art/isla-navidad.webp', chars: ['klaus', 'vesper'], index: -1,
+      intro: L('Una nevada que no viene de ningún mundo cubre el Nexo. Bajo la nieve, alguien ha escondido siete recuerdos de invierno.', 'A snowfall from no world at all covers the Nexus. Beneath the snow, someone has hidden seven winter memories.'),
+      puzzles: [
+        EP('a:navidad-capilla.jpg', L('La capilla del bosque', 'The forest chapel'), 300, 1,
+          [['klaus', L('¡Un Restaurador, en plena nevada! Soy Klaus. Cada invierno guardo los recuerdos de estas fiestas… pero este año la Fractura me los ha roto.', 'A Restorer, in the middle of a snowfall! I am Klaus. Every winter I keep the memories of these holidays… but this year the Fracture broke them.')], ['klaus', L('Empieza por la capilla. Ahí se encendía la primera vela.', 'Start with the chapel. That is where the first candle was lit.')]],
+          [['klaus', L('¡Ahí está la vela! Ya huele a cera y a pino.', 'There is the candle! It smells of wax and pine again.')]]),
+        EP('a:navidad-panaderia.jpg', L('La panadería de Navidad', 'The Christmas bakery'), 300, 1,
+          [['klaus', L('Sin la panadería no hay invierno que valga. Los panaderos aún no recuerdan sus recetas.', 'Without the bakery there is no winter worth the name. The bakers still cannot remember their recipes.')]],
+          [['vesper', L('Huele a canela. Hacía siglos que no olía a nada.', 'It smells of cinnamon. I have not smelled anything in centuries.')]]),
+        EP('a:navidad-cabana.jpg', L('Navidad en la cabaña nevada', 'Christmas in the snowy cabin'), 300, 2,
+          [['klaus', L('Mi cabaña. Ahí dentro nieva hasta en los cajones: sacude bien cada pieza tapada.', 'My cabin. It snows even inside the drawers in there: shake every covered piece well.')]],
+          [['klaus', L('El fuego vuelve a crepitar. Siéntate un momento, Restaurador.', 'The fire crackles again. Sit for a moment, Restorer.')]]),
+        EP('a:navidad-aldea.jpg', L('Aldea alpina en Nochebuena', 'Alpine village on Christmas Eve'), 600, 2,
+          [['klaus', L('La aldea entera se quedó a oscuras a mitad de la cena. Devuélvele sus luces.', 'The whole village went dark in the middle of dinner. Give it back its lights.')]],
+          [['klaus', L('¿Oyes? Están cantando otra vez.', 'Do you hear that? They are singing again.')]]),
+        EP('a:navidad-mercado.jpg', L('Mercado de invierno del castillo', 'Winter market by the castle'), 600, 3,
+          [['klaus', L('El mercado junto al castillo. Mis mejores juguetes se vendían aquí… y alguien los ha estado comprando todos.', 'The market by the castle. My best toys were sold here… and someone has been buying them all.')]],
+          [['vesper', L('En un puesto hay un recibo firmado con una sola letra: A.', 'One stall has a receipt signed with a single letter: A.')], ['klaus', L('¿Aurel? No puede ser. Él adoraba estas fiestas.', 'Aurel? It cannot be. He loved these holidays.')]]),
+        EP('a:navidad-taller.jpg', L('El taller de juguetes', 'The toy workshop'), 600, 3,
+          [['klaus', L('Mi taller. Si lo restauras, podré terminar el último regalo del año.', 'My workshop. If you restore it, I can finish the last gift of the year.')]],
+          [['klaus', L('Listo. Es para ti, pero aún no. Falta una cosa.', 'Done. It is for you, but not yet. One thing is missing.')]]),
+        EP('a:navidad-natividad.jpg', L('La primera Nochebuena', 'The first Christmas Eve'), 600, 4,
+          [['klaus', L('El recuerdo más antiguo de todos. De él nacen los demás. Restáuralo y el invierno volverá a cada mundo.', 'The oldest memory of all. Every other one is born from it. Restore it and winter will return to every world.')]],
+          [['klaus', L('Feliz invierno, Restaurador. Toma: te he cosido una capa con hilo de nieve. Que nunca se te olvide este lugar.', 'Happy winter, Restorer. Here: I sewed you a cloak with snow thread. May you never forget this place.')]]),
+      ],
+      side: [{ id: 'albumEvent', n: 5, t: L('Reúne 5 ilustraciones de invierno en tu álbum', 'Collect 5 winter illustrations in your album') }, { id: 'rotateWorld', t: L('Restaura un puzle del evento con piezas giradas', 'Restore an event puzzle with rotated pieces') }],
+      secret: { t: L('Bajo el árbol de la plaza, una caja sin abrir con una etiqueta: «Para Vesper. De A.». Dentro solo hay un hilo dorado.', 'Under the tree in the square, an unopened box with a tag: “For Vesper. From A.” Inside there is only a golden thread.'), title: 'title:farolero' },
+      outro: L('La nieve deja de caer. En cada mundo, alguien enciende una vela sin saber por qué.', 'The snow stops falling. In every world, someone lights a candle without knowing why.'),
+      reward: { shards: 200, coins: 400, packs: { temporada: 2 }, title: 'title:solsticio' },
+    },
+  ];
+  EVW.forEach((w) => w.puzzles.forEach((p, k) => { p.id = w.id + ':' + k; p.world = w.id; p.k = k; p.final = k === w.puzzles.length - 1; p.seed = NX.hash('event:' + p.id) % 1000000; }));
+  NX.WORLDS = W; NX.CHARS = CHARS; NX.PROLOGUE = PROLOGUE; NX.EPILOGUE = EPILOGUE; NX.EVENT_WORLDS = EVW;
+  NX.world = (id) => W.find((w) => w.id === id) || EVW.find((w) => w.id === id);
+  NX.eventWorld = (ev) => EVW.find((w) => w.event === ev) || null;
 })();

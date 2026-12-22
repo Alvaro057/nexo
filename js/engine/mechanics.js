@@ -49,6 +49,51 @@
       };
     },
 
+    /* Evento de invierno · Nieve: algunas piezas llegan tapadas por la nieve y no se ve su dibujo.
+       Se limpian cogiéndolas y sacudiéndolas: cada movimiento con la pieza en la mano quita un poco de nieve. */
+    nieve(e, st) {
+      const snow = new Map(st && st.snow ? st.snow : []);
+      if (!st) { const r = NX.rng((e.cfg.seed ^ 0x5a0a) >>> 0); for (const g of e.groups.values()) if (g.ids.length === 1 && !g.locked && g.tray < 0 && r() < 0.22 + 0.04 * (e.cfg.k || 0)) snow.set(g.ids[0], 1); }
+      const last = new Map(), flakes = new Map();
+      const dots = (p) => { if (!flakes.has(p.id)) { const r = NX.rng(p.id * 3301 + 7), s = e.s; flakes.set(p.id, Array.from({ length: 14 }, () => [s * (0.1 + r() * 0.8), s * (0.1 + r() * 0.8), s * (0.02 + r() * 0.05)])); } return flakes.get(p.id); };
+      return {
+        count: () => snow.size,
+        power() { if (!snow.size) return false; for (const id of snow.keys()) { const [cx, cy] = e._pieceCenter(e.pieces[id]); e._burst(cx, cy, true); } snow.clear(); say(e, 'thaw'); e.dirty = true; return true; },
+        tick() {
+          if (!e.drag || !snow.size) { last.clear(); return false; }
+          let changed = false;
+          for (const gid of e.drag.set) {
+            const g = e.groups.get(gid); if (!g) continue;
+            const ids = g.ids.filter((id) => snow.has(id)); if (!ids.length) continue;
+            const prev = last.get(gid); last.set(gid, [g.x, g.y]); if (!prev) continue;
+            const d = Math.hypot(g.x - prev[0], g.y - prev[1]); if (d < 0.5) continue;
+            const loss = Math.min(0.2, d / (e.s * 7));
+            for (const id of ids) {
+              const v = snow.get(id) - loss;
+              const [cx, cy] = e._pieceCenter(e.pieces[id]);
+              if (Math.random() < 0.5) e.effects.push({ type: 'ring', x: cx + (Math.random() - 0.5) * e.s * 0.6, y: cy + (Math.random() - 0.5) * e.s * 0.6, t0: now(), dur: 420, color: '#ffffff' });
+              if (v <= 0) { snow.delete(id); e._burst(cx, cy, true); say(e, 'thaw'); } else snow.set(id, v);
+            }
+            changed = true;
+          }
+          return changed;
+        },
+        decorate(ctx, p) {
+          const v = snow.get(p.id); if (!v) return;
+          const s = e.s; ctx.save(); ctx.translate(p.c * s, p.r * s); ctx.clip(p.path);
+          const a = 0.35 + 0.63 * v;
+          const gr = ctx.createLinearGradient(0, 0, 0, s); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(1, `rgba(214,230,245,${a})`);
+          ctx.fillStyle = gr; ctx.fillRect(-s, -s, s * 3, s * 3);
+          ctx.fillStyle = `rgba(255,255,255,${Math.min(1, a + 0.15)})`;
+          for (const [x, y, r] of dots(p)) { ctx.beginPath(); ctx.arc(x, y, r * (0.6 + v), 0, TAU); ctx.fill(); }
+          ctx.fillStyle = `rgba(160,190,220,${0.25 * v})`;
+          for (const [x, y, r] of dots(p).slice(0, 5)) { ctx.beginPath(); ctx.arc(x + r, y + r, r * 0.8, 0, TAU); ctx.fill(); }
+          ctx.restore();
+        },
+        save: () => ({ snow: [...snow] }),
+      };
+    },
+
     /* Frostheim · Hielo: algunas piezas llegan congeladas y hay que romper el hielo con tres toques */
     hielo(e, st) {
       const ice = new Map(st && st.hp ? st.hp : []);
@@ -353,6 +398,7 @@
   const L = (es, en) => ({ es, en });
   const INFO = {
     destellos: { icon: '✦', name: L('Destellos', 'Glints'), desc: L('De vez en cuando brillan dos piezas que encajan entre sí.', 'Every so often two pieces that fit together sparkle.') },
+    nieve: { icon: '❅', name: L('Nevada', 'Snowfall'), desc: L('Algunas piezas llegan tapadas por la nieve: cógelas y sacúdelas para limpiarlas.', 'Some pieces arrive covered in snow: pick them up and shake them to clean them.') },
     hielo: { icon: '❄', name: L('Hielo', 'Ice'), desc: L('Algunas piezas llegan congeladas: tócalas tres veces para romper el hielo.', 'Some pieces arrive frozen: tap them three times to break the ice.') },
     apagon: { icon: '☾', name: L('Apagón', 'Blackout'), desc: L('Solo ves la mesa a la luz de un farol, que parpadea y a veces casi se apaga.', 'You only see the table by lantern light, which flickers and sometimes nearly goes out.') },
     arena: { icon: '≋', name: L('Tormenta de arena', 'Sandstorm'), desc: L('Cada cierto tiempo una ráfaga arrastra las piezas sueltas. Une las piezas para que pesen más.', 'Every so often a gust drags the loose pieces. Join pieces so they weigh more.') },
@@ -367,6 +413,7 @@
   /* Habilidades: se compran con monedas del juego y contrarrestan (o aprovechan) cada peculiaridad */
   const SKILLS = {
     destellos: { icon: '✦', price: 40, name: L('Llamada del Nexo', 'Call of the Nexus'), desc: L('Hace brillar al momento dos piezas que encajan entre sí.', 'Makes two pieces that fit together sparkle right now.') },
+    nieve: { icon: '♨', price: 70, name: L('Brasero', 'Brazier'), desc: L('Derrite la nieve de todas las piezas tapadas.', 'Melts the snow off every covered piece.') },
     hielo: { icon: '♨', price: 80, name: L('Antorcha', 'Torch'), desc: L('Derrite el hielo de todas las piezas congeladas.', 'Melts the ice off every frozen piece.') },
     apagon: { icon: '☀', price: 70, name: L('Bengala', 'Flare'), desc: L('Ilumina toda la mesa durante 30 segundos.', 'Lights up the whole table for 30 seconds.') },
     arena: { icon: '⚓', price: 60, name: L('Ancla', 'Anchor'), desc: L('Durante 2 minutos, ninguna tormenta mueve tus piezas.', 'For 2 minutes, no storm moves your pieces.') },
@@ -379,7 +426,7 @@
     ingravidez: { icon: '⊕', price: 50, name: L('Gravedad', 'Gravity'), desc: L('Frena las piezas que flotan y anula la ingravidez durante 90 segundos.', 'Stops floating pieces and cancels zero gravity for 90 seconds.') },
   };
   /* mecánica de cada mundo; El Vacío repasa todas las anteriores, una por puzle */
-  const WORLD = { santuario: 'destellos', frostheim: 'hielo', nocturnia: 'apagon', akharet: 'arena', sylvaria: 'hojarasca', neon: 'interferencia', abismo: 'corriente', eldoria: 'dragon', cronopolis: 'ecos', galeria: 'gris', cosmos: 'ingravidez' };
+  const WORLD = { 'ev-navidad': 'nieve', santuario: 'destellos', frostheim: 'hielo', nocturnia: 'apagon', akharet: 'arena', sylvaria: 'hojarasca', neon: 'interferencia', abismo: 'corriente', eldoria: 'dragon', cronopolis: 'ecos', galeria: 'gris', cosmos: 'ingravidez' };
   // cada puzle de El Vacío junta dos mundos (como su ilustración) y sus dos peculiaridades;
   // la Primera Imagen reúne el color perdido de la Galería, la corriente del Abismo y los destellos del Santuario
   const VACIO = [['hielo', 'apagon'], ['arena', 'hojarasca'], ['interferencia', 'corriente'], ['dragon', 'ecos'], ['gris', 'corriente', 'destellos']];
@@ -391,6 +438,7 @@
 
   /* los personajes de cada mundo explican su peculiaridad, con su voz, antes del primer puzle */
   const TALK = {
+    'ev-navidad': [['klaus', L('La nieve de este invierno no es normal: tapa algunas piezas y no deja ver su dibujo. Cógelas y sacúdelas bien, y la nieve caerá sola.', 'This winter’s snow is not normal: it covers some pieces and hides their picture. Pick them up and give them a good shake, and the snow will fall off.')]],
     santuario: [['oren', L('Este lugar aún recuerda cómo era. Fíjate: a veces dos piezas que van juntas se encienden a la vez. Es el Nexo, echándote una mano.', 'This place still remembers how it was. Look: sometimes two pieces that belong together light up at once. That is the Nexus, lending you a hand.')]],
     frostheim: [['hilda', L('El frío de la Fractura ha congelado parte del tapiz. Si una pieza está atrapada en hielo, golpéala tres veces y se soltará.', 'The cold of the Fracture froze part of the tapestry. If a piece is trapped in ice, strike it three times and it will break free.')], ['yggr', L('Tres golpes. Ni uno menos. El hielo de aquí es antiguo.', 'Three strikes. Not one less. The ice here is old.')]],
     nocturnia: [['morvaine', L('En mi casa no hay luz, querido. Solo tu farol. Y parpadea… a veces casi se apaga. No te asustes: vuelve.', 'There is no light in my house, dear. Only your lantern. And it flickers… sometimes it nearly dies. Do not be afraid: it comes back.')]],

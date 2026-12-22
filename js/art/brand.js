@@ -111,6 +111,7 @@
     carmesi: { cloak: ['#7a1f2e', '#33101a'], trim: '#e0b66a', armor: '#2b1a22', name: { es: 'Carmesí de Eldoria', en: 'Eldorian Crimson' } },
     esmeralda: { cloak: ['#1f6a52', '#0c2c24'], trim: '#d8c27a', armor: '#1d2a26', name: { es: 'Esmeralda de Sylvaria', en: 'Sylvarian Emerald' } },
     escarcha: { cloak: ['#9cc4e0', '#3a5a7a'], trim: '#eef6ff', armor: '#2a3442', name: { es: 'Escarcha de Frostheim', en: 'Frostheim Rime' } },
+    solsticio: { cloak: ['#b0283a', '#4a0e18'], trim: '#f4efe6', armor: '#2a2024', name: { es: 'Capa del Solsticio', en: 'Solstice Cloak' } },
     arena: { cloak: ['#c49a5a', '#5e3f1e'], trim: '#3fb6c4', armor: '#3a2a1a', name: { es: 'Arena de Akharet', en: 'Akharet Sand' } },
     neon: { cloak: ['#2a1050', '#0a0418'], trim: '#ff3dd0', armor: '#14102a', name: { es: 'Neón nocturno', en: 'Night Neon' } },
     alba: { cloak: ['#f2ead8', '#b9a98a'], trim: '#d4b072', armor: '#e6dcc8', name: { es: 'Alba restaurada', en: 'Restored Dawn' } },
@@ -134,7 +135,7 @@
   // Aspectos con retrato pintado (assets/art/vesper-skin-<clave>.webp). Se añaden según llegan las imágenes;
   // mientras, el aspecto se dibuja con el Vesper vectorial.
   B.SKIN_IMG = { indigo: 'assets/art/vesper-etapa4.webp' };
-  for (const k of ['arena', 'carmesi', 'ceniza', 'escarcha', 'esmeralda', 'neon', 'vacio', 'alba', 'musgo', 'vino', 'cobre', 'tormenta', 'otono', 'marea', 'sakura', 'eclipse', 'aurora', 'cristal', 'fenix', 'astral', 'oro', 'pizarra']) B.SKIN_IMG[k] = `assets/art/vesper-skin-${k}.webp`;
+  for (const k of ['arena', 'carmesi', 'ceniza', 'escarcha', 'esmeralda', 'neon', 'vacio', 'alba', 'musgo', 'vino', 'cobre', 'tormenta', 'otono', 'marea', 'sakura', 'eclipse', 'aurora', 'cristal', 'fenix', 'astral', 'oro', 'pizarra', 'solsticio']) B.SKIN_IMG[k] = `assets/art/vesper-skin-${k}.webp`;
   B.AURAS = { rift: '#63e2d4', oro: '#f2c45a', violeta: '#b88cff', brasa: '#ff8a5c', prisma: 'prism', esmeralda: '#4ee08a', escarcha: '#bfe8ff', rubi: '#ff4d6d', solar: '#ffb347', ninguna: null };
   B.restorer = function (o = {}) {
     const sk = B.SKINS[o.skin] || B.SKINS.indigo, stage = NX.clamp(o.stage || 1, 1, 4), acc = o.acc || {}, aura = B.AURAS[o.aura || 'rift'], id = 'v' + Math.floor(Math.random() * 1e6);
@@ -266,7 +267,7 @@
 
 /* Retratos pintados de los personajes (assets/art/pj-<id>.webp). Si falta alguno, se dibuja el retrato vectorial. */
 (function () {
-  const PJ = ['vesper', 'oren', 'hilda', 'yggr', 'morvaine', 'corvus', 'neferu', 'sekhem', 'pip', 'aelis', 'kaito', 'mira', 'marea', 'thalos', 'calder', 'ignar', 'ada', 'curador', 'solri', 'aurel'];
+  const PJ = ['vesper', 'oren', 'hilda', 'yggr', 'morvaine', 'corvus', 'neferu', 'sekhem', 'pip', 'aelis', 'kaito', 'mira', 'marea', 'thalos', 'calder', 'ignar', 'ada', 'curador', 'solri', 'aurel', 'klaus'];
   NX.brand.face = (id) => {
     if (PJ.includes(id)) return `<img class="pjface" src="assets/art/pj-${id}.webp" alt="">`;
     const ch = NX.CHARS && NX.CHARS[id];

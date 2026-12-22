@@ -89,6 +89,7 @@
     // campaña: la carta toma el nombre del puzle y su rareza
     const campaignOf = new Map();
     for (const w of NX.WORLDS) (C.CAMPAIGN[w.id] || []).forEach((ref, k) => campaignOf.set(ref, { w, p: w.puzzles[k] }));
+    for (const w of NX.EVENT_WORLDS || []) { C.CAMPAIGN[w.id] = w.puzzles.map((p) => p.ref); C.HERO[w.id] = w.hero; }
     // ilustraciones propias del proyecto usadas como puzles de campaña ('a:archivo')
     for (const [ref, { w, p }] of campaignOf) {
       if (!ref.startsWith('a:')) continue;

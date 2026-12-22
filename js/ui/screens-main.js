@@ -22,7 +22,7 @@
       const dc = NX.screens.dailyCard ? NX.screens.dailyCard() : null, dailyDone = !!P.daily[NX.dayKey()];
       const owned = Object.keys(P.cards).length;
       const tiles = [
-        ['campaign', 'a:tile-campana.jpg', `${Object.values(P.campaign).filter((x) => x.restored).length}/12`],
+        ['campaign', 'a:tile-campana.jpg', `${NX.WORLDS.filter((w) => (P.campaign[w.id] || {}).restored).length}/12`],
         ['free', 'a:tile-libre.jpg', ''],
         ['multi', 'a:tile-multijugador.jpg', NX.mp.available() ? L({ es: 'En línea', en: 'Online' }) : ''],
         ['challenges', 'a:tile-desafios.jpg', dailyDone ? '✓' : L({ es: 'Diario', en: 'Daily' })],
@@ -33,7 +33,8 @@
         <div class="hub-l">
           <div id="logoBox">${NX.brand.logo()}</div>
           ${(() => { const ev = NX.catalog.activeEvent(); if (!ev) return ''; const e = NX.catalog.EVENTS[ev], art = (NX.catalog.EVENT_ART[ev] || [])[1]; const n = NX.catalog.cards.filter((c) => c.event === ev).length, have = NX.catalog.cards.filter((c) => c.event === ev && P.cards[c.id]).length;
-            return `<button class="evbanner" data-mi="challenges" style="${art ? `background-image:linear-gradient(90deg,rgba(50,8,14,.82) 0%,rgba(50,8,14,.45) 55%,rgba(10,10,20,.1) 100%),url('assets/art/${art[0]}')` : ''}"><span class="eb-t"><small>${L({ es: 'Evento de temporada', en: 'Seasonal event' })}</small><b>${esc(L(e.name))}</b><em>${L({ es: `${n} puzles de temporada · tienes ${have}`, en: `${n} seasonal puzzles · you have ${have}` })}</em></span><span class="eb-go">›</span></button>`; })()}
+            const evw = NX.eventWorld(ev), ec = evw ? NX.profile.get().campaign[evw.id] || {} : {}, ed = evw && ec.season === ev + ':' + new Date(NX.catalog.eventEnds(ev)).getFullYear() ? (ec.done || []).length : 0;
+            return `<button class="evbanner" ${evw ? `data-go="world" data-arg="${evw.id}"` : 'data-mi="challenges"'} style="${art ? `background-image:linear-gradient(90deg,rgba(50,8,14,.82) 0%,rgba(50,8,14,.45) 55%,rgba(10,10,20,.1) 100%),url('assets/art/${art[0]}')` : ''}"><span class="eb-t"><small>${L({ es: 'Evento de temporada', en: 'Seasonal event' })}</small><b>${esc(L(e.name))}</b><em>${evw ? L({ es: `Mundo de invierno · ${ed}/${evw.puzzles.length} restaurados`, en: `Winter world · ${ed}/${evw.puzzles.length} restored` }) : L({ es: `${n} puzles de temporada · tienes ${have}`, en: `${n} seasonal puzzles · you have ${have}` })}</em></span>${evw && evw.isleImg ? `<img class="eb-isle" src="${evw.isleImg}" alt="" draggable="false">` : ''}<span class="eb-go">›</span></button>`; })()}
           ${NX.shell.isGuest() ? `<button class="gbanner" id="gBanner">${NX.shell.GLOGO}<span class="gb-t"><b>${L({ es: 'Juegas como invitado', en: 'You are playing as a guest' })}</b><em>${L({ es: 'Guarda tu progreso y recupéralo en cualquier dispositivo', en: 'Save your progress and get it back on any device' })}</em></span><span class="gb-cta">${L({ es: 'Continuar con Google', en: 'Continue with Google' })}</span></button>` : ''}
           <button class="tile hero-tile lead" data-mi="${hero.k}"><span class="ti-img" data-ref="${esc(hero.ref)}"></span><span class="sheen"></span>
             <span class="ti-body"><small>${esc(hero.over)}</small><b>${esc(hero.title)}</b><em>${esc(hero.sub)}</em>${hero.pct ? `<i class="ti-bar"><u style="width:${(hero.pct * 100).toFixed(0)}%"></u></i>` : ''}<span class="ti-cta">${I('play')} ${esc(L({ es: 'Jugar', en: 'Play' }))}</span></span></button>
@@ -207,11 +208,13 @@
     amb: (id) => (NX.world(id) || {}).amb || 'santuario',
     async show(el, id) {
       const w = NX.world(id) || NX.WORLDS[0];
-      if (!NX.profile.worldUnlocked(w.index)) return ui.go('map');
+      if (w.event ? NX.catalog.activeEvent() !== w.event : !NX.profile.worldUnlocked(w.index)) return ui.go('map');
+      S.curWorld = w;
       const P = NX.profile.get(), c = NX.profile.world(w.id);
+      if (w.event) { const sk = w.event + ':' + new Date(NX.catalog.eventEnds(w.event)).getFullYear(); if (c.season !== sk) { Object.assign(c, { done: [], side: {}, secret: false, restored: 0, season: sk }); NX.profile.save(); } }
       if (!c.seenIntro) { c.seenIntro = 1; NX.profile.save(); setTimeout(() => NX.story.worldIntro(w), 400); }
       const next = w.puzzles.findIndex((p, k) => !c.done.includes(k));
-      const cards = NX.catalog.cards.filter((x) => x.world === w.id), have = cards.filter((x) => P.cards[x.id]).length;
+      const cards = NX.catalog.cards.filter((x) => (w.event ? x.event === w.event : x.world === w.id)), have = cards.filter((x) => P.cards[x.id]).length;
       const talk = worldTalk(w, c, next), spk = NX.CHARS[talk.who] || NX.CHARS[w.chars[0]];
       const other = w.chars.find((id) => id !== talk.who);
       const sides = w.side.map((x) => ({ x, st: sideState(w, x) })), sideOk = sides.filter((o) => o.st.ok).length;
@@ -220,16 +223,17 @@
       const castHtml = (where) => `<div class="wcast ${where}">${w.chars.filter((id) => where === 'desk' || id === talk.who).map((id) => { const ch = NX.CHARS[id], me = id === talk.who; return `<button class="wcc ${me ? 'me' : ''}" ${me ? 'data-talkme="1"' : `data-talkto="${id}"`} aria-label="${esc(L({ es: 'Hablar con', en: 'Talk to' }) + ' ' + L(ch.name))}"><span class="wcc-img">${NX.brand.face(id)}</span><span class="wcc-t"><b>${esc(L(ch.name))}</b><em>${esc(L(ch.role))}</em>${me ? `<q>${esc(L(talk.text))}</q>` : ''}<small>${L({ es: 'Hablar', en: 'Talk' })} ›</small></span></button>`; }).join('')}</div>`;
       el.innerHTML = `<div id="worldBg"></div><canvas id="wfx" aria-hidden="true"></canvas><div class="wrap wscene" style="--wc:${w.col}">
         <header class="whero">
-          <div class="whead"><span class="wkick">${L({ es: 'Mundo', en: 'World' })} ${ROMAN[w.index + 1]} · ${esc(L(w.tag))}</span><h1>${esc(L(w.name))}</h1>
+          ${w.isleImg ? `<button class="wisle" data-talkme="1" aria-label="${esc(L(w.name))}"><img src="${w.isleImg}" alt="" draggable="false"><span class="evsnow"></span></button>` : ''}
+          <div class="whead"><span class="wkick">${w.event ? `${esc(L(w.tag))} · ${L({ es: 'termina en', en: 'ends in' })} <b id="evWClock">—</b>` : `${L({ es: 'Mundo', en: 'World' })} ${ROMAN[w.index + 1]} · ${esc(L(w.tag))}`}</span><h1>${esc(L(w.name))}</h1>
             <div class="wprog" title="${esc(t('world.progress', { n: c.done.length, m: w.puzzles.length }))}">${w.puzzles.map((p, k) => `<i class="${c.done.includes(k) ? 'on' : ''}" style="--d:${k * 0.08}s"></i>`).join('')}<span>${c.restored ? `<b class="gold">✦ ${t('world.restored')}</b>` : `${c.done.length}/${w.puzzles.length}`}</span></div></div>
           ${castHtml('mob')}
         </header>
         <div class="wgrid"><div class="trail" style="--tp:${Math.round(Math.min(1, c.done.length / Math.max(1, w.puzzles.length - 1)) * 100)}%">${w.puzzles.map((p, k) => {
-          const done = c.done.includes(k), open = k === 0 || c.done.includes(k - 1) || done, n = NX.profile.campaignPieces(p.n);
+          const done = c.done.includes(k), open = k === 0 || c.done.includes(k - 1) || done, n = (w.event ? NX.profile.eventPieces(p.n) : NX.profile.campaignPieces(p.n));
           const cls = [done ? 'done' : '', !done && open ? 'next' : '', !open ? 'locked' : '', p.final ? 'final' : ''].join(' ');
           const who = ((p.pre || []).find((l) => l[0] !== 'vesper') || (p.pre || [])[0] || [])[0];
           return `<div class="step ${cls}" data-n="${ROMAN[k + 1]}"><div class="th ${open ? '' : 'th-lock'}">${open ? `<div data-thumb="${esc(NX.catalog.CAMPAIGN[w.id][k])}" style="width:100%;height:100%"></div>` : I('lock')}${who && open ? `<span class="spk" title="${esc(L(NX.CHARS[who].name))}">${NX.brand.face(who)}</span>` : ''}</div>
-            <div><h3>${p.final ? '✦ ' : ''}${esc(L(p.title))}</h3><p>${n} ${t('pieces')} · <span class="rr r${p.rar}">${esc(t('r' + p.rar))}</span>${p.final ? ' · ' + t('world.final') : ''}${done ? ` <span class="okmark" title="${esc(t('world.restored'))}">✓</span>` : ''}</p>${w.id === 'vacio' ? `<p class="mech-tag">${NX.MECH.forPuzzle('vacio', k).map((m) => NX.MECH.INFO[m].icon + ' ' + esc(L(NX.MECH.INFO[m].name))).join(' · ')}</p>` : ''}${P.settings.campaignDiff === 'epic' ? `<p class="epic-tag">⚔ ${esc(t('campaign.epic'))}: ${esc([t('mod.rotate'), t('mod.nohelp'), t('mod.noghost')].concat(p.final ? [t('mod.fog')] : []).join(' · '))}</p>` : ''}</div>
+            <div><h3>${p.final ? '✦ ' : ''}${esc(L(p.title))}</h3><p>${n} ${t('pieces')} · <span class="rr r${p.rar}">${esc(t('r' + p.rar))}</span>${p.final ? ' · ' + t('world.final') : ''}${done ? ` <span class="okmark" title="${esc(t('world.restored'))}">✓</span>` : ''}</p>${w.id === 'vacio' ? `<p class="mech-tag">${NX.MECH.forPuzzle('vacio', k).map((m) => NX.MECH.INFO[m].icon + ' ' + esc(L(NX.MECH.INFO[m].name))).join(' · ')}</p>` : ''}${w.event && k >= 5 && P.settings.campaignDiff !== 'epic' ? `<p class="epic-tag">⟳ ${esc(t('mod.rotate'))}</p>` : ''}${P.settings.campaignDiff === 'epic' ? `<p class="epic-tag">⚔ ${esc(t('campaign.epic'))}: ${esc([t('mod.rotate'), t('mod.nohelp'), t('mod.noghost')].concat(p.final ? [t('mod.fog')] : []).join(' · '))}</p>` : ''}</div>
             <div class="row sacts">${open ? (done ? `<button class="btn sm ic" data-play="${k}" title="${esc(L({ es: 'Rejugar', en: 'Replay' }))}" aria-label="${esc(L({ es: 'Rejugar', en: 'Replay' }))}">↻</button><button class="btn sm ic" data-opts="${k}" title="${esc(L({ es: 'Jugar con opciones', en: 'Play with options' }))}" aria-label="${esc(L({ es: 'Jugar con opciones', en: 'Play with options' }))}">⚙</button>` : `<button class="btn pri" data-play="${k}">${t('restore')}</button>`) : ''}</div></div>`;
         }).join('')}</div>
         <aside class="wside">
@@ -248,6 +252,7 @@
       el.querySelectorAll('[data-play]').forEach((b) => (b.onclick = () => playCampaign(w, +b.dataset.play)));
       S.bindSkillShop(el, w);
       el.querySelectorAll('[data-talkto]').forEach((b) => (b.onclick = () => NX.story.dialogue([[b.dataset.talkto, (w.puzzles.flatMap((p) => p.pre.concat(p.post)).find((l) => l[0] === b.dataset.talkto) || [0, w.intro])[1]]])));
+      if (w.event) evClock(el.querySelector('#evWClock'), w.event);
       el.querySelectorAll('[data-talkme]').forEach((b) => (b.onclick = () => NX.story.dialogue(talk.lines)));
       startWorldFx(el, w);
       const mt = el.querySelector('#mechTalk'); if (mt) mt.onclick = () => NX.story.dialogue(NX.MECH.talk(w.id, next < 0 ? 0 : next));
@@ -264,6 +269,7 @@
       case 'albumAny': ok = pr(Object.keys(P.cards).length, s.n); break;
       case 'packOpen': ok = pr(P.stats.packsOpened || 0, s.n || 1); break;
       case 'albumWorld': ok = pr(own((c) => c.world === w.id), s.n); break;
+      case 'albumEvent': ok = pr(own((c) => c.event === w.event), s.n); break;
       case 'albumStyle': ok = pr(own((c) => c.styles && c.styles.length), s.n); break;
       case 'museumAny': ok = pr(Object.keys(P.museum).length, s.n || 1); break;
       case 'coopAny': ok = (P.stats.byMode.coop || 0) > 0; break;
@@ -284,7 +290,7 @@
     // la primera vez en cada mundo (y antes de cada puzle de El Vacío) un personaje explica la peculiaridad
     const cw = NX.profile.world(w.id), seenK = w.id === 'vacio' ? 'mech' + k : 'mech';
     if (!(cw.seen || {})[seenK]) { const lines = NX.MECH.talk(w.id, k); if (lines.length) await NX.story.dialogue(lines); cw.seen = Object.assign(cw.seen || {}, { [seenK]: 1 }); NX.profile.save(); }
-    const cfg = await NX.game.make({ mode: 'campaign', key: p.id, n: NX.profile.campaignPieces(p.n), mods: NX.profile.campaignMods(p.final), mech: NX.MECH.forPuzzle(w.id, k), src, seed: p.seed, title: p.title, card: ref, world: w.id, k, back: 'world:' + w.id, museum: ref.startsWith('m:') ? ref.slice(2) : null, id: 'campaign:' + p.id + ':' + NX.profile.get().settings.campaignDiff });
+    const cfg = await NX.game.make({ mode: 'campaign', key: p.id, n: (w.event ? NX.profile.eventPieces(p.n) : NX.profile.campaignPieces(p.n)), mods: Object.assign({}, NX.profile.campaignMods(p.final), w.event && k >= 5 ? { rotate: true } : {}), mech: NX.MECH.forPuzzle(w.id, k), src, seed: p.seed, title: p.title, card: ref, world: w.id, k, event: w.event || null, back: 'world:' + w.id, museum: ref.startsWith('m:') ? ref.slice(2) : null, id: 'campaign:' + p.id + ':' + NX.profile.get().settings.campaignDiff });
     const saved = NX.LS.get('nexo.mr.save.' + cfg.id, null);
     NX.game.start(cfg, saved && saved.cfg ? saved : null);
   }
@@ -346,6 +352,12 @@
     raf = requestAnimationFrame(tick);
     fxStop = () => { cancelAnimationFrame(raf); removeEventListener('mousemove', move); removeEventListener('resize', size); fxStop = null; };
   }
+  function evClock(ck, ev) {
+    if (!ck) return; const end = NX.catalog.eventEnds(ev);
+    const tick = () => { if (!document.body.contains(ck)) return clearInterval(tm); let x = Math.max(0, Math.floor((end - Date.now()) / 1000)); const d = Math.floor(x / 86400); x %= 86400; const h = Math.floor(x / 3600), m = Math.floor((x % 3600) / 60); ck.textContent = d ? `${d} d ${h} h` : `${h} h ${m} min`; };
+    const tm = setInterval(tick, 30000); tick();
+  }
+  S.evClock = evClock;
   function placeSecret(el, w) {
     const r = NX.rng(NX.hash('secret' + w.id)), b = document.createElement('button');
     b.setAttribute('aria-label', t('world.secret'));

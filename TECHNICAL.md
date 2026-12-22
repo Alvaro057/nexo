@@ -1,0 +1,4 @@
+
+## Mundos de evento
+
+Cada evento de temporada es un mundo temporal (`NX.EVENT_WORLDS` en `js/data/worlds.js`). Tiene la misma forma que un mundo de campaña: anfitrión, puzles con diálogos antes y después, peculiaridad, misiones, secreto y recompensa final propia (`reward`). Va aparte de la campaña: no sale en el mapa; se entra desde el banner del menú o desde Desafíos, y «Volver» lleva al menú. Su isla pintada (`isleImg`) se ve en la cabecera del mundo y en el banner. El progreso se guarda en `P.campaign['ev-<evento>']` con una marca de temporada (`season`), así que se reinicia cada año, pero las cartas, la skin y los títulos ganados se conservan. Los mundos de evento no cuentan para la etapa de Vesper ni para los logros de mundos restaurados. Al completarlos, los puzles cuentan como modo `event`.

@@ -319,3 +319,6 @@ Siete ilustraciones creadas para el proyecto por su autor (generadas con ChatGPT
 
 ## Aspectos pintados de Vesper
 `assets/art/vesper-skin-{arena,carmesi,ceniza,escarcha,esmeralda,neon,vacio,alba,musgo,vino,cobre,tormenta,otono,marea,sakura,eclipse,aurora,cristal,fenix,astral,oro,pizarra}.webp`: ilustraciones creadas para el proyecto por su autor (generadas con ChatGPT a partir de `vesper-etapa4`). Licencia: NEXO · original art.
+
+- `assets/art/pj-klaus.webp` y `assets/art/vesper-skin-solsticio.webp`: arte propio del proyecto para el evento Invierno del Nexo, generado por el autor con ChatGPT a partir de los prompts del documento de imágenes.
+- `assets/art/isla-navidad.webp`: isla del evento Invierno del Nexo, arte propio generado por el autor con ChatGPT.

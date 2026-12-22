@@ -18,6 +18,7 @@
     { id: 'skin:indigo', kind: 'skin', key: 'indigo', free: true },
     { id: 'skin:ceniza', kind: 'skin', key: 'ceniza', rar: 2, shop: true },
     { id: 'skin:escarcha', kind: 'skin', key: 'escarcha', world: 'frostheim' },
+    { id: 'skin:solsticio', kind: 'skin', key: 'solsticio', world: 'ev-navidad', event: 'navidad' },
     { id: 'skin:arena', kind: 'skin', key: 'arena', world: 'akharet' },
     { id: 'skin:esmeralda', kind: 'skin', key: 'esmeralda', world: 'sylvaria' },
     { id: 'skin:neon', kind: 'skin', key: 'neon', world: 'neon' },
@@ -89,7 +90,7 @@
     COSMETICS.push({ id: 'bg:' + w.id, kind: 'bg', key: w.id, name: w.name, world: w.id, free: w.id === 'santuario' });
   });
   const TITLES = {
-    'title:novicio': L('Novicio de la Costura', 'Novice of the Seam'), 'title:archivista': L('Amigo del Archivista', 'Friend of the Archivist'), 'title:deshielo': L('Portador del deshielo', 'Bearer of the Thaw'),
+    'title:novicio': L('Novicio de la Costura', 'Novice of the Seam'), 'title:solsticio': L('Guardián del Solsticio', 'Keeper of the Solstice'), 'title:farolero': L('Farolero del Nexo', 'Lamplighter of the Nexus'), 'title:archivista': L('Amigo del Archivista', 'Friend of the Archivist'), 'title:deshielo': L('Portador del deshielo', 'Bearer of the Thaw'),
     'title:noctambulo': L('Noctámbulo', 'Night Wanderer'), 'title:escriba': L('Escriba del final', 'Scribe of the Ending'), 'title:jardinero': L('Jardinero de estaciones', 'Gardener of Seasons'),
     'title:hacker': L('Lector de memorias', 'Memory Reader'), 'title:abisal': L('Abisal', 'Abyssal'), 'title:caballero': L('Caballero sin castillo', 'Castleless Knight'),
     'title:relojero': L('Relojero', 'Clockmaker'), 'title:curador': L('Curador honorario', 'Honorary Curator'), 'title:navegante': L('Navegante de estrellas', 'Star Navigator'), 'title:legendario': L('El que eligió las grietas', 'The One Who Chose the Cracks'),
@@ -110,9 +111,9 @@
     ['coop', L('Manos amigas', 'Helping hands'), L('Completa un puzle cooperativo.', 'Complete a co-op puzzle.'), (p) => (p.stats.byMode.coop || 0) > 0, { coins: 120 }],
     ['win', L('Primero en la meta', 'First across the line'), L('Gana una partida competitiva.', 'Win a versus match.'), (p) => (p.stats.wins || 0) > 0, { coins: 150, shards: 50 }],
     ['world1', L('El primer mundo', 'The first world'), L('Restaura el Santuario.', 'Restore the Sanctuary.'), (p) => !!(p.campaign.santuario || {}).restored, { packs: { artistico: 1 } }],
-    ['world6', L('Medio multiverso', 'Half the multiverse'), L('Restaura seis mundos.', 'Restore six worlds.'), (p) => Object.values(p.campaign).filter((w) => w.restored).length >= 6, { shards: 300, packs: { legendario: 1 } }],
+    ['world6', L('Medio multiverso', 'Half the multiverse'), L('Restaura seis mundos.', 'Restore six worlds.'), (p) => NX.WORLDS.filter((w) => (p.campaign[w.id] || {}).restored).length >= 6, { shards: 300, packs: { legendario: 1 } }],
     ['world12', L('El multiverso respira', 'The multiverse breathes'), L('Completa la campaña.', 'Complete the campaign.'), (p) => !!(p.campaign.vacio || {}).restored, { shards: 1000, packs: { legendario: 2 } }],
-    ['secrets', L('Buscador de secretos', 'Secret seeker'), L('Encuentra 6 secretos.', 'Find 6 secrets.'), (p) => Object.values(p.campaign).filter((w) => w.secret).length >= 6, { shards: 200 }],
+    ['secrets', L('Buscador de secretos', 'Secret seeker'), L('Encuentra 6 secretos.', 'Find 6 secrets.'), (p) => NX.WORLDS.filter((w) => (p.campaign[w.id] || {}).secret).length >= 6, { shards: 200 }],
     ['museum3', L('Restaurador de museo', 'Museum restorer'), L('Restaura 3 obras del museo.', 'Restore 3 museum works.'), (p) => Object.keys(p.museum).length >= 3, { packs: { historico: 1 } }],
     ['museum14', L('Mecenas', 'Patron'), L('Restaura todas las obras del museo.', 'Restore every museum work.'), (p) => Object.keys(p.museum).length >= 14, { title: 'title:mecenas', shards: 500 }],
     ['cards25', L('Álbum en marcha', 'Album underway'), L('Consigue 25 ilustraciones.', 'Collect 25 illustrations.'), (p) => Object.keys(p.cards).length >= 25, { packs: { artistico: 1 } }],
@@ -231,7 +232,7 @@
     get: () => P, save, on: (f) => (subs.add(f), () => subs.delete(f)),
     level, rank: (l) => rankOf(l)[1], rankIdx: (l = level()) => RANKS.indexOf(rankOf(l)), xpFor, grant, addCard, checkAch, unlockCheck,
     levelInfo() { const l = level(), a = xpFor(l), b = xpFor(l + 1); return { L: l, rank: rankOf(l)[1], cur: P.xp - a, need: b - a, pct: (P.xp - a) / (b - a) }; },
-    stage() { const n = Object.values(P.campaign).filter((w) => w.restored).length; return Math.min(4, 1 + Math.floor(n / 3)); },
+    stage() { const n = NX.WORLDS.filter((w) => (P.campaign[w.id] || {}).restored).length; return Math.min(4, 1 + Math.floor(n / 3)); },
     missions() { rollMissions(); const m = (l) => l.map((x) => ({ ...x, def: mdef(x.id) })).filter((x) => x.def); return { daily: m(P.missions.daily), weekly: m(P.missions.weekly) }; },
     claim(id) { const m = [...P.missions.daily, ...P.missions.weekly].find((x) => x.id === id), d = mdef(id); if (!m || !d || m.claimed || m.prog < d[3]) return null; m.claimed = true; const got = grant(d[4]); save(); return got; },
     /* habilidades contra las peculiaridades de los mundos (se compran solo con monedas del juego) */
@@ -290,6 +291,7 @@
     worldUnlocked(i) { if (i === 0) return true; const prev = NX.WORLDS[i - 1]; return !!(P.campaign[prev.id] || {}).restored; },
     /* reglas de la dificultad épica: piezas giradas, sin ayudas ni imagen tenue; el puzle final, además, con niebla */
     campaignMods(final) { return P.settings.campaignDiff === 'epic' ? { rotate: true, nohelp: true, noghost: true, fog: !!final } : {}; },
+    eventPieces(n) { return Math.round(n * ({ relaxed: 0.5, normal: 1, epic: 2 }[P.settings.campaignDiff] || 1)); },
     campaignPieces(n) { const k = { relaxed: 0.5, normal: 1, epic: 2 }[P.settings.campaignDiff] || 1; const t = n * k; return SIZES_STD.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a), 12); },
     puzzleDone(wid, k) {
       const w = api.world(wid), first = !w.done.includes(k), out = { first, restoredNow: false, rewards: [], insp: [] };
@@ -299,7 +301,7 @@
         const W = NX.world(wid);
         if (w.done.length === W.puzzles.length && !w.restored) {
           w.restored = Date.now(); out.restoredNow = true;
-          out.rewards = grant({ shards: 120 + W.index * 30, coins: 200, packs: { mundos: 1, epico: 1 } });
+          out.rewards = grant(W.reward || { shards: 120 + W.index * 30, coins: 200, packs: { mundos: 1, epico: 1 } });
         }
       }
       api.unlockCheck(); checkAch(); save();

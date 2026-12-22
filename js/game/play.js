@@ -194,7 +194,7 @@
       const L = NX.L, w = cfg.world && NX.world(cfg.world), P = NX.profile.get();
       const reduced = P.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
       const MODE = { campaign: { es: 'Campaña', en: 'Campaign' }, free: { es: 'Modo libre', en: 'Free play' }, zen: { es: 'Zen', en: 'Zen' }, timed: { es: 'Contrarreloj', en: 'Time attack' }, museum: { es: 'Museo del Multiverso', en: 'Museum of the Multiverse' }, daily: { es: 'Desafío diario', en: 'Daily challenge' }, coop: { es: 'Cooperativo', en: 'Co-op' }, race: { es: 'Carrera', en: 'Race' }, event: { es: 'Evento de temporada', en: 'Seasonal event' } };
-      const kick = w ? `${L({ es: 'Mundo', en: 'World' })} ${ROMAN[w.index + 1]} · ${L(w.name)}` : L(MODE[cfg.daily ? 'daily' : cfg.event ? 'event' : cfg.mode] || MODE.free);
+      const kick = w ? (w.event ? `${L(w.tag)} · ${L(w.name)}` : `${L({ es: 'Mundo', en: 'World' })} ${ROMAN[w.index + 1]} · ${L(w.name)}`) : L(MODE[cfg.daily ? 'daily' : cfg.event ? 'event' : cfg.mode] || MODE.free);
       const title = typeof cfg.title === 'object' && cfg.title ? L(cfg.title) : cfg.title || '';
       const diff = cfg.mode === 'campaign' ? ' · ' + t('campaign.' + (P.settings.campaignDiff || 'normal')) : '';
       const d = document.createElement('div'); d.id = 'enterFx'; if (reduced) d.className = 'rm';
@@ -291,7 +291,7 @@
     const cfg = G.cfg;
     for (const k in skUntil) delete skUntil[k];
     renderSkills();
-    $('#gMode').textContent = t('mode.' + cfg.mode);
+    $('#gMode').textContent = cfg.event && cfg.mode === 'campaign' ? NX.L({ es: 'Evento', en: 'Event' }) : t('mode.' + cfg.mode);
     $('#gName').textContent = NX.L(cfg.title) || '';
     $('#gRef').classList.toggle('hide', !allow('ref'));
     $('#gGhost').classList.toggle('hide', !allow('ghost'));
@@ -356,7 +356,7 @@
     if (G.room && G.room.kind === 'race') race = NX.mp.finish(ms);
     const res = NX.profile.complete({
       gameId: G.room ? 'sala:' + G.room.code + ':' + cfg.seed : cfg.id + ':' + (G.run ? G.run.id : 'x'),
-      mode: G.room ? (G.room.kind === 'race' ? 'race' : 'coop') : cfg.mode, pieces: cfg.n, size: cfg.size || cfg.n, ms, mods: cfg.mods, daily: cfg.daily, title: NX.L(cfg.title), card: cfg.card, museum: cfg.museum, win: race && race.win,
+      mode: G.room ? (G.room.kind === 'race' ? 'race' : 'coop') : cfg.event && cfg.mode === 'campaign' ? 'event' : cfg.mode, pieces: cfg.n, size: cfg.size || cfg.n, ms, mods: cfg.mods, daily: cfg.daily, title: NX.L(cfg.title), card: cfg.card, museum: cfg.museum, win: race && race.win,
     });
     let camp = null;
     if (cfg.mode === 'campaign' && cfg.world) camp = NX.profile.puzzleDone(cfg.world, cfg.k);

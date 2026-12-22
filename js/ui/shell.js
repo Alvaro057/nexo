@@ -81,7 +81,7 @@
     const h = $('#hud'); if (!h) return;
     const P = NX.profile.get(), li = NX.profile.levelInfo(), id = ui.cur, packs = Object.values(P.packs).reduce((a, b) => a + b, 0);
     const back = id && id !== 'menu' && id !== 'title';
-    h.innerHTML = `<div class="hl">${back ? `<button class="hbtn back" id="hBack" aria-label="${esc(t('back'))}">${I('back')}<kbd>Esc</kbd></button><span class="crumb">${esc(t(NAMES[id] || 'menu.campaign'))}</span>` : ''}</div>
+    h.innerHTML = `<div class="hl">${back ? `<button class="hbtn back" id="hBack" aria-label="${esc(t('back'))}">${I('back')}<kbd>Esc</kbd></button><span class="crumb">${esc(id === 'world' && NX.screens.curWorld && NX.screens.curWorld.event ? NX.L({ es: 'Evento', en: 'Event' }) : t(NAMES[id] || 'menu.campaign'))}</span>` : ''}</div>
       <div class="hr">
         <button class="lvl" id="hLvl" title="${esc(L(li.rank))}"><span class="hav">${sh.vesperBust()}</span><span class="badge rk">${NX.brand.rankImg(li.L)}<b>${li.L}</b></span><span class="who"><b>${esc(P.name || L({ es: 'Restaurador', en: 'Restorer' }))}</b><i><em style="width:${(li.pct * 100).toFixed(1)}%"></em></i><small>${esc(L(li.rank))}</small></span></button>
         <span class="cur" data-cur="coins" title="${esc(t('coins'))}">${I('coin')}<b>${NX.fmtNum(P.coins)}</b></span>
@@ -99,7 +99,7 @@
     shown = { coins: P.coins, shards: P.shards, dust: P.dust };
   };
   let shown = {};
-  sh.back = () => { if (!$('#modal').classList.contains('hide')) return ui.closeModal(); const to = BACK[ui.cur] || 'menu'; ui.go(to); };
+  sh.back = () => { if (!$('#modal').classList.contains('hide')) return ui.closeModal(); const to = ui.cur === 'world' && NX.screens.curWorld && NX.screens.curWorld.event ? 'menu' : BACK[ui.cur] || 'menu'; ui.go(to); };
   /* el HUD sigue los cambios del perfil con un contador animado */
   NX.profile.on(NX.debounce(() => { if (!$('#hud')) return; const P = NX.profile.get(); let changed = false; for (const k of ['coins', 'shards', 'dust']) if (P[k] !== shown[k]) { countTo(k, P[k]); changed = true; } if (!changed) sh.renderHud(); }, 120));
   function countTo(k, to) {
