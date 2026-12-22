@@ -46,6 +46,7 @@
     { id: 'frame:oro', kind: 'frame', key: 'oro', name: L('Oro', 'Gold'), level: 25 },
     { id: 'frame:arcano', kind: 'frame', key: 'arcano', name: L('Arcano', 'Arcane'), museum: 14 },
     { id: 'frame:fractura', kind: 'frame', key: 'fractura', name: L('Fractura', 'Fracture'), world: 'vacio' },
+    { id: 'table:mundo', kind: 'table', key: 'mundo', free: true, name: L('Tapete de cada mundo', 'Each world’s mat') },
     { id: 'table:nogal', kind: 'table', key: 'nogal', free: true },
     { id: 'table:fieltro', kind: 'table', key: 'fieltro', coins: 250 },
     { id: 'table:lino', kind: 'table', key: 'lino', coins: 300 },
@@ -123,7 +124,6 @@
     ['craft', L('Artesano', 'Craftsperson'), L('Fabrica una ilustración.', 'Craft an illustration.'), (p) => (p.stats.crafted || 0) > 0, { shards: 50 }],
     ['streak7', L('Semana completa', 'Full week'), L('Juega 7 días seguidos.', 'Play 7 days in a row.'), (p) => p.streak.best >= 7, { packs: { epico: 1 } }],
     ['photo', L('Recuerdos propios', 'Your own memories'), L('Completa un puzle con una imagen tuya.', 'Complete a puzzle with your own image.'), (p) => (p.stats.byMode.custom || 0) > 0, { coins: 60 }],
-    ['infinite', L('Infinito', 'Infinite'), L('Completa un puzle infinito.', 'Complete an infinite puzzle.'), (p) => (p.stats.byMode.infinite || 0) > 0, { coins: 60 }],
     ['event', L('Espíritu de temporada', 'Seasonal spirit'), L('Completa un puzle de evento.', 'Complete an event puzzle.'), (p) => (p.stats.byMode.event || 0) > 0, { packs: { temporada: 1 } }],
   ].map(([id, name, desc, test, reward]) => ({ id, name, desc, test, reward }));
   const MISSIONS = {
@@ -152,7 +152,7 @@
       v: 1, updatedAt: 0, name: '', xp: 0, coins: 200, shards: 0, dust: 0,
       packs: { restaurador: 1 }, pity: { epic: 0, legend: 0 },
       cards: {}, campaign: {}, museum: {}, ach: {}, titles: ['title:novicio'], owned: COSMETICS.filter((c) => c.free).map((c) => c.id),
-      equip: { skin: 'indigo', acc: [], aura: 'rift', frame: 'bronce', table: 'nogal', fx: 'destello', snd: 'madera', music: 'santuario', bg: 'santuario', title: 'title:novicio' },
+      equip: { skin: 'indigo', acc: [], aura: 'rift', frame: 'bronce', table: 'mundo', fx: 'destello', snd: 'madera', music: 'santuario', bg: 'santuario', title: 'title:novicio' },
       stats: { completed: 0, links: 0, time: 0, byMode: {}, mods: {}, maxPieces: 0, wins: 0, packsOpened: 0, crafted: 0, best: {} },
       history: [], rewarded: {}, daily: {}, streak: { count: 0, best: 0, last: '' },
       missions: { day: '', daily: [], week: '', weekly: [] },
@@ -166,6 +166,8 @@
     P = Object.assign(base, s);
     for (const k of ['stats', 'settings', 'equip', 'pity', 'streak', 'missions', 'tutorial']) P[k] = Object.assign(fresh()[k], s[k] || {});
     P.skills = P.skills || {};
+    // cada mundo trae su tapete; quien no había elegido otro pasa a usarlo
+    if (!P.tableMig) { P.tableMig = 1; if (!P.owned.includes('table:mundo')) P.owned.push('table:mundo'); if (P.equip.table === 'nogal') P.equip.table = 'mundo'; }
     P.stats.mods = P.stats.mods || {}; P.stats.byMode = P.stats.byMode || {}; P.stats.best = P.stats.best || {};
   }
   load();

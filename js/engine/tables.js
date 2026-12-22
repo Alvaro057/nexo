@@ -16,6 +16,12 @@
     noche: { kind: 'marble', a: [26, 24, 34], b: [12, 11, 17], c: [186, 178, 206], d: [214, 176, 114], lamp: [200, 190, 255], la: 0.12 },
     cuero: { kind: 'leather', a: [112, 62, 36], b: [64, 32, 18], lamp: [255, 210, 160], la: 0.16 },
     terciopelo: { kind: 'velvet', a: [62, 30, 82], b: [30, 14, 44], c: [112, 72, 138], lamp: [255, 200, 240], la: 0.14 },
+    glaciar: { kind: 'slate', a: [128, 160, 184], b: [74, 100, 124], c: [214, 234, 248], lamp: [220, 240, 255], la: 0.14 },
+    arenisca: { kind: 'terra', a: [192, 150, 98], b: [146, 104, 62], c: [104, 74, 46], lamp: [255, 226, 180], la: 0.12 },
+    neon: { kind: 'slate', a: [26, 30, 46], b: [10, 12, 22], c: [70, 220, 255], lamp: [255, 120, 230], la: 0.16 },
+    abisal: { kind: 'felt', a: [18, 64, 76], b: [8, 34, 44], lamp: [140, 230, 255], la: 0.18 },
+    vacio: { kind: 'velvet', a: [26, 14, 36], b: [8, 4, 12], c: [130, 70, 170], lamp: [255, 140, 220], la: 0.14 },
+    nevado: { kind: 'linen', a: [224, 232, 240], b: [176, 190, 208], lamp: [255, 244, 228], la: 0.1 },
     astral: { kind: 'astral', a: [20, 24, 52], b: [8, 9, 24], c: [214, 176, 114], d: [99, 226, 212], lamp: [160, 200, 255], la: 0.14 },
   };
 
@@ -227,5 +233,8 @@
     const pat = c.createPattern(tex, 'repeat'); c.fillStyle = pat; c.fillRect(0, 0, W, H);
     c.drawImage(light(id, W, H), 0, 0);
   }
-  NX.mesas = { TABLES, texture, light, preview, ids: Object.keys(TABLES) };
+  // tapete de cada mundo (se usa si el jugador tiene equipado «Tapete de cada mundo»)
+  const WORLD = { santuario: 'noche', frostheim: 'glaciar', nocturnia: 'terciopelo', akharet: 'arenisca', sylvaria: 'fieltro', neon: 'neon', abismo: 'abisal', eldoria: 'cuero', cronopolis: 'roble', galeria: 'lino', cosmos: 'astral', vacio: 'vacio', 'ev-navidad': 'nevado' };
+  const resolve = (id, world) => (id === 'mundo' ? WORLD[world] || 'nogal' : id);
+  NX.mesas = { TABLES, WORLD, resolve, texture, light, preview, ids: Object.keys(TABLES) };
 })();

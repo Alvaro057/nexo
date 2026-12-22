@@ -12,10 +12,10 @@
     music: 'santuario', amb: 'santuario',
     async show(el) {
       const P = NX.profile.get();
-      if (!FS.card && FS.tab === 'album') { const own = Object.keys(P.cards); FS.card = own[0] || null; if (!FS.card) FS.tab = 'infinite'; }
+      if (!FS.card && FS.tab === 'album') { const own = Object.keys(P.cards); FS.card = own[0] || null; if (!FS.card) FS.tab = 'photos'; }
       el.innerHTML = `<div class="wrap">${ui.top(t('free.title'))}
         <div class="grid2 g14">
-          <section class="orn box"><div class="tabs" style="margin-bottom:12px">${['album', 'infinite', 'photos'].map((k) => `<button class="tab ${FS.tab === k ? 'on' : ''}" data-tab="${k}">${t(k === 'album' ? 'free.album' : k === 'infinite' ? 'free.infinite' : 'free.myphotos')}</button>`).join('')}</div><div id="fsPick"></div></section>
+          <section class="orn box"><div class="tabs" style="margin-bottom:12px">${['album', 'photos'].map((k) => `<button class="tab ${FS.tab === k ? 'on' : ''}" data-tab="${k}">${t(k === 'album' ? 'free.album' : k === 'infinite' ? 'free.infinite' : 'free.myphotos')}</button>`).join('')}</div><div id="fsPick"></div></section>
           <section class="orn box"><h3>${t('free.mode')}</h3><div class="pills">${['free', 'zen', 'timed'].map((m) => `<button class="pill ${FS.mode === m ? 'on' : ''}" data-mode="${m}">${t('mode.' + m)}</button>`).join('')}</div>
             <h3 style="margin-top:18px">${t('free.size')}</h3><div class="pills">${NX.profile.SIZES.map((n) => `<button class="pill ${FS.n === n ? 'on' : ''}" data-n="${n}">${n}<small>${t('diff.' + n)}</small></button>`).join('')}</div><p class="muted" id="bigHint" style="font-size:13px;margin:6px 0 0;${FS.n >= 2000 ? '' : 'display:none'}">${t('free.bigHint')}</p>
             <h3 style="margin-top:18px">${t('free.mods')}</h3><div class="mods">${Object.keys(NX.profile.MODS).map((k) => `<button class="mod ${FS.mods[k] ? 'on' : ''}" data-mod="${k}"><i></i><span><b>${t('mod.' + k)}</b><small>${t('mod.' + k + '.d')} · ×${NX.profile.MODS[k]} XP</small></span></button>`).join('')}</div>
@@ -153,7 +153,7 @@
   /* Todo se paga con monedas o fragmentos ganados jugando: no hay dinero real. */
   let shopTab = 'packs';
   const SHOP_TABS = [['look', { es: 'Tienda del día', en: 'Daily shop' }], ['packs', { es: 'Sobres', en: 'Packs' }], ['table', { es: 'Mesa y partida', en: 'Table & play' }]];
-  const SWC = { table: { nogal: '#4a3022', roble: '#b08356', fieltro: '#1f4a37', pizarra: '#2a3036', lino: '#d9cdb8', noche: '#16161d', terracota: '#8c4a30' }, fx: { destello: '#f3dca4', ondas: '#63e2d4', petalos: '#ff9ec8', luciernagas: '#d8ff7a' }, snd: { madera: '#8a5a30', suave: '#b8a0e0', cristal: '#bfe8ff' } };
+  const SWC = { table: { mundo: 'conic-gradient(#4a3022 0 25%,#80a0b8 0 50%,#3e1e52 0 75%,#c0965e 0)', nogal: '#4a3022', roble: '#b08356', fieltro: '#1f4a37', pizarra: '#2a3036', lino: '#d9cdb8', noche: '#16161d', terracota: '#8c4a30' }, fx: { destello: '#f3dca4', ondas: '#63e2d4', petalos: '#ff9ec8', luciernagas: '#d8ff7a' }, snd: { madera: '#8a5a30', suave: '#b8a0e0', cristal: '#bfe8ff' } };
   const KIND = { skin: { es: 'Aspecto', en: 'Look' }, aura: { es: 'Aura', en: 'Aura' }, acc: { es: 'Accesorio', en: 'Accessory' }, table: { es: 'Mesa', en: 'Table' }, fx: { es: 'Efecto de encaje', en: 'Snap effect' }, snd: { es: 'Sonido de pieza', en: 'Piece sound' } };
   ui.register('packs', {
     music: 'galeria', amb: 'santuario',

@@ -257,7 +257,7 @@
   };
   G.applyCosmetics = function () {
     const P = NX.profile.get();
-    if (G.eng) { G.eng.setTable(P.equip.table); G.eng.fx = P.equip.fx; G.eng.reduced = P.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches; }
+    if (G.eng) { G.eng.setTable(NX.mesas.resolve(P.equip.table, G.cfg && G.cfg.world)); G.eng.fx = P.equip.fx; G.eng.reduced = P.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches; }
     NX.audio.set({ snd: P.equip.snd, sfx: P.settings.sfx, amb: P.settings.amb, music: P.settings.music, muted: P.settings.muted });
     G.syncSoundBtn();
   };

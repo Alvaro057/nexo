@@ -54,7 +54,12 @@
       const rk = c.rar != null ? ` r-${['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'][c.rar]} rarb` : '';
       return `<button class="sw ${on ? 'on' : ''} ${own ? '' : 'lock'}${rk}" data-cos="${c.id}" title="${esc(nm)}${c.rar != null ? ' · ' + esc(t('r' + c.rar)) : ''}"><span class="s">${sw}</span><span>${esc(nm)}</span>${own ? '' : `<span class="p">${howto(c)}</span>`}</button>`;
     }).join('')}</div>${dressTab === 'music' ? `<p class="muted" style="font-size:14px">${L({ es: 'La música elegida suena en el menú. Pulsa una pista desbloqueada para escucharla.', en: 'The chosen music plays in the menu. Tap an unlocked track to hear it.' })}</p>` : ''}`;
-    box.querySelectorAll('canvas[data-mesa]').forEach((cv, i) => setTimeout(() => NX.mesas.preview(cv, cv.dataset.mesa), 30 * i));
+    box.querySelectorAll('canvas[data-mesa]').forEach((cv, i) => setTimeout(() => {
+      if (cv.dataset.mesa !== 'mundo') return NX.mesas.preview(cv, cv.dataset.mesa);
+      // «Tapete de cada mundo»: cuatro tapetes de mundos en mosaico
+      const c = cv.getContext('2d'), h = cv.width / 2;
+      ['glaciar', 'terciopelo', 'arenisca', 'astral'].forEach((id, k) => { const t = NX.canvas(h, h); NX.mesas.preview(t, id); c.drawImage(t, (k % 2) * h, Math.floor(k / 2) * h); });
+    }, 30 * i));
     box.querySelectorAll('[data-th]').forEach(async (h) => { const w = NX.world(h.dataset.th); if (!w) return; try { const cv = await NX.catalog.render(NX.catalog.ref(NX.catalog.HERO[w.id]), 112, 112); cv.style.cssText = 'width:100%;height:100%'; h.appendChild(cv); } catch (e) {} });
     box.querySelectorAll('[data-cos]').forEach((b) => (b.onclick = async () => {
       const c = NX.profile.COSMETICS.find((x) => x.id === b.dataset.cos);

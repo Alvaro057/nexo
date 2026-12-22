@@ -1341,3 +1341,12 @@ img.rankimg.sm{width:56px;height:56px;flex:none}
 .vn-dim{background:linear-gradient(180deg,rgba(8,6,12,.25) 0%,rgba(8,6,12,.5) 50%,rgba(8,6,12,.9) 100%);backdrop-filter:blur(1.5px)}
 #trayWrap.shut,#trayWrap.shut.closed{height:0;border-top:0;overflow:hidden}
 @media(max-width:700px){#trayWrap.shut{height:0}}
+/* resultado: entrada tranquila, sin rebotes ni sacudidas */
+#modal:not(.hide) .box.donebox{animation:mCalm .45s var(--ease) both}
+@keyframes mCalm{from{opacity:0;transform:translateY(10px)}}
+.dn-frame{animation:dnCalm .7s .05s var(--ease) both}
+@keyframes dnCalm{from{opacity:0;transform:scale(.97)}}
+.dn-chip{animation:fadeUp .45s calc(.35s + var(--i) * .2s) var(--ease) both}
+.dn-rib{animation:fadeUp .45s .6s var(--ease) both}
+.dn-time em{animation:fadeUp .45s .8s var(--ease) both}
+.dn-card .card{animation:dnFlip .8s calc(.4s + var(--i) * .2s) var(--ease) both}
