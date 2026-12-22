@@ -44,7 +44,7 @@
       ['navidad-mercado.jpg', L('Mercado de invierno del castillo', 'Winter market by the castle'), 3],
       ['navidad-aldea.jpg', L('Aldea alpina en Nochebuena', 'Alpine village on Christmas Eve'), 2],
       ['navidad-taller.jpg', L('El taller de juguetes', 'The toy workshop'), 3],
-      ['navidad-capilla.jpg', L('La capilla del bosque', 'The forest chapel'), 1],
+      ['navidad-capilla.jpg', L('La capilla del bosque', 'The forest chapel'), 0],
       ['navidad-panaderia.jpg', L('La panadería de Navidad', 'The Christmas bakery'), 1],
     ],
   };

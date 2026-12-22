@@ -45,13 +45,25 @@
         </div>
         <div id="hero"><span class="backlight"></span><span class="pflare"></span><span class="ground"></span><span class="vbody">${NX.shell.vesperFigure(P)}<span class="orb"><i></i><i></i><i></i><i></i></span></span></div>
       </div>
-      <div id="menuFoot"><button class="link" id="langBtn">${NX.i18n.lang === 'es' ? 'English' : 'Español'}</button><span>·</span><button class="link" id="credBtn">${L({ es: 'Créditos y licencias', en: 'Credits & licences' })}</button></div>
+      <div id="menuFoot">${NX.install && !NX.install.standalone && (NX.install.prompt || NX.install.ios) && location.protocol === 'https:' && !window.claude ? `<button class="link" id="instBtn">${L({ es: 'Instalar app', en: 'Install app' })}</button><span>·</span>` : ''}<button class="link" id="langBtn">${NX.i18n.lang === 'es' ? 'English' : 'Español'}</button><span>·</span><button class="link" id="credBtn">${L({ es: 'Créditos y licencias', en: 'Credits & licences' })}</button></div>
       <div class="hints"><span><kbd>←↑→↓</kbd> ${L({ es: 'Navegar', en: 'Navigate' })}</span><span><kbd>↵</kbd> ${L({ es: 'Elegir', en: 'Select' })}</span><span class="padonly"><kbd>A</kbd>/<kbd>B</kbd> ${L({ es: 'Mando', en: 'Controller' })}</span></div>`;
       svcState();
-      el.querySelectorAll('[data-mi]').forEach((b) => (b.onclick = () => menuAction(b.dataset.mi)));
+      // el menú se va abriendo: lo primero es la campaña; lo demás aparece tras los primeros puzles
+      const LK = menuLocks(P), seen = P.seenTiles || (P.seenTiles = {});
+      el.querySelectorAll('[data-mi]').forEach((b) => {
+        const k = b.dataset.mi, lk = LK[k];
+        if (lk) { b.classList.add('lockd'); b.insertAdjacentHTML('beforeend', `<span class="lk-over">${I('lock')}<em>${esc(lk)}</em></span>`); b.onclick = () => { NX.audio.play('error'); ui.toast(lk); }; return; }
+        if (k in LOCKS && !seen[k] && (P.stats.completed || 0) > 0) b.insertAdjacentHTML('beforeend', `<span class="nw-badge">${L({ es: 'Nuevo', en: 'New' })}</span>`);
+        b.onclick = () => { if (k in LOCKS && !seen[k]) { seen[k] = 1; NX.profile.save(); } menuAction(k); };
+      });
       const gbn = el.querySelector('#gBanner'); if (gbn) gbn.onclick = () => NX.shell.googleSignIn(gbn);
       el.querySelector('#langBtn').onclick = () => { NX.profile.setting('lang', NX.i18n.lang === 'es' ? 'en' : 'es'); NX.i18n.set(NX.profile.get().settings.lang); ui.go('menu', null, { instant: true }); };
       el.querySelector('#credBtn').onclick = credits;
+      const ib = el.querySelector('#instBtn'); if (ib) ib.onclick = async () => {
+        const I2 = NX.install;
+        if (I2.prompt) { I2.prompt.prompt(); try { await I2.prompt.userChoice; } catch (e) {} I2.prompt = null; ui.go('menu', null, { instant: true }); }
+        else ui.modal(`<h2>${L({ es: 'Instalar NEXO', en: 'Install NEXO' })}</h2><p>${L({ es: 'En Safari, pulsa el botón Compartir (el cuadrado con la flecha) y elige «Añadir a pantalla de inicio». Se abrirá como una app, a pantalla completa.', en: 'In Safari, tap the Share button (the square with the arrow) and choose “Add to Home Screen”. It will open like an app, full screen.' })}</p><div class="acts"><button class="btn pri" onclick="NX.ui.closeModal()">${L({ es: 'Entendido', en: 'Got it' })}</button></div>`);
+      };
       paintTiles(el);
       // Vesper se materializa desde el portal cuando su imagen ya está lista
       const heroEl = el.querySelector('#hero'), him = heroEl && heroEl.querySelector('img');
@@ -87,9 +99,15 @@
     for (const w of NX.WORLDS) { const c = NX.profile.get().campaign[w.id]; if (!c || !c.restored) return NX.profile.worldUnlocked(w.index) ? w : null; }
     return null;
   }
+  const LOCKS = { free: 1, challenges: 1, album: 1, packs: 1, custom: 1, museum: 2 };
+  function menuLocks(P) {
+    const n = P.stats.completed || 0, out = {};
+    for (const [k, need] of Object.entries(LOCKS)) if (n < need) out[k] = need === 1 ? L({ es: 'Se abre al completar tu primer puzle', en: 'Unlocks after your first puzzle' }) : L({ es: `Se abre al completar ${need} puzles`, en: `Unlocks after ${need} puzzles` });
+    return out;
+  }
   async function menuAction(k) {
     NX.audio.unlock();
-    if (k === 'newgame') { await NX.story.prologue(); const P = NX.profile.get(); P.seenPrologue = true; NX.profile.save(); if (!P.name) await askName(); return ui.go('map'); }
+    if (k === 'newgame') { await NX.story.prologue(); const P = NX.profile.get(); P.seenPrologue = true; NX.profile.save(); if (!P.name) await askName(); return ui.go('world', 'santuario'); }
     if (k === 'continue') {
       const act = NX.LS.get('nexo.mr.active', null), saves = NX.game.listSaves();
       const s = saves.find((x) => x.id === act) || saves[0];
@@ -201,6 +219,8 @@
     window.addEventListener('resize', () => { if (ui.cur === 'map') layoutMap(el); });
   }
   /* ======================= MUNDO ======================= */
+  const greeted = {};
+  S.markGreeted = (id) => { greeted[id] = Date.now(); };
   const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
   ui.register('world', {
     leave() { if (fxStop) fxStop(); },
@@ -209,10 +229,11 @@
     async show(el, id) {
       const w = NX.world(id) || NX.WORLDS[0];
       if (w.event ? NX.catalog.activeEvent() !== w.event : !NX.profile.worldUnlocked(w.index)) return ui.go('map');
-      S.curWorld = w;
+      const prevW = S.curWorld; S.curWorld = w;
       const P = NX.profile.get(), c = NX.profile.world(w.id);
       if (w.event) { const sk = w.event + ':' + new Date(NX.catalog.eventEnds(w.event)).getFullYear(); if (c.season !== sk) { Object.assign(c, { done: [], side: {}, secret: false, restored: 0, season: sk }); NX.profile.save(); } }
-      if (!c.seenIntro) { c.seenIntro = 1; NX.profile.save(); setTimeout(() => NX.story.worldIntro(w), 400); }
+      const firstVisit = !c.seenIntro, arriving = ui.prev !== 'world' || prevW !== w;
+      if (firstVisit) { c.seenIntro = 1; NX.profile.save(); greeted[w.id] = Date.now(); setTimeout(async () => { await NX.story.worldIntro(w); if (ui.cur === 'world' && S.curWorld === w && P.settings.worldTalk !== false) { const tk = worldTalk(w, c, w.puzzles.findIndex((p, k) => !c.done.includes(k))); NX.story.dialogue([[tk.who, tk.text]]); } }, 400); }
       const next = w.puzzles.findIndex((p, k) => !c.done.includes(k));
       const cards = NX.catalog.cards.filter((x) => (w.event ? x.event === w.event : x.world === w.id)), have = cards.filter((x) => P.cards[x.id]).length;
       const talk = worldTalk(w, c, next), spk = NX.CHARS[talk.who] || NX.CHARS[w.chars[0]];
@@ -254,6 +275,12 @@
       S.bindSkillShop(el, w);
       el.querySelectorAll('[data-talkto]').forEach((b) => (b.onclick = () => NX.story.dialogue([[b.dataset.talkto, (w.puzzles.flatMap((p) => p.pre.concat(p.post)).find((l) => l[0] === b.dataset.talkto) || [0, w.intro])[1]]])));
       if (w.event) evClock(el.querySelector('#evWClock'), w.event);
+      // al llegar a un mundo, su personaje te habla directamente (no al volver de un puzle ni al redibujar)
+      if (!firstVisit && arriving && P.settings.worldTalk !== false && Date.now() - (greeted[w.id] || 0) > 120000 && !(NX.game && NX.game.active)) {
+        greeted[w.id] = Date.now();
+        const t0 = setTimeout(() => { if (ui.cur === 'world' && S.curWorld === w && !document.querySelector('#dlg.on,#cine.on,#modal:not(.hide),#enterFx')) NX.story.dialogue([[talk.who, talk.text]]); }, 650);
+        el.addEventListener('pointerdown', () => clearTimeout(t0), { once: true });
+      }
       el.querySelectorAll('[data-talkme]').forEach((b) => (b.onclick = () => NX.story.dialogue(talk.lines)));
       startWorldFx(el, w);
       const mt = el.querySelector('#mechTalk'); if (mt) mt.onclick = () => NX.story.dialogue(NX.MECH.talk(w.id, next < 0 ? 0 : next));

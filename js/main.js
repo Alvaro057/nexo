@@ -32,4 +32,12 @@
   await NX.ui.go('title', null, { instant: true, noHash: true });
   const boot = $('#boot'); boot.style.opacity = 0; setTimeout(() => boot.remove(), 600);
   window.NEXO_READY = true;
+  // app instalable: service worker (solo en la web publicada, no dentro de claude.ai ni en un marco)
+  try {
+    const top = window.top === window;
+    if ('serviceWorker' in navigator && location.protocol === 'https:' && top && !window.claude) navigator.serviceWorker.register('sw.js').catch(() => {});
+  } catch (e) {}
+  NX.install = { prompt: null, ios: /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream, standalone: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true };
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); NX.install.prompt = e; if (NX.ui.cur === 'menu') NX.ui.go('menu', null, { instant: true }); });
+  addEventListener('appinstalled', () => { NX.install.prompt = null; NX.install.standalone = true; NX.ui.toast(NX.L({ es: 'NEXO instalado. Ya lo tienes en tu pantalla de inicio.', en: 'NEXO installed. It is on your home screen now.' }), 'gold'); });
 })().catch((e) => { console.error(e); const b = document.getElementById('boot'); if (b) b.textContent = 'Error: ' + e.message; });

@@ -17,7 +17,7 @@
       const same = ui.cur === id && el.classList.contains('on') && opts.instant, keep = same ? el.scrollTop : 0;
       document.querySelectorAll('.screen').forEach((s) => { if (!(same && s === el)) s.classList.remove('on', 'enter', 'leaving'); });
       if (same) el.classList.remove('enter');
-      ui.cur = id;
+      ui.prev = ui.cur; ui.cur = id;
       try { await def.show(el, arg); } catch (e) { console.error(e); ui.toast(String(e.message || e)); }
       el.classList.add('on'); el.scrollTop = keep;
       if (!same) { void el.offsetWidth; el.classList.add('enter'); }
@@ -47,7 +47,7 @@
   /* ---------- modal ---------- */
   ui.modal = function (html, opts = {}) {
     const m = $('#modal');
-    m.innerHTML = `<div class="box orn ${opts.wide ? 'wide' : ''}" role="dialog" aria-modal="true">${html}</div>`;
+    m.innerHTML = `<div class="box orn ${opts.wide ? 'wide' : ''} ${opts.cls || ''}" role="dialog" aria-modal="true">${html}</div>`;
     m.classList.remove('hide');
     m.onclick = (e) => { if (e.target === m && !opts.sticky) ui.closeModal(); };
     const f = m.querySelector('[autofocus]') || m.querySelector('button,input,select'); if (f) setTimeout(() => f.focus(), 30);

@@ -63,30 +63,51 @@
     });
   };
 
-  /* ---------- diálogos ---------- */
+  /* ---------- diálogos ----------
+     Estilo de juego narrativo: el personaje que habla aparece de cuerpo medio desde el borde inferior de la
+     pantalla (su corte queda oculto tras el cuadro de texto), los demás de la escena se quedan en penumbra,
+     y el texto se escribe letra a letra en un cuadro ancho con su nombre en una placa. */
+  const PJ_OK = (id) => NX.brand.PJ && NX.brand.PJ.includes(id);
   S.dialogue = function (lines) {
     return new Promise((resolve) => {
       if (!lines || !lines.length) return resolve();
       const el = $('#dlg'); let i = 0, typing = null;
-      const done = () => { clearInterval(typing); el.classList.remove('on'); window.removeEventListener('keydown', key); el.onclick = null; setTimeout(resolve, 250); };
+      const L = NX.L, esc = NX.esc;
+      const cast = [...new Set(lines.map((l) => l[0]))].filter((id) => PJ_OK(id));
+      const others = cast.filter((id) => id !== 'vesper'), side = (id) => (id === 'vesper' ? 'r' : others.indexOf(id) % 2 === 0 ? 'l' : 'r');
+      const reduced = NX.profile.get().settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.className = 'vn' + (reduced ? ' rm' : '');
+      el.innerHTML = `<div class="vn-dim"></div>${cast.map((id) => `<div class="vn-pj ${side(id)}" data-pj="${id}"><img src="assets/art/pj-${id}.webp" alt="" draggable="false"></div>`).join('')}
+        <div class="vn-box"><div class="vn-name"><b></b><span></span></div><p></p><span class="vn-more">▸</span><span class="vn-count"></span><button class="btn sm vn-skip" data-skip>${NX.t('skip')}</button></div>`;
+      const box = el.querySelector('.vn-box'), p = box.querySelector('p');
+      const done = () => { clearInterval(typing); el.classList.remove('on'); window.removeEventListener('keydown', key); el.onclick = null; setTimeout(() => { if (!el.classList.contains('on')) el.innerHTML = ''; resolve(); }, 320); };
       const key = (e) => { if (e.key === 'Escape') done(); else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); adv(); } };
       function show() {
-        const [who, text] = lines[i], ch = NX.CHARS[who] || { name: { es: who, en: who }, p: {} }, face = NX.brand.face(who);
-        el.innerHTML = `<div class="face">${face}</div><div><b>${NX.esc(NX.L(ch.name))}</b> <span class="muted" style="font-size:13px">${NX.esc(NX.L(ch.role || ''))}</span><p></p></div><span class="more">${i + 1}/${lines.length} · ${NX.t('next')} ▸</span><button class="btn sm" style="position:absolute;right:14px;top:10px" data-skip>${NX.t('skip')}</button>`;
-        const full = NX.L(text), p = el.querySelector('p'); let n = 0;
-        clearInterval(typing); typing = setInterval(() => { n += 2; p.textContent = full.slice(0, n); if (n >= full.length) { clearInterval(typing); typing = null; } }, 22);
-        p.dataset.full = full;
-        el.querySelector('[data-skip]').onclick = (e) => { e.stopPropagation(); done(); };
+        const [who, text] = lines[i], ch = NX.CHARS[who] || { name: { es: who, en: who }, role: { es: '', en: '' }, p: {} };
+        el.querySelectorAll('.vn-pj').forEach((x) => x.classList.toggle('talk', x.dataset.pj === who));
+        el.querySelectorAll('.vn-pj').forEach((x) => { if (x.dataset.pj === who) x.classList.add('seen'); });
+        const acc = (ch.p && ch.p.accent) || '#d4b072';
+        box.style.setProperty('--acc', acc);
+        box.classList.toggle('r', side(who) === 'r');
+        box.classList.toggle('noface', !PJ_OK(who));
+        box.querySelector('.vn-name b').textContent = L(ch.name);
+        box.querySelector('.vn-name span').textContent = L(ch.role || '');
+        box.querySelector('.vn-count').textContent = lines.length > 1 ? `${i + 1}/${lines.length}` : '';
+        box.classList.remove('tick'); void box.offsetWidth; box.classList.add('tick');
+        const full = L(text); let n = 0; p.dataset.full = full; p.textContent = '';
+        clearInterval(typing);
+        if (reduced) { p.textContent = full; typing = null; }
+        else typing = setInterval(() => { n += 2; p.textContent = full.slice(0, n); if (n >= full.length) { clearInterval(typing); typing = null; } }, 20);
       }
       function adv() {
-        const p = el.querySelector('p');
         if (typing) { clearInterval(typing); typing = null; p.textContent = p.dataset.full; return; }
         i++; if (i >= lines.length) return done();
         NX.audio.play('ui'); show();
       }
-      el.classList.add('on', 'orn'); el.classList.add('glass');
+      el.querySelector('[data-skip]').onclick = (e) => { e.stopPropagation(); done(); };
       el.onclick = adv; window.addEventListener('keydown', key);
       show();
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
     });
   };
 })();

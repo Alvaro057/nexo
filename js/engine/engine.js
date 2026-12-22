@@ -117,6 +117,13 @@
     _spots(n, r) {
       const s = this.s, cell = s * 1.42, W = this.W, H = this.H, m = s * 0.7;
       const out = [];
+      // pantalla vertical (móvil): las piezas van en franjas encima y debajo del marco, no a los lados,
+      // así la mesa es tan ancha como el marco y todo se ve más grande
+      if (this.h > this.w * 1.25) {
+        const cols = Math.max(1, Math.floor((W + 2 * m) / cell)), x0 = (W - cols * cell) / 2;
+        for (let b = 0; out.length < n && b < 400; b++) for (const y of [-m - cell * (b + 1), H + m + cell * b]) for (let i = 0; i < cols && out.length < n; i++) out.push([x0 + i * cell + cell / 2 + (r() - 0.5) * cell * 0.18, y + cell / 2 + (r() - 0.5) * cell * 0.18]);
+        return out.slice(0, n);
+      }
       let ring = 0;
       while (out.length < n && ring < 400) {
         const x0 = -m - cell * (ring + 1), y0 = -m - cell * (ring + 1), x1 = W + m + cell * ring, y1 = H + m + cell * ring;
@@ -201,11 +208,17 @@
       }
       return [x0, y0, x1, y1];
     }
+    zoomToggle(sx, sy) {
+      const z0 = this._fitZ || this.cam.z;
+      if (this.cam.z < z0 * 1.6) this.zoomAt(Math.min(3, Math.max(2.2, 38 / (this.s * this.cam.z))), sx, sy);
+      else this.fit(false);
+    }
     fit(instant, frameOnly) {
       const [x0, y0, x1, y1] = frameOnly ? [-this.s * 0.5, -this.s * 0.5, this.W + this.s * 0.5, this.H + this.s * 0.5] : this.bounds();
       const z = Math.min((this.w * 0.92) / (x1 - x0), (this.h * 0.9) / (y1 - y0));
       this.zmin = Math.min(z * 0.5, 0.05); this.zmax = Math.max(3, z * 2);
       const tgt = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: NX.clamp(z, this.zmin, this.zmax) };
+      if (!frameOnly) this._fitZ = tgt.z;
       this.zoomT = null;
       if (instant || this.reduced) { this.cam = tgt; this.camAnim = null; } else this.camAnim = tgt;
       this.dirty = true;
@@ -564,6 +577,7 @@
       }, { passive: false });
       this.trayCv.addEventListener('wheel', (e) => { e.preventDefault(); this.trayScroll += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY); this._drawTray(); }, { passive: false });
       cv.addEventListener('dblclick', (e) => {
+        if (e.pointerType === 'touch' || (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents)) return;
         const rc = cv.getBoundingClientRect(), [wx, wy] = this.toWorld(e.clientX - rc.left, e.clientY - rc.top);
         const hit = this.pickAt(wx, wy); if (hit) this.rotate([hit.g], 1, [wx, wy]);
       });
@@ -602,7 +616,18 @@
       }
       const [wx, wy] = this.toWorld(sx, sy);
       if (e.button === 1) { this.pan = { id: e.pointerId, sx, sy, cx: this.cam.x, cy: this.cam.y }; return; }
-      const hit = this.pickAt(wx, wy);
+      let hit = this.pickAt(wx, wy);
+      // con el dedo, una pieza pequeña se coge aunque el toque caiga justo al lado
+      if (!hit && e.pointerType === 'touch') {
+        const r = 16 / this.cam.z;
+        for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [r * 0.7, r * 0.7], [-r * 0.7, r * 0.7], [r * 0.7, -r * 0.7], [-r * 0.7, -r * 0.7]]) { hit = this.pickAt(wx + dx, wy + dy); if (hit) break; }
+      }
+      // doble toque en la mesa vacía: acercar ahí; otra vez, volver a ver toda la mesa
+      if (!hit && e.button !== 2) {
+        const now = performance.now(), lt = this._lastEmpty;
+        if (lt && now - lt.t < 320 && Math.hypot(sx - lt.x, sy - lt.y) < 40) { this._lastEmpty = null; this.zoomToggle(sx, sy); return; }
+        this._lastEmpty = { t: now, x: sx, y: sy };
+      }
       if (e.button === 2) {
         if (hit && !hit.g.locked) { const list = this.sel.has(hit.g.id) ? [...this.sel].map((i) => this.groups.get(i)).filter(Boolean) : [hit.g]; this.rotate(list, e.shiftKey ? -1 : 1, list.length > 1 ? null : [wx, wy]); }
         else this.pan = { id: e.pointerId, sx, sy, cx: this.cam.x, cy: this.cam.y };

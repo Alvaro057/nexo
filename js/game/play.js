@@ -169,6 +169,7 @@
     else if (!saved && !room) NX.ui.toast(NX.L({ es: 'Arrastra piezas, júntalas y llévalas al marco. Se quedan donde las sueltes.', en: 'Drag pieces, join them and take them to the frame. They stay where you drop them.' }));
   };
   G.exit = function (silent, to) {
+    if (G.cfg && G.cfg.world && NX.screens && NX.screens.markGreeted) NX.screens.markGreeted(G.cfg.world);
     if (G.active && !silent) G.saveNow();
     G.active = false; document.body.dataset.playing = '';
     NX.LS.del('nexo.mr.active');
@@ -289,6 +290,7 @@
   G.useSkill = useSkill;
   function setupHud() {
     const cfg = G.cfg;
+    $('#hudR').classList.remove('more');
     for (const k in skUntil) delete skUntil[k];
     renderSkills();
     $('#gMode').textContent = cfg.event && cfg.mode === 'campaign' ? NX.L({ es: 'Evento', en: 'Event' }) : t('mode.' + cfg.mode);
@@ -302,7 +304,7 @@
     $('#ref').classList.toggle('hide', !showRef); $('#gRef').classList.toggle('on', showRef);
     drawRef();
     G.eng.setTray(0);
-    $('#trayWrap').classList.toggle('closed', false);
+    { const closed = matchMedia('(max-width: 700px)').matches && G.eng.trays.every((x) => !x.list.length); $('#trayWrap').classList.toggle('closed', closed); $('#trayToggle').textContent = closed ? t('tray.open') + ' ▴' : t('tray.fold') + ' ▾'; }
     setTimeout(() => G.eng.resize(), 300);
     G.syncSoundBtn();
     updateTimer(true);
@@ -391,27 +393,57 @@
     if (res && res.levelUps && NX.shell) for (const l of res.levelUps) await NX.shell.levelUp(l.l, l.got);
     if (!G.cfg) return;
     document.body.dataset.playing = 'done'; if (NX.shell) NX.shell.renderHud();
-    const thumb = (() => { try { const tc = NX.canvas(560, Math.round(560 * G.image.height / G.image.width)); tc.getContext('2d').drawImage(G.image, 0, 0, tc.width, tc.height); return tc.toDataURL('image/jpeg', 0.82); } catch (e) { return ''; } })();
-    let body = '';
+    const L = NX.L, thumb = (() => { try { const tc = NX.canvas(720, Math.round(720 * G.image.height / G.image.width)); tc.getContext('2d').drawImage(G.image, 0, 0, tc.width, tc.height); return tc.toDataURL('image/jpeg', 0.85); } catch (e) { return ''; } })();
+    G.lastDone = { cfg, ms, res, thumb };
+    const w = cfg.world && NX.world(cfg.world), isCamp = cfg.mode === 'campaign';
+    const kick = w ? (w.event ? `${L(w.tag)} · ${L(w.name)}` : `${L({ es: 'Mundo', en: 'World' })} ${ROMAN[w.index + 1]} · ${L(w.name)}`) : t('mode.' + (G.room ? (G.room.kind === 'race' ? 'race' : 'coop') : cfg.mode));
+    const head = isCamp ? t('done.title') : L({ es: '¡Puzle completado!', en: 'Puzzle complete!' });
+    // recompensas: se muestran una a una
+    const chips = [];
     if (res) {
-      body = `<div class="rew"><div><b>${NX.fmtTime(ms)}</b><span>${t('done.time')}</span></div><div><b>+${res.xp}</b><span>${t('done.xp')}</span></div><div><b>+${res.coins}</b><span>${t('done.coins')}</span></div>${res.shards ? `<div><b>+${res.shards}</b><span>${t('done.shards')}</span></div>` : ''}</div>`;
-      const packs = Object.entries(res.packs || {}).filter(([, n]) => n);
-      if (packs.length) body += `<p><b>${t('done.packs')}:</b> ${packs.map(([k, n]) => `${n}× ${esc(NX.L(NX.packs.TYPES[k].name))}`).join(', ')}</p>`;
-      if (res.card && res.card.isNew) body += `<p class="gold" style="font-weight:700">${t('done.newcard')}: ${esc(NX.L(NX.catalog.byId.get(res.card.id).title))}</p>`;
-      for (const l of res.levelUps) body += `<p class="gold" style="font-weight:700">${t('done.levelup', { n: l.l, r: esc(NX.L(NX.profile.rank(l.l))) })} · ${esc(NX.ui.gotText(l.got))}</p>`;
-      if (res.bonus.length) body += `<p class="muted" style="margin:4px 0">${res.bonus.map((b) => esc(NX.L(b))).join(' · ')}</p>`;
-      if (camp && camp.insp && camp.insp.length) body += `<p class="gold" style="font-weight:700">${esc(NX.L({ es: 'Nuevas ilustraciones del mundo', en: 'New world illustrations' }))}: ${camp.insp.map((id) => esc(NX.L(NX.catalog.byId.get(id).title))).join(', ')}</p>`;
-      if (camp && camp.restoredNow) body += `<p class="gold" style="font-weight:700">${esc(NX.L({ es: '¡Mundo restaurado!', en: 'World restored!' }))} · ${esc(NX.ui.gotText(camp.rewards))}</p>`;
-      if (res.levelUps.length) NX.audio.play('level');
-      NX.ui.celebrate(res.ach, res.unlocked);
-    } else body = `<div class="rew"><div><b>${NX.fmtTime(ms)}</b><span>${t('done.time')}</span></div><div><b>${NX.fmtNum(cfg.n)}</b><span>${t('pieces')}</span></div></div><p class="muted">${t('done.again')}</p>`;
-    if (ver && ver.verified) body += `<p><span class="vbadge">✓ ${t('multi.verified')}</span></p>`;
-    if (race) body += race.html;
-    if (NX.shell && NX.shell.isGuest()) body += `<div class="gsave">${NX.shell.GLOGO}<span>${NX.L({ es: 'Juegas como invitado: guarda este puzle y todo tu progreso para no perderlo.', en: 'You are a guest: save this puzzle and all your progress so you never lose it.' })}</span><button class="btn sm gbtn" id="dGoogle">${NX.L({ es: 'Continuar con Google', en: 'Continue with Google' })}</button></div>`;
-    const isCamp = cfg.mode === 'campaign';
-    const box = NX.ui.modal(`<h2>${t('done.title')}</h2><p class="muted" style="margin:0 0 12px">${esc(NX.L(cfg.title))} · ${NX.fmtNum(cfg.n)} ${t('pieces')}</p>${thumb ? `<img src="${thumb}" alt="" style="width:100%;border-radius:3px;display:block">` : ''}${body}
-      <div class="acts"><button class="btn" id="dAdmire">${t('done.admire')}</button>${race ? `<button class="btn" id="dAgain">${NX.L({ es: 'Revancha', en: 'Rematch' })}</button>` : ''}<button class="btn" id="dHome">${t('done.home')}</button><button class="btn pri" id="dNext">${t('done.next')}</button></div>`, { sticky: true });
-    if (res && res.coins) { NX.audio.play('coin'); const rw = box.querySelector('.rew'); if (NX.shell) setTimeout(() => { NX.shell.fly('coins', res.coins, rw); if (res.shards) NX.shell.fly('shards', res.shards, rw); }, 350); }
+      chips.push(['xp', `+${res.xp}`, t('done.xp'), res.xp]);
+      if (res.coins) chips.push(['coin', `+${res.coins}`, t('done.coins'), res.coins]);
+      if (res.shards) chips.push(['shard', `+${res.shards}`, t('shards'), res.shards]);
+      for (const [k, n] of Object.entries(res.packs || {})) if (n) chips.push(['pack', `${n}×`, L(NX.packs.TYPES[k].name)]);
+    }
+    const notes = [];
+    if (res) {
+      for (const b of res.bonus) notes.push(esc(L(b)));
+      for (const l of res.levelUps) notes.push(`<b class="gold">${t('done.levelup', { n: l.l, r: esc(L(NX.profile.rank(l.l))) })}</b>`);
+      if (camp && camp.insp && camp.insp.length) notes.push(`<b class="gold">${esc(L({ es: 'Nuevas ilustraciones del mundo', en: 'New world illustrations' }))}:</b> ${camp.insp.map((id) => esc(L(NX.catalog.byId.get(id).title))).join(', ')}`);
+      if (camp && camp.restoredNow) notes.push(`<b class="gold">${esc(L(w && w.event ? { es: '¡Evento completado!', en: 'Event complete!' } : { es: '¡Mundo restaurado!', en: 'World restored!' }))}</b> · ${esc(NX.ui.gotText(camp.rewards))}`);
+    }
+    if (ver && ver.verified) notes.push(`<span class="vbadge">✓ ${t('multi.verified')}</span>`);
+    const newCard = res && res.card && res.card.isNew ? NX.catalog.byId.get(res.card.id) : null;
+    const li = NX.profile.levelInfo(), gained = res ? res.xp : 0, from = Math.max(0, (li.cur - gained) / li.need), to = li.pct;
+    const best = res && res.bonus.some((b) => /récord|record/i.test(L(b)));
+    const guest = NX.shell && NX.shell.isGuest();
+    const box = NX.ui.modal(`<div class="dn">
+      <div class="dn-art">${thumb ? `<div class="dn-frame"><img src="${thumb}" alt=""><i class="dn-shine"></i></div>` : ''}<span class="dn-rib">✦ ${esc(L({ es: 'Restaurado', en: 'Restored' }))}</span></div>
+      <div class="dn-side">
+        <small class="dn-k">${esc(kick)}</small><h2>${esc(head)}</h2><p class="dn-t">${esc(L(cfg.title))} · ${NX.fmtNum(cfg.n)} ${t('pieces')}</p>
+        <div class="dn-time"><b data-count-ms="${ms}">${NX.fmtTime(ms)}</b><span>${t('done.time')}</span>${best ? `<em>${esc(L({ es: 'Nuevo récord', en: 'New record' }))}</em>` : ''}</div>
+        ${chips.length ? `<div class="dn-rew">${chips.map(([ic, v, lab, n], i) => `<div class="dn-chip" style="--i:${i}"><span class="ic">${ic === 'xp' ? '✦' : ic === 'pack' ? '✉' : NX.brand.icon(ic)}</span><b ${n ? `data-count="${n}"` : ''}>${v}</b><small>${esc(lab)}</small></div>`).join('')}</div>` : `<p class="muted">${t('done.again')}</p>`}
+        ${res ? `<div class="dn-lvl" style="--i:${chips.length}"><span>${L({ es: 'Nivel', en: 'Level' })} ${li.L}</span><i><u style="--from:${(from * 100).toFixed(1)}%;--to:${(to * 100).toFixed(1)}%"></u></i></div>` : ''}
+        ${newCard ? `<div class="dn-card" style="--i:${chips.length + 1}"><div class="dn-flip">${NX.ui.cardHTML(newCard, { noCount: true })}</div><div><small>${t('done.newcard')}</small><b>${esc(L(newCard.title))}</b><span class="muted">${esc(t('r' + newCard.rar))}</span></div></div>` : ''}
+        ${notes.length ? `<p class="dn-notes">${notes.join(' · ')}</p>` : ''}
+        ${race ? race.html : ''}
+        ${guest ? `<div class="gsave">${NX.shell.GLOGO}<span>${L({ es: 'Guarda tu progreso para no perderlo.', en: 'Save your progress so you never lose it.' })}</span><button class="btn sm gbtn" id="dGoogle">${L({ es: 'Continuar con Google', en: 'Continue with Google' })}</button></div>` : ''}
+        <div class="acts dn-acts"><button class="btn ic" id="dShare" title="${esc(L({ es: 'Compartir', en: 'Share' }))}" aria-label="${esc(L({ es: 'Compartir', en: 'Share' }))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button><button class="btn" id="dAdmire">${t('done.admire')}</button>${race ? `<button class="btn" id="dAgain">${L({ es: 'Revancha', en: 'Rematch' })}</button>` : ''}<button class="btn" id="dHome">${t('done.home')}</button><button class="btn pri" id="dNext">${t('done.next')}</button></div>
+      </div></div>`, { sticky: true, wide: true, cls: 'donebox' });
+    NX.ui.thumbs(box);
+    // números que cuentan hacia arriba al aparecer cada recompensa
+    const reduced = NX.profile.get().settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box.querySelectorAll('[data-count]').forEach((b, i) => {
+      const n = +b.dataset.count, pre = b.textContent.startsWith('+') ? '+' : ''; if (reduced) return;
+      b.textContent = pre + '0'; const t0 = performance.now() + 450 + i * 260;
+      const step = (now) => { const k = Math.max(0, Math.min(1, (now - t0) / 700)); b.textContent = pre + NX.fmtNum(Math.round(n * (1 - Math.pow(1 - k, 3)))); if (k < 1 && document.body.contains(b)) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+    if (res && res.coins) { setTimeout(() => NX.audio.play('coin'), 500); const rw = box.querySelector('.dn-rew'); if (NX.shell && rw) setTimeout(() => { NX.shell.fly('coins', res.coins, rw); if (res.shards) NX.shell.fly('shards', res.shards, rw); }, 900); }
+    if (newCard) setTimeout(() => NX.audio.play('flip'), 450 + (chips.length + 1) * 260);
+    if (res) { if (res.levelUps.length) NX.audio.play('level'); NX.ui.celebrate(res.ach, res.unlocked); }
+    box.querySelector('#dShare').onclick = (e) => G.share(e.currentTarget);
     box.querySelector('#dAdmire').onclick = () => { NX.ui.closeModal(); G.eng.fit(false, true); showAdmireBar(); };
     box.querySelector('#dHome').onclick = () => G.exit(true, 'menu');
     box.querySelector('#dNext').onclick = async () => {
@@ -426,6 +458,50 @@
     const dg = box.querySelector('#dGoogle'); if (dg) dg.onclick = () => NX.shell.googleSignIn(dg);
     const again = box.querySelector('#dAgain'); if (again) again.onclick = () => { NX.ui.closeModal(); NX.mp.rematch(); };
   }
+
+  /* ---------- compartir: una imagen vertical con la ilustración, el tiempo, tu nombre y el enlace ---------- */
+  NX.PUBLIC_URL = 'https://alvaro057.github.io/nexo/';
+  G.shareImage = async function (d = G.lastDone) {
+    if (!d) return null;
+    await (document.fonts && document.fonts.ready);
+    const W = 1080, H = 1350, cv = NX.canvas(W, H), c = cv.getContext('2d'), L = NX.L, P = NX.profile.get();
+    const w = d.cfg.world && NX.world(d.cfg.world), accent = (w && w.col) || '#d4b072';
+    const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1c1430'); bg.addColorStop(0.6, '#120d19'); bg.addColorStop(1, '#0b0810'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    const gl = c.createRadialGradient(W / 2, 560, 60, W / 2, 560, 620); gl.addColorStop(0, accent + '55'); gl.addColorStop(1, 'transparent'); c.fillStyle = gl; c.fillRect(0, 0, W, H);
+    const gold = c.createLinearGradient(0, 70, 0, 170); gold.addColorStop(0, '#fff1c6'); gold.addColorStop(0.5, '#d9b26a'); gold.addColorStop(1, '#f0d394');
+    c.textAlign = 'center'; c.fillStyle = gold; c.font = '600 112px Fraunces, serif'; c.fillText('NEXO', W / 2, 168);
+    c.fillStyle = '#cfc3ae'; c.font = '700 22px "Alegreya Sans", sans-serif'; c.fillText('T H E   M U L T I V E R S E   R E S T O R E R', W / 2, 212);
+    const img = await new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = d.thumb; });
+    if (img) {
+      const mw = 900, mh = 620, k = Math.min(mw / img.width, mh / img.height), iw = img.width * k, ih = img.height * k, x = (W - iw) / 2, y = 270 + (mh - ih) / 2;
+      c.save(); c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = 50; c.shadowOffsetY = 20; c.fillStyle = '#000'; c.fillRect(x - 14, y - 14, iw + 28, ih + 28); c.restore();
+      c.strokeStyle = '#b8883e'; c.lineWidth = 6; c.strokeRect(x - 10, y - 10, iw + 20, ih + 20); c.strokeStyle = 'rgba(243,220,164,.5)'; c.lineWidth = 2; c.strokeRect(x - 18, y - 18, iw + 36, ih + 36);
+      c.drawImage(img, x, y, iw, ih);
+    }
+    c.fillStyle = accent; c.font = '800 24px "Alegreya Sans", sans-serif';
+    c.fillText((w ? L(w.name) : t('mode.' + d.cfg.mode)).toUpperCase(), W / 2, 975);
+    c.fillStyle = '#f3ead6'; c.font = '600 58px Fraunces, serif'; c.fillText(fitText(c, L(d.cfg.title), 960), W / 2, 1045);
+    c.fillStyle = '#e8dcc4'; c.font = '500 34px "Alegreya Sans", sans-serif';
+    c.fillText(`${NX.fmtNum(d.cfg.n)} ${t('pieces')} · ${NX.fmtTime(d.ms)}${P.name ? ' · ' + P.name : ''}`, W / 2, 1105);
+    c.fillStyle = '#241a33'; c.fillRect(0, H - 150, W, 150); c.fillStyle = '#b8883e'; c.fillRect(0, H - 150, W, 3);
+    c.textAlign = 'left'; c.fillStyle = '#63e2d4'; c.font = '800 20px "Alegreya Sans", sans-serif'; c.fillText(L({ es: 'GRATIS · MÓVIL Y ORDENADOR', en: 'FREE · PHONE AND COMPUTER' }), 60, H - 92);
+    c.fillStyle = '#f3ead6'; c.font = '600 38px Fraunces, serif'; c.fillText(L({ es: '¿Te atreves con este puzle?', en: 'Can you beat this puzzle?' }), 60, H - 44);
+    c.textAlign = 'right'; c.fillStyle = '#f3dca4'; c.font = '800 30px "Alegreya Sans", sans-serif'; c.fillText(NX.PUBLIC_URL.replace(/^https?:\/\//, '').replace(/\/$/, ''), W - 60, H - 62);
+    return new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.9));
+  };
+  function fitText(c, s, max) { if (c.measureText(s).width <= max) return s; while (s.length > 4 && c.measureText(s + '…').width > max) s = s.slice(0, -1); return s + '…'; }
+  G.share = async function (btn) {
+    if (btn) btn.disabled = true;
+    try {
+      const blob = await G.shareImage(); if (!blob) return;
+      const file = new File([blob], 'nexo-' + Date.now() + '.jpg', { type: 'image/jpeg' });
+      const text = NX.L({ es: `He restaurado «${NX.L(G.lastDone.cfg.title)}» en NEXO. ¿Te atreves? `, en: `I restored “${NX.L(G.lastDone.cfg.title)}” in NEXO. Can you beat it? ` }) + NX.PUBLIC_URL;
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      try { await navigator.clipboard.writeText(text); } catch (e) {}
+      NX.ui.toast(NX.L({ es: 'Imagen descargada y texto copiado: pégalo en tu grupo.', en: 'Image downloaded and text copied: paste it in your group.' }));
+    } finally { if (btn) btn.disabled = false; }
+  };
   function showAdmireBar() {
     const b = document.createElement('div'); b.className = 'glass'; b.style.cssText = 'position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:6;padding:8px;display:flex;gap:8px';
     b.innerHTML = `<button class="btn sm pri">${t('done.next')}</button>`;
@@ -496,6 +572,8 @@
     $('#gSnd').onclick = () => { const m = !NX.profile.get().settings.muted; NX.profile.setting('muted', m); NX.audio.set({ muted: m }); if (!m) NX.audio.unlock(); G.syncSoundBtn(); };
     $('#gFull').onclick = () => NX.screens.fullscreen();
     $('#gHelp').onclick = help;
+    $('#gMore').onclick = () => { const r = $('#hudR'), o = r.classList.toggle('more'); $('#gMore').setAttribute('aria-expanded', String(o)); NX.audio.play('ui'); };
+    $('#stage').addEventListener('pointerdown', () => { const r = $('#hudR'); if (r.classList.contains('more')) { r.classList.remove('more'); $('#gMore').setAttribute('aria-expanded', 'false'); } });
     $('#trayToggle').onclick = () => { const w = $('#trayWrap'); w.classList.toggle('closed'); $('#trayToggle').textContent = w.classList.contains('closed') ? t('tray.open') + ' ▴' : t('tray.fold') + ' ▾'; setTimeout(() => G.eng.resize(), 260); };
     const ref = $('#ref'); let rd = null;
     ref.addEventListener('pointerdown', (e) => {

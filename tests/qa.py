@@ -27,7 +27,7 @@ async def page(b, mock=False, w=1440, h=900, locale='es-ES', fresh=True, ctx=Non
     await pg.evaluate(HELP)
     return pg
 async def skip_intros(pg):
-    await pg.evaluate("(()=>{for(const w of NX.WORLDS) NX.profile.world(w.id).seenIntro=1; NX.profile.save()})()")
+    await pg.evaluate("(()=>{for(const w of NX.WORLDS) NX.profile.world(w.id).seenIntro=1; NX.profile.get().settings.worldTalk=false; NX.profile.save()})()")
 async def ready(pg):
     await pg.wait_for_function('NX.game.active && document.querySelector("#loading").classList.contains("hide") && !document.querySelector("#enterFx")', timeout=60000); await pg.evaluate(HELP); await pg.wait_for_timeout(300)
 async def drag(pg, a, b):
@@ -497,7 +497,31 @@ async def t_event(b):
         check('Completar un puzle del evento avanza el mundo, da la carta y cuenta como evento (sin tocar la campaña)', r['done'] == [0] and r['card'] and r['ev'] == 1 and st0 == st1, (r, st0, st1))
     await pg.context.close()
 
-GROUPS = dict(boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills, shop=t_shop, event=t_event)
+async def t_polish(b):
+    pg = await page(b)
+    lk = await pg.evaluate("(()=>{NX.ui.go('menu',null,{instant:true});return [...document.querySelectorAll('#v-menu .lockd')].map(x=>x.dataset.mi)})()")
+    await pg.wait_for_timeout(600)
+    lk = await pg.evaluate("[...document.querySelectorAll('#v-menu .lockd')].map(x=>x.dataset.mi)")
+    check('Menú progresivo: con perfil nuevo solo la campaña y el multijugador están abiertos', 'free' in lk and 'campaign' not in lk and 'multi' not in lk, lk)
+    await pg.evaluate("(()=>{const P=NX.profile.get();P.stats.completed=3;NX.profile.save();NX.ui.go('menu',null,{instant:true})})()"); await pg.wait_for_timeout(600)
+    lk2 = await pg.evaluate("[document.querySelectorAll('#v-menu .lockd').length, document.querySelectorAll('#v-menu .nw-badge').length]")
+    check('Tras unos puzles el menú se abre entero y marca lo nuevo', lk2[0] == 0 and lk2[1] > 0, lk2)
+    await pg.evaluate("(()=>{for(const w of NX.WORLDS)NX.profile.world(w.id).seenIntro=1;NX.profile.save()})()")
+    await pg.evaluate("NX.ui.go('map',null,{instant:true})"); await pg.wait_for_timeout(500)
+    await pg.evaluate("NX.ui.go('world','santuario',{instant:true})"); await pg.wait_for_timeout(1500)
+    g = await pg.evaluate("[document.querySelector('#dlg').classList.contains('on'), !!document.querySelector('#dlg .vn-pj.talk img'), document.querySelector('#dlg .vn-name b') && document.querySelector('#dlg .vn-name b').textContent]")
+    check('Al entrar en un mundo, su personaje te habla de cuerpo entero con su nombre', g[0] and g[1] and g[2], g)
+    await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
+    sz = await pg.evaluate("""(async()=>{const c=NX.catalog.cards.find(x=>x.id==='a:mundo-santuario-1.jpg');NX.game.start(await NX.game.make({mode:'free',n:12,src:c.src,title:c.title}));
+      await new Promise(r=>{const i=setInterval(()=>{if(NX.game.active&&!document.querySelector('#enterFx')){clearInterval(i);r()}},50)});""" + HELP.replace('\n',' ') + """;T.solve();
+      await new Promise(r=>{const i=setInterval(()=>{if(document.querySelector('#dNext')){clearInterval(i);r()}},100)});const bl=await NX.game.shareImage();return [bl.size, !!document.querySelector('.donebox .dn-frame img'), !!document.querySelector('#dShare')]})()""")
+    check('Resultado de celebración con botón Compartir que genera una imagen', sz[0] > 50000 and sz[1] and sz[2], sz)
+    mf = await pg.evaluate("fetch('manifest.webmanifest').then(r=>r.json()).then(j=>[j.short_name,j.icons.length,!!document.querySelector('link[rel=manifest]')])")
+    sw = await pg.evaluate("fetch('sw.js').then(r=>r.ok)")
+    check('Instalable como app: manifiesto con iconos y service worker', mf[0] == 'NEXO' and mf[1] >= 2 and mf[2] and sw, (mf, sw))
+    await pg.context.close()
+
+GROUPS = dict(polish=t_polish, boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills, shop=t_shop, event=t_event)
 async def main():
     sel = sys.argv[1:] or list(GROUPS)
     async with async_playwright() as p:
