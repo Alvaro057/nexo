@@ -31,7 +31,7 @@
 
   mp.create = async function (kind, cardId, n, mods) {
     // los puzles de la campaña no se juegan en multijugador
-    { const c0 = NX.catalog.byId.get(cardId); if (!c0 || NX.catalog.isCampaign(c0)) cardId = (NX.catalog.cards.find((c) => NX.profile.get().cards[c.id] && !NX.catalog.isCampaign(c)) || NX.catalog.cards.find((c) => !NX.catalog.isCampaign(c))).id; }
+    { const c0 = NX.catalog.byId.get(cardId); if (!c0 || !NX.catalog.canPlay(c0)) cardId = (NX.catalog.cards.find((c) => NX.profile.get().cards[c.id] && !NX.catalog.isCampaign(c)) || NX.catalog.cards.find((c) => !NX.catalog.isLocked(c))).id; }
     if (!mp.available()) return NX.ui.toast(t('multi.unavailable'));
     const code = makeCode();
     const cfg = { kind, card: cardId, n, seed: Math.floor(Math.random() * 1e6), mods: mods || {} };

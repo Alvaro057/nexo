@@ -175,9 +175,10 @@
     };
   }
   let P;
-  function load() {
-    const base = fresh(), s = NX.LS.get(KEY, null) || {};
-    P = Object.assign(base, s);
+  function load() { P = normalize(NX.LS.get(KEY, null) || {}); }
+  // Pone al día una partida, venga del navegador o de la nube (las guardadas en la nube pueden ser de versiones anteriores)
+  function normalize(s) {
+    const P = Object.assign(fresh(), s);
     for (const k of ['stats', 'settings', 'equip', 'pity', 'streak', 'missions', 'tutorial']) P[k] = Object.assign(fresh()[k], s[k] || {});
     P.skills = P.skills || {};
     // accesorios y fondos del prototipo: ya no existen
@@ -185,6 +186,9 @@
     // cada mundo trae su tapete; quien no había elegido otro pasa a usarlo
     if (!P.tableMig) { P.tableMig = 1; if (!P.owned.includes('table:mundo')) P.owned.push('table:mundo'); if (P.equip.table === 'nogal') P.equip.table = 'mundo'; }
     P.stats.mods = P.stats.mods || {}; P.stats.byMode = P.stats.byMode || {}; P.stats.best = P.stats.best || {};
+    // un aspecto que ya no existe vuelve al de serie
+    if (!COSMETICS.some((c) => c.id === 'skin:' + P.equip.skin)) P.equip.skin = 'indigo';
+    return P;
   }
   load();
   const subs = new Set();
@@ -334,7 +338,7 @@
     equip(id) { const c = COSMETICS.find((x) => x.id === id); if (!c || !P.owned.includes(id)) return false; if (c.kind === 'acc') { const a = P.equip.acc; const i = a.indexOf(c.key); if (i >= 0) a.splice(i, 1); else a.push(c.key); } else P.equip[c.kind] = c.key; save(); return true; },
     setTitle(t) { if (P.titles.includes(t)) { P.equip.title = t; save(); } },
     setting(k, v) { P.settings[k] = v; save(); },
-    replace(remote) { const keep = P.settings; P = Object.assign(fresh(), remote); P.settings = Object.assign(fresh().settings, keep); NX.LS.set(KEY, P); subs.forEach((f) => { try { f(P); } catch (e) {} }); },
+    replace(remote) { const keep = P.settings; P = normalize(remote); P.settings = Object.assign(fresh().settings, keep); NX.LS.set(KEY, P); subs.forEach((f) => { try { f(P); } catch (e) {} }); },
     reset() { try { Object.keys(localStorage).filter((k) => k.startsWith('nexo.mr.')).forEach((k) => localStorage.removeItem(k)); } catch (e) {} },
   });
 })();

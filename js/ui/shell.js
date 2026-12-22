@@ -10,7 +10,7 @@
   sh.auraColor = (k) => { const a = NX.brand.AURAS[k]; return a === 'prism' ? '#ff7fc8' : a || 'transparent'; };
   sh.vesperFigure = function (P = NX.profile.get(), cls = '') {
     const img = NX.brand.SKIN_IMG[P.equip.skin];
-    if (img && !P.equip.acc.length) return `<img class="vfig ${cls}" src="${img}" alt="Vesper" draggable="false" style="--aura:${sh.auraColor(P.equip.aura)}">`;
+    if (img) return `<img class="vfig ${cls}" src="${img}" alt="Vesper" draggable="false" style="--aura:${sh.auraColor(P.equip.aura)}">`;
     return NX.brand.restorer({ skin: P.equip.skin, stage: NX.profile.stage(), acc: Object.fromEntries(P.equip.acc.map((a) => [a, 1])), aura: P.equip.aura });
   };
   sh.vesperBust = (cls = '') => `<img class="vbust ${cls}" src="assets/art/vesper-busto.webp" alt="Vesper" draggable="false">`;

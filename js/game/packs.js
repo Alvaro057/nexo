@@ -37,7 +37,7 @@
   };
   const GROUPS = [['tema', L('Elige por tema', 'Choose by theme'), L('Cada uno da un solo tipo de imagen.', 'Each one gives a single kind of picture.')], ['rareza', L('Elige por rareza', 'Choose by rarity'), L('Cartas de cualquier tema, pero mejores. Se pagan con fragmentos.', 'Cards of any theme, but better ones. Paid with shards.')], ['especial', L('Especiales', 'Special'), null]];
   // cartas que puede dar un sobre (nunca las de la campaña)
-  const poolOf = (k) => { const T = TYPES[k]; return NX.catalog.cards.filter((c) => !NX.catalog.isCampaign(c) && (!T.pool || T.pool(c))); };
+  const poolOf = (k) => { const T = TYPES[k]; return NX.catalog.cards.filter((c) => !NX.catalog.isLocked(c) && (!T.pool || T.pool(c))); };
 
   function pick(r, odds) { const tot = odds.reduce((a, b) => a + b, 0); let x = r() * tot; for (let i = 0; i < odds.length; i++) { x -= odds[i]; if (x < 0) return i; } return odds.length - 1; }
 
@@ -45,7 +45,7 @@
     const T = TYPES[type]; if (!T) throw new Error('type');
     const P = NX.profile.get(), r = rnd || Math.random;
     // Las cartas de la campaña (historia e inspiraciones de cada mundo) solo se ganan jugándola: nunca salen en sobres.
-    const all = NX.catalog.cards.filter((c) => !NX.catalog.isCampaign(c));
+    const all = NX.catalog.cards.filter((c) => !NX.catalog.isLocked(c));
     let pool = all.filter((c) => !T.pool || T.pool(c));
     if (!pool.length) pool = all.slice();
     if (T.unowned) { const u = pool.filter((c) => !P.cards[c.id]); if (u.length) pool = u; }
@@ -110,7 +110,7 @@
     },
     craft(id) {
       const P = NX.profile.get(), c = NX.catalog.byId.get(id);
-      if (!c || P.cards[id] || NX.catalog.isCampaign(c)) return false;
+      if (!c || P.cards[id] || NX.catalog.isLocked(c)) return false;
       const cost = CRAFT[c.rar]; if (P.dust < cost) return false;
       P.dust -= cost; NX.profile.addCard(id); P.stats.crafted = (P.stats.crafted || 0) + 1;
       NX.profile.checkAch(); NX.profile.unlockCheck(); NX.profile.save();

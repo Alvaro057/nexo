@@ -220,10 +220,13 @@ async def t_daily(b):
     pg = await page(b)
     a = await pg.evaluate("NX.screens.dailyCard('2026-12-21').id"); c = await pg.evaluate("NX.screens.dailyCard('2026-12-21').id"); d = await pg.evaluate("NX.screens.dailyCard('2026-12-22').id")
     check('Desafío diario determinista (mismo puzle para todos el mismo día)', a == c, (a, d))
+    ex = await pg.evaluate("(()=>{const C=NX.catalog,dc=NX.screens.dailyCard(),own=NX.profile.get().cards;const days=[...Array(20)].map((_,i)=>NX.screens.dailyCard(NX.dayKey(new Date(Date.now()+i*864e5))).id);return {daily:!!dc.daily, locked:C.isLocked(dc), play:C.canPlay(dc), owned:!!own[dc.id], all20:new Set(days).size}})()")
+    check('Diario: ilustración exclusiva, fuera de sobres y del modo libre, y las 20 rotan', ex['daily'] and ex['locked'] and not ex['play'] and not ex['owned'] and ex['all20'] == 20, ex)
     await pg.evaluate("NX.screens.startDaily()"); await ready(pg)
     await pg.evaluate('T.solve()'); await pg.wait_for_timeout(2600)
-    r = await pg.evaluate("({daily:Object.keys(NX.profile.get().daily), pack:NX.profile.get().packs.misterioso||0})")
+    r = await pg.evaluate("({daily:Object.keys(NX.profile.get().daily), pack:NX.profile.get().packs.misterioso||0, card:!!NX.profile.get().cards[NX.screens.dailyCard().id], play:NX.catalog.canPlay(NX.screens.dailyCard())})")
     check('Primer desafío del día: Sobre Misterioso', r['pack'] >= 1 and len(r['daily']) == 1, r)
+    check('Diario superado: la ilustración entra en el álbum y ya se puede jugar en libre y en salas', r['card'] and r['play'], r)
     await pg.context.close()
 
 async def t_settings(b):

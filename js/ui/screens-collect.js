@@ -91,7 +91,7 @@
       if (arg) albumSel = arg;
       if (!albumSel || !cols.find((c) => c.id === albumSel)) albumSel = cols[0].id;
       const total = NX.catalog.cards.length, own = Object.keys(P.cards).filter((id) => NX.catalog.byId.has(id)).length;
-      const groups = [['world', L({ es: 'Mundos', en: 'Worlds' })], ['inspo', L({ es: 'Inspiraciones reales', en: 'Real-world inspirations' })], ['museum', L({ es: 'Museo', en: 'Museum' })], ['style', L({ es: 'Estilos artísticos', en: 'Art styles' })], ['event', t('chal.events')]];
+      const groups = [['world', L({ es: 'Mundos', en: 'Worlds' })], ['inspo', L({ es: 'Inspiraciones reales', en: 'Real-world inspirations' })], ['daily', L({ es: 'Desafío diario', en: 'Daily challenge' })], ['museum', L({ es: 'Museo', en: 'Museum' })], ['style', L({ es: 'Estilos artísticos', en: 'Art styles' })], ['event', t('chal.events')]];
       const cnt = (c) => c.cards.filter((x) => P.cards[x.id]).length;
       el.innerHTML = `<div class="wrap">${ui.top(t('album.title'), `${own} / ${total}`)}
         <div class="album"><nav class="toc orn">${groups.map(([g, name]) => `<h4>${esc(name.toUpperCase())}</h4>` + cols.filter((c) => c.group === g).map((c) => `<button class="${c.id === albumSel ? 'on' : ''}" data-col="${esc(c.id)}"><span>${esc(L(c.name))}</span><span class="muted">${cnt(c)}/${c.cards.length}</span></button>`).join('')).join('')}</nav>
@@ -121,6 +121,13 @@
       ui.thumbs(b);
       b.querySelector('#cdX').onclick = ui.closeModal;
       b.querySelector('#cdGo').onclick = () => { ui.closeModal(); ui.go(NX.profile.worldUnlocked(w.index) ? 'world' : 'map', w.id); };
+      return;
+    }
+    if (!own && c.daily) {
+      const b = ui.modal(`<div class="row" style="align-items:flex-start;gap:20px"><div style="width:180px">${ui.cardHTML(c, { sil: true })}</div><div class="sp"><h2>${t('album.unknown')}</h2><p class="muted">${L({ es: 'Es una ilustración exclusiva del desafío diario. Cada día toca una distinta, y solo se consigue superando el desafío de ese día. No sale en sobres ni se puede fabricar.', en: 'This is an illustration exclusive to the daily challenge. Each day has a different one, and you only get it by beating that day’s challenge. It never appears in packs and cannot be crafted.' })}</p></div></div><div class="acts"><button class="btn" id="cdX">${t('close')}</button><button class="btn pri" id="cdGo">${L({ es: 'Ir a Desafíos', en: 'Go to Challenges' })}</button></div>`);
+      ui.thumbs(b);
+      b.querySelector('#cdX').onclick = ui.closeModal;
+      b.querySelector('#cdGo').onclick = () => { ui.closeModal(); ui.go('chal'); };
       return;
     }
     if (!own) {

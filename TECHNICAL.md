@@ -84,3 +84,25 @@ Se retiraron las ilustraciones flojas: oscuras, borrosas, duplicadas, con recort
 ## Pantalla de título con el aspecto equipado
 
 Con el aspecto de serie, el título muestra la ilustración completa de Vesper. Con cualquier otro aspecto, muestra el santuario vacío (`fondo-titulo.jpg`) y, delante, el retrato pintado del aspecto equipado.
+
+## Desafío diario con ilustraciones exclusivas
+
+Hay 20 ilustraciones propias (`assets/art/diario-01.jpg` … `diario-20.jpg`, lista `C.DAILY_ART` en `js/data/catalog.js`). Cada día el desafío es una de ellas, en orden (`C.dailyFor(día)`): el 22-12-2026 toca la 1 y a los 20 días vuelve a empezar. Todos los jugadores tienen la misma ese día.
+
+- Solo se consiguen superando el desafío de su día. No salen en sobres ni se pueden fabricar (`C.isLocked`).
+- Mientras no la tienes, no se puede jugar en libre ni en salas (`C.canPlay`). Una vez ganada, sí.
+- En el álbum tienen su colección «Desafío diario». Si pulsas una que no tienes, se explica cómo conseguirla.
+- En la pantalla de Desafíos se indica si la de hoy ya está en tu álbum.
+
+## Selector de imagen de las salas
+
+Ya no es un desplegable. En su lugar hay una tarjeta con la miniatura, el título, la rareza y la colección de la imagen elegida. Al pulsarla se abre una cuadrícula con todas las imágenes de tu álbum que se pueden usar en salas, con:
+
+- búsqueda por título;
+- filtro por colección, con el número de imágenes de cada una;
+- filtro por rareza;
+- un botón «Al azar».
+
+## Partidas guardadas en la nube
+
+Al recuperar una partida de la nube se aplica la misma puesta al día que a la del navegador (`normalize`): se quitan los accesorios del prototipo y un aspecto que ya no existe vuelve al de serie. Antes, una partida antigua de la nube conservaba accesorios. Con accesorios, el menú dibujaba la versión vectorial de Vesper, y Vesper no aparecía.

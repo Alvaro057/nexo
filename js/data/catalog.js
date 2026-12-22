@@ -40,6 +40,30 @@
   };
   C.EVENTS = EVENTS;
   // Ilustraciones propias de cada evento ('a:archivo'): solo se juegan mientras dura su evento
+  // Ilustraciones del desafío diario ('a:diario-NN.jpg'): cada día toca una y solo se consigue superando ese desafío.
+  // No salen en sobres ni se fabrican; ya ganadas, se juegan en libre y en cooperativo.
+  C.DAILY_ART = [
+    [L('Bazar flotante entre canales', 'Floating bazaar among the canals'), 3],
+    [L('Selva de los guacamayos', 'Jungle of the macaws'), 2],
+    [L('Pueblo costero bajo el sol dorado', 'Seaside village under the golden sun'), 2],
+    [L('Monasterio de montaña al atardecer', 'Mountain monastery at sunset'), 3],
+    [L('Mercado junto al castillo', 'Market by the castle'), 3],
+    [L('Ruinas costeras al atardecer', 'Coastal ruins at sunset'), 2],
+    [L('Puerto medieval al atardecer', 'Medieval harbour at sunset'), 2],
+    [L('Mercado bajo el campanario', 'Market under the bell tower'), 3],
+    [L('Claro del bosque encantado', 'Enchanted forest glade'), 4],
+    [L('Pueblo mediterráneo junto al mar', 'Mediterranean village by the sea'), 2],
+    [L('El zorro del puente de piedra', 'The fox by the stone bridge'), 2],
+    [L('Biblioteca bañada por el sol', 'Sunlit ancient library'), 3],
+    [L('Amanecer en el valle alpino', 'Dawn in the alpine valley'), 1],
+    [L('Muelle de las gaviotas', 'Quay of the gulls'), 2],
+    [L('Aldea de montaña al atardecer', 'Mountain village at sunset'), 3],
+    [L('Casa de té japonesa', 'Japanese tea house'), 3],
+    [L('Terraza encantada', 'Enchanted terrace'), 4],
+    [L('Puerto dorado bajo las glicinas', 'Golden harbour under the wisteria'), 4],
+    [L('Jardín japonés en flor', 'Japanese garden in bloom'), 2],
+    [L('Faro costero al atardecer', 'Coastal lighthouse at sunset'), 1],
+  ];
   C.EVENT_ART = {
     navidad: [
       ['navidad-natividad.jpg', L('La primera Nochebuena', 'The first Christmas Eve'), 4],
@@ -78,6 +102,10 @@
   /* Cartas de la campaña: las ilustraciones de la historia (story) y las inspiraciones reales de cada
      mundo (insp). No salen en sobres ni se fabrican: se ganan restaurando fragmentos de su mundo. */
   C.isCampaign = (c) => !!(c && (c.story || c.insp));
+  // fuera de sobres, fabricación y salas: campaña y desafío diario (la del diario, una vez ganada, sí se juega en libre y en salas)
+  C.isLocked = (c) => !!(c && (c.story || c.insp || c.daily));
+  C.canPlay = (c, own = (NX.profile && NX.profile.get().cards) || {}) => !!c && !C.isCampaign(c) && (!c.daily || !!own[c.id]);
+  C.dailyFor = (day) => { const l = C.cards.filter((c) => c.daily); const i = Math.floor(Date.parse(day + 'T12:00:00Z') / 864e5) - 20809; return l.length ? l[((i % l.length) + l.length) % l.length] : null; };
   // fragmento (0–4) de su mundo que regala cada inspiración: se reparten por turnos, en orden de id
   C.inspFor = (wid, k) => C.cards.filter((c) => c.insp && c.world === wid).sort((a, b) => (a.id < b.id ? -1 : 1)).filter((c, i) => i % 5 === k);
   C.inspSource = (c) => { if (!c || !c.insp) return null; const list = C.cards.filter((x) => x.insp && x.world === c.world).sort((a, b) => (a.id < b.id ? -1 : 1)); return { world: c.world, k: list.findIndex((x) => x.id === c.id) % 5 }; };
@@ -101,6 +129,8 @@
     // ilustraciones de los eventos
     for (const [ev, list] of Object.entries(C.EVENT_ART)) for (const [file, title, rar] of list)
       add({ id: 'a:' + file, src: C.ref('a:' + file), title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar, event: ev, styles: ['fantastico'], coll: 'ev:' + ev, w: 1536, h: 1024 });
+    // desafío diario
+    C.DAILY_ART.forEach(([title, rar], i) => { const f = 'diario-' + String(i + 1).padStart(2, '0') + '.jpg'; add({ id: 'a:' + f, src: C.ref('a:' + f), title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar, daily: true, styles: ['fantastico'], coll: 'daily', w: 1536, h: 1024 }); });
     // museo
     for (const m of NX.MUSEUM) {
       const s = msrc[m.id] || {};
@@ -137,6 +167,7 @@
     // cada mundo: sus ilustraciones propias; aparte, las obras y fotos reales que lo inspiraron
     for (const w of NX.WORLDS) list.push({ id: 'w:' + w.id, group: 'world', name: w.name, cards: C.cards.filter((c) => c.world === w.id && c.id.startsWith('a:')) });
     for (const w of NX.WORLDS) list.push({ id: 'i:' + w.id, group: 'inspo', name: w.name, cards: C.cards.filter((c) => c.world === w.id && !c.id.startsWith('a:') && !c.museum) });
+    list.push({ id: 'diario', group: 'daily', name: L('Desafío diario', 'Daily challenge'), cards: C.cards.filter((c) => c.daily) });
     list.push({ id: 'museo', group: 'museum', name: L('Museo del Multiverso', 'Museum of the Multiverse'), cards: C.cards.filter((c) => c.museum) });
     for (const s of NX.styles.LIST) list.push({ id: 's:' + s.id, group: 'style', name: { es: s.es, en: s.en }, cards: C.cards.filter((c) => c.styles && c.styles.includes(s.id)) });
     // solo el evento de la temporada, o los pasados de los que ya tienes alguna carta

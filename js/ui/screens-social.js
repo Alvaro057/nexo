@@ -82,7 +82,9 @@
   /* ======================= DESAFÍOS ======================= */
   S.dailyCard = function (day = NX.dayKey()) {
     // los puzles de la campaña (historia e inspiraciones de los mundos) solo se juegan en la campaña o, ya desbloqueados, en libre y en cooperativo
-    const pool = NX.catalog.cards.filter((c) => !c.derived && c.rar <= 3 && !NX.catalog.isCampaign(c) && !c.event);
+    // cada día, una de las ilustraciones exclusivas del diario (en orden, para que nadie se quede sin ninguna)
+    const d = NX.catalog.dailyFor(day); if (d) return d;
+    const pool = NX.catalog.cards.filter((c) => !c.derived && c.rar <= 3 && !NX.catalog.isLocked(c) && !c.event);
     return pool[NX.hash('daily' + day) % pool.length];
   };
   S.startDaily = async function () {
@@ -101,7 +103,7 @@
         <div class="chal">
           <div class="scroll"><h3>${t('chal.daily')} · ${new Date().toLocaleDateString(NX.i18n.lang)}</h3><p class="muted">${t('chal.dailySub')}</p>
             <div style="aspect-ratio:16/9;border-radius:2px;overflow:hidden;background:#000" data-thumb="${esc(dc.id)}"></div>
-            <p style="margin:10px 0 4px"><b>${esc(L(dc.title))}</b> · ${esc(dc.artist || '')}</p>
+            <p style="margin:10px 0 4px"><b>${esc(L(dc.title))}</b>${dc.daily ? '' : ' · ' + esc(dc.artist || '')}</p>${dc.daily ? `<p class="dly-ex ${P.cards[dc.id] ? 'ok' : ''}">${P.cards[dc.id] ? L({ es: '✓ Ya tienes esta ilustración en tu álbum', en: '✓ This illustration is already in your album' }) : L({ es: '✦ Ilustración exclusiva: solo se gana superando el desafío de hoy', en: '✦ Exclusive illustration: only earned by beating today’s challenge' })}</p>` : ''}
             <p class="muted" style="margin:0">${my ? L({ es: 'Tu mejor tiempo hoy: ', en: 'Your best today: ' }) + NX.fmtTime(my.ms) : L({ es: 'Recompensa del primer intento del día: Sobre Misterioso + 20 fragmentos.', en: 'First completion of the day: Mystery Pack + 20 shards.' })}</p>
             <div class="row" style="margin-top:12px"><button class="btn pri" id="dGo">${t('play')}</button><span class="sp"></span><span class="muted">${L({ es: 'Racha', en: 'Streak' })}: ${P.streak.count} · ${L({ es: 'mejor', en: 'best' })} ${P.streak.best}</span></div>
             <div id="dBoard" style="margin-top:12px"></div></div>
@@ -162,16 +164,52 @@
   function render(el) { ({ rooms, board, friends, profile })[mTab](el.querySelector('#mBody')); }
   const unavailable = () => `<div class="orn box"><p>${t('multi.unavailable')}</p>${NX.backend.error ? `<p class="muted" style="font-size:13px">${esc(NX.backend.error)}</p>` : ''}</div>`;
   const RC = { kind: 'coop', n: 100, card: null, mods: {} };
+  const RAR = ['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'];
+  // colección legible de una carta, para agrupar y filtrar en el selector
+  function collName(c) {
+    if (c.daily) return L({ es: 'Desafío diario', en: 'Daily challenge' });
+    if (c.museum) return L({ es: 'Museo', en: 'Museum' });
+    if (c.event) return L({ es: 'Evento', en: 'Event' });
+    const st = c.styles && c.styles[0] && NX.styles.LIST.find((x) => x.id === c.styles[0]);
+    return st ? L({ es: st.es, en: st.en }) : L({ es: 'Ilustración', en: 'Illustration' });
+  }
+  /* Selector visual de la imagen de la sala: miniaturas de tu álbum, con búsqueda, filtro por colección y por rareza */
+  const PK = { q: '', col: '', rar: -1 };
+  function pickImage(own, done) {
+    if (!own.length) { ui.toast(L({ es: 'Tu álbum está vacío: consigue ilustraciones en sobres, desafíos o la campaña.', en: 'Your album is empty: get illustrations from packs, challenges or the campaign.' })); return; }
+    const cols = [...new Set(own.map(collName))].sort((a, b) => a.localeCompare(b));
+    const b = ui.modal(`<div class="ip-head"><h2>${L({ es: 'Elige la imagen', en: 'Choose the image' })}</h2><button class="ibtn" id="ipX" aria-label="${t('close')}">✕</button></div>
+      <div class="ip-bar"><input class="inp" id="ipQ" type="search" placeholder="${L({ es: 'Buscar por título…', en: 'Search by title…' })}" value="${esc(PK.q)}" autocomplete="off">
+        <select class="inp" id="ipR"><option value="-1">${L({ es: 'Todas las rarezas', en: 'All rarities' })}</option>${[0, 1, 2, 3, 4, 5].map((r) => `<option value="${r}" ${PK.rar === r ? 'selected' : ''}>${t('r' + r)}</option>`).join('')}</select>
+        <button class="btn sm" id="ipRnd">🎲 ${L({ es: 'Al azar', en: 'Random' })}</button></div>
+      <div class="pills ip-cols"><button class="pill ${PK.col ? '' : 'on'}" data-ipc="">${L({ es: 'Todas', en: 'All' })} <small>${own.length}</small></button>${cols.map((c) => `<button class="pill ${PK.col === c ? 'on' : ''}" data-ipc="${esc(c)}">${esc(c)} <small>${own.filter((x) => collName(x) === c).length}</small></button>`).join('')}</div>
+      <div class="ip-grid" id="ipG"></div>`, { cls: 'ipick' });
+    const draw = () => {
+      const q = PK.q.trim().toLowerCase();
+      const list = own.filter((c) => (!PK.col || collName(c) === PK.col) && (PK.rar < 0 || c.rar === PK.rar) && (!q || L(c.title).toLowerCase().includes(q)));
+      const g = b.querySelector('#ipG');
+      g.innerHTML = list.length ? list.map((c) => `<button class="ip-it ${RC.card === c.id ? 'on' : ''}" data-ip="${esc(c.id)}" style="--rc:var(--r-${RAR[c.rar]})" title="${esc(L(c.title))}"><span class="ip-th" data-thumb="${esc(c.id)}"></span><span class="ip-t">${esc(L(c.title))}</span><i class="ip-r">${t('r' + c.rar)}</i></button>`).join('')
+        : `<p class="muted" style="grid-column:1/-1;text-align:center;padding:30px 0">${L({ es: 'Ninguna imagen coincide con el filtro.', en: 'No image matches the filter.' })}</p>`;
+      ui.thumbs(g);
+      g.querySelectorAll('[data-ip]').forEach((x) => (x.onclick = () => { NX.audio.play('click'); ui.closeModal(); done(x.dataset.ip); }));
+    };
+    draw();
+    b.querySelector('#ipX').onclick = ui.closeModal;
+    b.querySelector('#ipQ').oninput = (e) => { PK.q = e.target.value; draw(); };
+    b.querySelector('#ipR').onchange = (e) => { PK.rar = +e.target.value; draw(); };
+    b.querySelectorAll('[data-ipc]').forEach((x) => (x.onclick = () => { PK.col = x.dataset.ipc; b.querySelectorAll('[data-ipc]').forEach((y) => y.classList.toggle('on', y === x)); draw(); }));
+    b.querySelector('#ipRnd').onclick = () => { const l = own.filter((c) => c.id !== RC.card); const c = l[Math.floor(Math.random() * l.length)] || own[0]; ui.closeModal(); done(c.id); };
+  }
   function rooms(box) {
     if (!NX.mp.available()) { box.innerHTML = unavailable(); return; }
     const P = NX.profile.get(), own = NX.catalog.cards.filter((c) => P.cards[c.id] && !NX.catalog.isCampaign(c));
-    if (!RC.card || !NX.catalog.byId.has(RC.card) || NX.catalog.isCampaign(NX.catalog.byId.get(RC.card))) RC.card = (own[0] || NX.catalog.cards.find((c) => !NX.catalog.isCampaign(c))).id;
+    if (!RC.card || !NX.catalog.byId.has(RC.card) || !NX.catalog.canPlay(NX.catalog.byId.get(RC.card))) RC.card = (own[0] || NX.catalog.cards.find((c) => !NX.catalog.isLocked(c))).id;
     const last = NX.LS.get('nexo.mr.lastRoom', '');
     box.innerHTML = `<div class="mgrid">
       <section class="orn box"><h3>${t('multi.create')}</h3><div class="pills">${['coop', 'race'].map((k) => `<button class="pill ${RC.kind === k ? 'on' : ''}" data-rk="${k}">${t('multi.' + k)}</button>`).join('')}</div>
         <p class="muted" style="font-size:14px">${RC.kind === 'coop' ? L({ es: 'Un solo tablero para todos. Recompensa compartida.', en: 'One board for everyone. Shared reward.' }) : L({ es: 'Mismo puzle, cada uno en su mesa. Gana el más rápido.', en: 'Same puzzle, separate tables. Fastest wins.' })}</p>
         <div class="field"><label>${t('free.size')}</label><select id="rN" class="inp">${[25, 50, 100, 200, 500].map((n) => `<option ${RC.n === n ? 'selected' : ''} value="${n}">${n} · ${t('diff.' + n)}</option>`).join('')}</select></div>
-        <div class="field"><label>${t('free.image')} (${t('free.album').toLowerCase()})</label><select id="rC" class="inp">${(own.length ? own : NX.catalog.cards.filter((c) => !NX.catalog.isCampaign(c)).slice(0, 1)).map((c) => `<option value="${esc(c.id)}" ${RC.card === c.id ? 'selected' : ''}>${esc(L(c.title))}</option>`).join('')}</select></div>
+        <div class="field"><label>${t('free.image')}</label>${(() => { const c = NX.catalog.byId.get(RC.card); return `<button class="rpick" id="rC" type="button"><span class="rp-th" data-thumb="${esc(c.id)}"></span><span class="rp-tx"><b>${esc(L(c.title))}</b><small><i style="color:var(--r-${RAR[c.rar]})">${t('r' + c.rar)}</i> · ${esc(collName(c))}</small><em>${L({ es: 'Cambiar imagen', en: 'Change image' })} · ${own.length} ${L({ es: 'en tu álbum', en: 'in your album' })}</em></span></button>`; })()}</div>
         <label class="row" style="margin-bottom:12px"><input type="checkbox" id="rRot" ${RC.mods.rotate ? 'checked' : ''}> ${t('mod.rotate')}</label>
         <button class="btn pri" id="rGo">${t('multi.create')}</button></section>
       <section class="orn box"><h3>${t('multi.join')}</h3><div class="field"><label for="rCode">${t('multi.code')}</label><input id="rCode" class="inp code" maxlength="8" value="${esc(last)}" autocomplete="off"></div>
@@ -180,7 +218,8 @@
       <section class="orn box"><h3>${L({ es: 'Salas abiertas', en: 'Open rooms' })}</h3><div id="rList"><span class="loader"></span></div></section></div>`;
     box.querySelectorAll('[data-rk]').forEach((b) => (b.onclick = () => { RC.kind = b.dataset.rk; rooms(box); }));
     box.querySelector('#rN').onchange = (e) => (RC.n = +e.target.value);
-    box.querySelector('#rC').onchange = (e) => (RC.card = e.target.value);
+    box.querySelector('#rC').onclick = () => pickImage(own, (id) => { RC.card = id; rooms(box); });
+    ui.thumbs(box.querySelector('#rC'));
     box.querySelector('#rRot').onchange = (e) => (RC.mods.rotate = e.target.checked);
     box.querySelector('#rGo').onclick = () => NX.mp.create(RC.kind, RC.card, RC.n, RC.mods);
     box.querySelector('#rJoin').onclick = () => NX.mp.join(box.querySelector('#rCode').value);
@@ -235,7 +274,7 @@
         const code = (NX.mp.s && NX.mp.s.code) || null;
         if (code) { await NX.backend.invite(b.dataset.inv, { code, kind: NX.mp.s.kind }); return ui.toast(L({ es: 'Invitación enviada.', en: 'Invitation sent.' })); }
         // sin sala: crea una cooperativa y envía la invitación
-        const P = NX.profile.get(), card = (NX.catalog.cards.find((c) => P.cards[c.id] && !NX.catalog.isCampaign(c)) || NX.catalog.cards.find((c) => !NX.catalog.isCampaign(c))).id, to = b.dataset.inv;
+        const P = NX.profile.get(), card = (NX.catalog.cards.find((c) => P.cards[c.id] && !NX.catalog.isCampaign(c)) || NX.catalog.cards.find((c) => !NX.catalog.isLocked(c))).id, to = b.dataset.inv;
         const origJoin = NX.mp.join;
         NX.mp.join = async (c, o) => { NX.mp.join = origJoin; await NX.backend.invite(to, { code: c, kind: 'coop' }); ui.toast(L({ es: 'Invitación enviada.', en: 'Invitation sent.' })); return origJoin(c, o); };
         NX.mp.create('coop', card, 100, {});
