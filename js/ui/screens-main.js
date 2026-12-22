@@ -217,14 +217,12 @@
       const sides = w.side.map((x) => ({ x, st: sideState(w, x) })), sideOk = sides.filter((o) => o.st.ok).length;
       const ring = (v, m, lab, sub, cls = '') => { const f = m ? Math.min(1, v / m) : 0; return `<div class="xring ${cls} ${f >= 1 ? 'full' : ''}"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="v" cx="22" cy="22" r="18" style="stroke-dasharray:${(f * 113.1).toFixed(1)} 113.1"/></svg><span>${lab}</span><small>${sub}</small></div>`; };
       const mi = NX.MECH.infoFor(w.id, next < 0 ? 4 : next);
+      const castHtml = (where) => `<div class="wcast ${where}">${w.chars.filter((id) => where === 'desk' || id === talk.who).map((id) => { const ch = NX.CHARS[id], me = id === talk.who; return `<button class="wcc ${me ? 'me' : ''}" ${me ? 'data-talkme="1"' : `data-talkto="${id}"`} aria-label="${esc(L({ es: 'Hablar con', en: 'Talk to' }) + ' ' + L(ch.name))}"><span class="wcc-img">${NX.brand.face(id)}</span><span class="wcc-t"><b>${esc(L(ch.name))}</b><em>${esc(L(ch.role))}</em>${me ? `<q>${esc(L(talk.text))}</q>` : ''}<small>${L({ es: 'Hablar', en: 'Talk' })} ›</small></span></button>`; }).join('')}</div>`;
       el.innerHTML = `<div id="worldBg"></div><canvas id="wfx" aria-hidden="true"></canvas><div class="wrap wscene" style="--wc:${w.col}">
         <header class="whero">
           <div class="whead"><span class="wkick">${L({ es: 'Mundo', en: 'World' })} ${ROMAN[w.index + 1]} · ${esc(L(w.tag))}</span><h1>${esc(L(w.name))}</h1>
             <div class="wprog" title="${esc(t('world.progress', { n: c.done.length, m: w.puzzles.length }))}">${w.puzzles.map((p, k) => `<i class="${c.done.includes(k) ? 'on' : ''}" style="--d:${k * 0.08}s"></i>`).join('')}<span>${c.restored ? `<b class="gold">✦ ${t('world.restored')}</b>` : `${c.done.length}/${w.puzzles.length}`}</span></div></div>
-          <button class="wnpc" id="wTalk" aria-label="${esc(L({ es: 'Hablar con', en: 'Talk to' }) + ' ' + L(spk.name))}">
-            ${other ? `<span class="np2">${sceneFace(other)}</span>` : ''}<span class="np1">${sceneFace(talk.who)}</span>
-            <span class="wsay"><b>${esc(L(spk.name))}</b><em>${esc(L(spk.role))}</em><q>${esc(L(talk.text))}</q><small>${L({ es: 'Hablar', en: 'Talk' })} ›</small></span>
-          </button>
+          ${castHtml('mob')}
         </header>
         <div class="wgrid"><div class="trail" style="--tp:${Math.round(Math.min(1, c.done.length / Math.max(1, w.puzzles.length - 1)) * 100)}%">${w.puzzles.map((p, k) => {
           const done = c.done.includes(k), open = k === 0 || c.done.includes(k - 1) || done, n = NX.profile.campaignPieces(p.n);
@@ -235,6 +233,7 @@
             <div class="row sacts">${open ? (done ? `<button class="btn sm ic" data-play="${k}" title="${esc(L({ es: 'Rejugar', en: 'Replay' }))}" aria-label="${esc(L({ es: 'Rejugar', en: 'Replay' }))}">↻</button><button class="btn sm ic" data-opts="${k}" title="${esc(L({ es: 'Jugar con opciones', en: 'Play with options' }))}" aria-label="${esc(L({ es: 'Jugar con opciones', en: 'Play with options' }))}">⚙</button>` : `<button class="btn pri" data-play="${k}">${t('restore')}</button>`) : ''}</div></div>`;
         }).join('')}</div>
         <aside class="wside">
+          ${castHtml('desk')}
           ${mi ? `<div class="side orn mechcard"><h3>${L({ es: 'Cómo se juega aquí', en: 'How it plays here' })}</h3><div class="row" style="gap:12px;align-items:flex-start"><span class="mech-ic">${mi.icon}</span><div class="sp"><b>${esc(L(mi.name))}</b><p class="muted" style="margin:4px 0 0;font-size:14px">${esc(L(mi.desc))}</p><button class="link" id="mechTalk" style="margin-top:6px">${L({ es: '¿Cómo funciona?', en: 'How does it work?' })} ›</button></div></div>${S.skillShop(w)}</div>` : ''}
           <div class="side orn xtras"><h3>${L({ es: 'Extras del mundo', en: 'World extras' })}</h3>
             <div class="xrings">${ring(sideOk, sides.length, `${sideOk}/${sides.length}`, t('world.side'))}${ring(have, cards.length, `${have}/${cards.length}`, t('world.collect'))}${ring(c.secret ? 1 : 0, 1, c.secret ? '✦' : '?', t('world.secret'), 'sec')}</div>
@@ -248,7 +247,8 @@
       if (c.restored && !c.secret) placeSecret(el, w);
       el.querySelectorAll('[data-play]').forEach((b) => (b.onclick = () => playCampaign(w, +b.dataset.play)));
       S.bindSkillShop(el, w);
-      el.querySelector('#wTalk').onclick = async (e) => { const b = e.currentTarget; b.classList.add('talking'); await NX.story.dialogue(talk.lines); b.classList.remove('talking'); };
+      el.querySelectorAll('[data-talkto]').forEach((b) => (b.onclick = () => NX.story.dialogue([[b.dataset.talkto, (w.puzzles.flatMap((p) => p.pre.concat(p.post)).find((l) => l[0] === b.dataset.talkto) || [0, w.intro])[1]]])));
+      el.querySelectorAll('[data-talkme]').forEach((b) => (b.onclick = () => NX.story.dialogue(talk.lines)));
       startWorldFx(el, w);
       const mt = el.querySelector('#mechTalk'); if (mt) mt.onclick = () => NX.story.dialogue(NX.MECH.talk(w.id, next < 0 ? 0 : next));
       el.querySelectorAll('[data-opts]').forEach((b) => (b.onclick = () => NX.screens.freeSetup({ card: NX.catalog.CAMPAIGN[w.id][+b.dataset.opts], world: w.id, back: 'world:' + w.id })));
@@ -288,7 +288,6 @@
     const saved = NX.LS.get('nexo.mr.save.' + cfg.id, null);
     NX.game.start(cfg, saved && saved.cfg ? saved : null);
   }
-  const sceneFace = (id) => `<img class="scface" src="assets/art/pjs-${id}.webp" alt="" draggable="false">`;
   /* Lo que dice el personaje del mundo según el avance: la primera frase del siguiente puzle o la despedida. */
   function worldTalk(w, c, next) {
     const lines = next >= 0 ? w.puzzles[next].pre : w.puzzles[w.puzzles.length - 1].post;
