@@ -304,7 +304,7 @@
     $('#ref').classList.toggle('hide', !showRef); $('#gRef').classList.toggle('on', showRef);
     drawRef();
     G.eng.setTray(0);
-    { const closed = matchMedia('(max-width: 700px)').matches && G.eng.trays.every((x) => !x.list.length); $('#trayWrap').classList.toggle('closed', closed); $('#trayToggle').textContent = closed ? t('tray.open') + ' ▴' : t('tray.fold') + ' ▾'; }
+    { const closed = true; $('#trayWrap').classList.toggle('closed', closed); $('#trayToggle').textContent = closed ? t('tray.open') + ' ▴' : t('tray.fold') + ' ▾'; }
     setTimeout(() => G.eng.resize(), 300);
     G.syncSoundBtn();
     updateTimer(true);
