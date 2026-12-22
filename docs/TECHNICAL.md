@@ -7,7 +7,7 @@ JavaScript sin dependencias ni compilación, organizado en módulos que cuelgan 
 |---|---|
 | `core/util.js` | RNG con semilla, hash, ruido, `LS` (localStorage seguro), `IDB` (IndexedDB para imágenes propias), fechas, formato |
 | `core/i18n.js` | `NX.t(clave, vars)` para la interfaz y `NX.L({es,en})` para contenidos |
-| `core/audio.js` | Web Audio: buses de música/efectos/ambiente, música generativa por mundo (escala, tempo, progresión, timbres), ambientes y efectos de sobres |
+| `core/audio.js` | Web Audio: buses de música/efectos/ambiente, banda sonora sintetizada: cada mundo tiene su partitura (escala, compás, tempo, progresión, melodía escrita, acompañamiento y percusión propios, con instrumentos sintetizados: arpa, laúd, clave, celesta, caja de música, marimba, kalimba, piano, cuerdas, coro, órgano, flauta, ney, trompa, violín, sintetizadores, taiko, darbuka…). Las cinemáticas usan temas propios (`prologo`, `epilogo`) o la versión orquestal del mundo (`cine:<mundo>`) y al terminar devuelven la música anterior. Volumen igualado por tema (tabla `VOL`, medida por RMS) |
 | `engine/shapes.js`, `engine/engine.js` | Motor de puzles (ver abajo) |
 | `art/brand.js` | Logotipo, iconos, Vesper (4 etapas, 9 aspectos, 5 accesorios, 6 auras), retratos, sobres, dorso de carta |
 | `art/scenes.js`, `art/worlds-art.js`, `art/styles.js` | 41 generadores procedurales (modo infinito, eventos) y filtros de estilo (pixel art, cómic…) |

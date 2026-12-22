@@ -6,21 +6,22 @@
   const S = (NX.story = {});
   const PRO_IMG = ['a:cine-prologo-1.jpg', 'a:cine-prologo-2.jpg', 'a:cine-prologo-3.jpg', 'a:cine-prologo-4.jpg'];
   const EPI_IMG = ['a:cine-final-1.jpg', 'a:cine-final-2.jpg', 'a:cine-final-3.jpg', 'a:cine-final-4.jpg'];
-  S.prologue = () => S.cine(NX.PROLOGUE.map((p, i) => ({ ref: PRO_IMG[i], t: p.t })), { music: 'menu' });
-  S.epilogue = () => S.cine(NX.EPILOGUE.map((p, i) => ({ ref: EPI_IMG[i], t: p.t })), { music: 'galeria' });
-  S.worldIntro = (w) => S.cine([{ ref: NX.catalog.HERO[w.id], t: w.intro }], { music: w.music });
-  S.worldOutro = (w) => S.cine([{ ref: NX.catalog.HERO[w.id], t: w.outro, gold: true }], { music: w.music });
+  S.prologue = () => S.cine(NX.PROLOGUE.map((p, i) => ({ ref: PRO_IMG[i], t: p.t })), { music: 'prologo' });
+  S.epilogue = () => S.cine(NX.EPILOGUE.map((p, i) => ({ ref: EPI_IMG[i], t: p.t })), { music: 'epilogo' });
+  S.worldIntro = (w) => S.cine([{ ref: NX.catalog.HERO[w.id], t: w.intro }], { music: 'cine:' + w.music });
+  S.worldOutro = (w) => S.cine([{ ref: NX.catalog.HERO[w.id], t: w.outro, gold: true }], { music: 'cine:' + w.music });
 
   let cur = null;
   S.cine = function (panels, opts = {}) {
     return new Promise(async (resolve) => {
       const el = $('#cine'), cv = $('#cineCv'), txt = $('#cineText');
       el.classList.add('on');
+      const prevMusic = NX.audio.current().music;
       if (opts.music) NX.audio.music(opts.music);
       const reduced = NX.profile.get().settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
       let i = 0, stop = false, typing = null, raf = 0, img = null, t0 = 0;
       const me = (cur = {});
-      const finish = () => { if (stop) return; stop = true; cancelAnimationFrame(raf); clearInterval(typing); el.classList.remove('on'); window.removeEventListener('keydown', key); cur = null; setTimeout(resolve, 350); };
+      const finish = () => { if (stop) return; stop = true; cancelAnimationFrame(raf); clearInterval(typing); el.classList.remove('on'); window.removeEventListener('keydown', key); cur = null; if (opts.music && prevMusic && NX.audio.current().music === opts.music) NX.audio.music(prevMusic); setTimeout(resolve, 350); };
       const key = (e) => { if (e.key === 'Escape') finish(); else if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); next(); } };
       window.addEventListener('keydown', key);
       $('#cineSkip').textContent = NX.t('skip'); $('#cineSkip').onclick = finish;
