@@ -1241,3 +1241,16 @@ img.rankimg.sm{width:56px;height:56px;flex:none}
 @media(max-width:900px){.whero:has(.wisle){min-height:0;padding-right:150px}.wisle{width:160px;top:-10px;right:-6px}.evbanner .eb-isle{height:120%;right:34px}}
 @media(max-width:900px){.whero:has(.wisle){padding-right:0}.whero:has(.wisle) .whead{padding-right:118px;min-height:120px}.wisle{width:130px;top:-6px;right:-4px}}
 .wkick{display:inline-block;line-height:1.5}.wkick::before{display:inline-block;vertical-align:middle;margin-right:8px}
+/* evento: cielo nocturno de invierno con la isla como protagonista */
+#worldBg.evsky{background:
+  radial-gradient(ellipse 60% 40% at 72% 18%,rgba(120,200,190,.22),transparent 70%),
+  radial-gradient(ellipse 50% 30% at 30% 8%,rgba(150,120,220,.18),transparent 70%),
+  radial-gradient(1px 1px at 12% 22%,#fff,transparent),radial-gradient(1.5px 1.5px at 38% 12%,#fff,transparent),radial-gradient(1px 1px at 55% 30%,#fff,transparent),radial-gradient(1px 1px at 82% 8%,#fff,transparent),radial-gradient(1.5px 1.5px at 92% 34%,#fff,transparent),radial-gradient(1px 1px at 24% 40%,#fff,transparent),radial-gradient(1px 1px at 66% 6%,#fff,transparent),
+  linear-gradient(180deg,#0b1630 0%,#142446 38%,#1a1a36 70%,#120d19 100%)}
+#worldBg.evsky::after{content:'';position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(transparent,rgba(18,13,25,.95))}
+.whero:has(.wisle){min-height:330px}
+.wisle{right:4%;top:-56px;width:420px;filter:none}
+.wisle img{position:relative;z-index:1;filter:drop-shadow(0 30px 40px rgba(0,0,0,.55))}
+.wisle .wi-glow{position:absolute;inset:8% 10% 22%;border-radius:50%;background:radial-gradient(circle,rgba(255,214,150,.35),rgba(255,214,150,0) 65%);animation:breathe 5s ease-in-out infinite}
+.wisle .wi-mist{position:absolute;left:-10%;right:-10%;bottom:6%;height:26%;z-index:2;background:radial-gradient(ellipse at 50% 60%,rgba(200,215,240,.28),transparent 70%);filter:blur(6px);animation:evFloat 7s ease-in-out infinite reverse}
+@media(max-width:900px){.whero:has(.wisle){min-height:0}.wisle{width:150px;top:-4px;right:-6px}}
