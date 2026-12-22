@@ -168,6 +168,12 @@
     if (!P.tutorial.done && !room && cfg.mode !== 'spectate') tutorial();
     else if (!saved && !room) NX.ui.toast(NX.L({ es: 'Arrastra piezas, júntalas y llévalas al marco. Se quedan donde las sueltes.', en: 'Drag pieces, join them and take them to the frame. They stay where you drop them.' }));
   };
+  /* la bandeja de piezas (General, Cálidos, Verdes…) empieza cerrada del todo; se abre desde «Ordenar» */
+  G.tray = function (open, instant) {
+    const w = $('#trayWrap'); w.classList.toggle('shut', !open); w.classList.remove('closed');
+    $('#trayToggle').textContent = NX.L({ es: 'Cerrar', en: 'Close' }) + ' ✕';
+    if (instant) G.eng.resize(); else setTimeout(() => G.eng.resize(), 280);
+  };
   G.exit = function (silent, to) {
     if (G.cfg && G.cfg.world && NX.screens && NX.screens.markGreeted) NX.screens.markGreeted(G.cfg.world);
     if (G.active && !silent) G.saveNow();
@@ -304,7 +310,7 @@
     $('#ref').classList.toggle('hide', !showRef); $('#gRef').classList.toggle('on', showRef);
     drawRef();
     G.eng.setTray(0);
-    { const closed = true; $('#trayWrap').classList.toggle('closed', closed); $('#trayToggle').textContent = closed ? t('tray.open') + ' ▴' : t('tray.fold') + ' ▾'; }
+    G.tray(false, true);
     setTimeout(() => G.eng.resize(), 300);
     G.syncSoundBtn();
     updateTimer(true);
@@ -514,7 +520,7 @@
     const box = $('#trayTabs'), idx = G.eng ? G.eng.trayIdx : 0;
     if (box.childElementCount !== NX.TRAY_NAMES.length) {
       box.innerHTML = NX.TRAY_NAMES.map((n, i) => `<button class="ttab" data-tray="${i}">${esc(t('tray.' + n))} <i>0</i></button>`).join('');
-      $$('#trayTabs .ttab').forEach((b) => (b.onclick = () => { G.eng.setTray(+b.dataset.tray); $('#trayWrap').classList.remove('closed'); setTimeout(() => G.eng.resize(), 260); }));
+      $$('#trayTabs .ttab').forEach((b) => (b.onclick = () => { G.eng.setTray(+b.dataset.tray); G.tray(true); }));
     }
     $$('#trayTabs .ttab').forEach((b, i) => { b.classList.toggle('on', i === idx); b.querySelector('i').textContent = counts[i]; });
   }
@@ -559,7 +565,8 @@
     $('#gGhost').onclick = () => { eng().ghost = !eng().ghost; eng().dirty = true; $('#gGhost').classList.toggle('on', eng().ghost); saveSoon(); };
     $('#gHint').onclick = () => { if (eng().hint()) { G.st.hints++; NX.audio.play('ui'); } else NX.ui.toast(NX.L({ es: 'No hay pistas disponibles ahora.', en: 'No hints available right now.' })); };
     $('#gSort').onclick = () => popMenu($('#gSort'), [
-      [t('sort.trays'), () => { const n = eng().sortToTrays(); $('#trayWrap').classList.remove('closed'); NX.ui.toast(n ? NX.L({ es: `${n} piezas repartidas por color.`, en: `${n} pieces sorted by colour.` }) : NX.L({ es: 'No hay piezas sueltas en la mesa.', en: 'No loose pieces on the table.' })); setTimeout(() => G.eng.resize(), 260); }],
+      [NX.L($('#trayWrap').classList.contains('shut') ? { es: 'Mostrar la bandeja de piezas', en: 'Show the piece tray' } : { es: 'Ocultar la bandeja de piezas', en: 'Hide the piece tray' }), () => G.tray($('#trayWrap').classList.contains('shut'))],
+      [t('sort.trays'), () => { const n = eng().sortToTrays(); G.tray(true); NX.ui.toast(n ? NX.L({ es: `${n} piezas repartidas por color.`, en: `${n} pieces sorted by colour.` }) : NX.L({ es: 'No hay piezas sueltas en la mesa.', en: 'No loose pieces on the table.' })); setTimeout(() => G.eng.resize(), 260); }],
       [t('sort.color'), () => { eng().arrange(true); NX.audio.play('drop'); }],
       [t('sort.groups'), () => { eng().arrange(false); NX.audio.play('drop'); }],
       [t('sort.out'), () => { const n = trayToTable(); NX.ui.toast(n ? NX.L({ es: `${n} piezas sacadas a la mesa.`, en: `${n} pieces moved to the table.` }) : NX.L({ es: 'La bandeja está vacía.', en: 'The tray is empty.' })); }],
@@ -574,7 +581,7 @@
     $('#gHelp').onclick = help;
     $('#gMore').onclick = () => { const r = $('#hudR'), o = r.classList.toggle('more'); $('#gMore').setAttribute('aria-expanded', String(o)); NX.audio.play('ui'); };
     $('#stage').addEventListener('pointerdown', () => { const r = $('#hudR'); if (r.classList.contains('more')) { r.classList.remove('more'); $('#gMore').setAttribute('aria-expanded', 'false'); } });
-    $('#trayToggle').onclick = () => { const w = $('#trayWrap'); w.classList.toggle('closed'); $('#trayToggle').textContent = w.classList.contains('closed') ? t('tray.open') + ' ▴' : t('tray.fold') + ' ▾'; setTimeout(() => G.eng.resize(), 260); };
+    $('#trayToggle').onclick = () => G.tray(false);
     const ref = $('#ref'); let rd = null;
     ref.addEventListener('pointerdown', (e) => {
       if (e.target.id === 'refX') return;
