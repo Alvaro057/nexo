@@ -97,11 +97,12 @@
       },
       onRotate: () => { NX.audio.play('rotate'); tutStep('rotate'); },
       onMech: (kind) => {
-        const S = { crack: 'rotate', thaw: 'place', reveal: 'flip', gust: 'whoosh', storm: 'whoosh', fire: 'whoosh', dragon: 'whoosh', glitch: 'error', echo: 'page', blackout: 'dust', sparkle: 'hover' };
+        const S = { crack: 'rotate', thaw: 'place', reveal: 'flip', gust: 'whoosh', storm: 'whoosh', fire: 'whoosh', dragon: 'whoosh', glitch: 'error', echo: 'page', blackout: 'dust', sparkle: 'hover', vines: 'whoosh' };
         if (S[kind]) NX.audio.play(S[kind]);
         const T = {
           storm: { es: 'Se acerca una tormenta de arena…', en: 'A sandstorm is coming…' },
           blackout: { es: 'El farol parpadea…', en: 'The lantern flickers…' },
+          vines: { es: '¡La selva vuelve a crecer y ata piezas de dos en dos!', en: 'The jungle grows back and ties pieces in pairs!' },
           dragon: { es: '¡Un dragón sobrevuela la mesa!', en: 'A dragon flies over the table!' },
           glitch: { es: 'Interferencia en la señal', en: 'Signal interference' },
           echo: { es: 'Un eco del pasado…', en: 'An echo of the past…' },

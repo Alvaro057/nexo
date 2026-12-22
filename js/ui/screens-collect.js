@@ -341,12 +341,44 @@
      se recorre sala por sala. Las coordenadas están en % de la imagen (1536×1024). */
   let roomIdx = 0, mineIdx = 0, mMode = 'mine';
   const PER_WALL = 4;
+  /* ---------- galería de otro jugador (amigo o de la clasificación): solo mirar ---------- */
+  let viewing = null, viewIdx = 0, viewFrom = 'multi';
+  function friendWall(el) {
+    const v = viewing, list = (v.gal || []).filter((x) => Array.isArray(x) && NX.catalog.byId.has(x[0]));
+    const rooms = Math.max(1, Math.ceil(list.length / PER_WALL)); viewIdx = NX.clamp(viewIdx, 0, rooms - 1);
+    const part = list.slice(viewIdx * PER_WALL, viewIdx * PER_WALL + PER_WALL), nm = esc(v.name || L({ es: 'Jugador', en: 'Player' }));
+    const wall = part.length ? part.map(([id, n, ms, day]) => { const c = NX.catalog.byId.get(id); return `<button class="mwork done" data-fw="${esc(id)}" aria-label="${esc(L(c.title))}"><span class="mframe r${c.rar}"><canvas data-cimg="${esc(id)}"></canvas></span>
+        <span class="mplaque"><b>${esc(L(c.title))}</b><small>${n ? n + ' ' + t('pieces') : ''}${ms ? ' · ' + NX.fmtTime(ms) : ''}</small>${day ? `<i>${esc(new Date(day + 'T12:00:00').toLocaleDateString(NX.i18n.lang))}</i>` : ''}</span></button>`; }).join('')
+      : `<div class="mempty glass"><b>${L({ es: 'Su galería está vacía', en: 'Their gallery is empty' })}</b><p>${L({ es: 'Todavía no ha colgado ningún puzle.', en: 'They have not hung any puzzle yet.' })}</p></div>`;
+    el.innerHTML = `<div class="mstage" id="mStage"><div class="mwall">${wall}</div></div>
+      <div class="mhead glass"><h1>${L({ es: 'Galería de ', en: 'Gallery of ' })}${nm}</h1><p>${L({ es: `${v.galN || list.length} puzles montados${(v.galN || 0) > list.length ? ' · se muestran los ' + list.length + ' últimos' : ''}`, en: `${v.galN || list.length} puzzles completed${(v.galN || 0) > list.length ? ' · showing the latest ' + list.length : ''}` })}</p>
+        <div class="mtabs"><button class="pill" id="fwBack">${I('back')} ${L({ es: 'Volver', en: 'Back' })}</button><button class="pill" id="fwMine">${L({ es: 'Ver la mía', en: 'See mine' })}</button></div></div>
+      <div class="mnav"><button class="hbtn" id="mPrev" ${viewIdx ? '' : 'disabled'} aria-label="${esc(L({ es: 'Anterior', en: 'Previous' }))}">${I('back')}</button>
+        <div class="mroom"><small>${L({ es: 'Pared', en: 'Wall' })} ${viewIdx + 1}/${rooms}</small><b>${nm}</b></div>
+        <button class="hbtn" id="mNext" ${viewIdx < rooms - 1 ? '' : 'disabled'} aria-label="${esc(L({ es: 'Siguiente', en: 'Next' }))}" style="transform:scaleX(-1)">${I('back')}</button></div>`;
+    const fit = () => { const st = el.querySelector('#mStage'); if (!st) return; const k = Math.max(innerWidth / 1536, innerHeight / 1024); st.style.width = 1536 * k + 'px'; st.style.height = 1024 * k + 'px'; st.style.setProperty('--u', (1024 * k) / 100 + 'px'); };
+    fit(); window.addEventListener('resize', fit);
+    el.querySelectorAll('[data-cimg]').forEach(async (cv) => { const c = NX.catalog.byId.get(cv.dataset.cimg); if (!c) return; try { const ar = await NX.catalog.aspect(c.src), H = 520, W = Math.round(H * ar); const r = await NX.catalog.render(c.src, W, H); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(r, 0, 0); } catch (e) {} });
+    el.querySelectorAll('[data-fw]').forEach((b) => (b.onclick = () => { const it = list.find((x) => x[0] === b.dataset.fw), c = NX.catalog.byId.get(it[0]);
+      const m = ui.modal(`<div class="row" style="align-items:flex-start;gap:22px;flex-wrap:wrap"><div id="fwImg" style="flex:1 1 380px;min-width:260px"></div><div style="flex:1 1 220px"><h2>${esc(L(c.title))}</h2><p class="muted">${esc(c.artist || '')}${c.date ? ' · ' + esc(c.date) : ''}</p>
+        <dl>${it[1] ? `<dt>${L({ es: 'Su puzle más grande', en: 'Their biggest puzzle' })}</dt><dd>${it[1]} ${t('pieces')}</dd>` : ''}${it[2] ? `<dt>${L({ es: 'Su mejor tiempo', en: 'Their best time' })}</dt><dd>${NX.fmtTime(it[2])}</dd>` : ''}${it[3] ? `<dt>${L({ es: 'Montado por primera vez', en: 'First completed' })}</dt><dd>${esc(new Date(it[3] + 'T12:00:00').toLocaleDateString(NX.i18n.lang))}</dd>` : ''}
+        <dt>${L({ es: '¿La tienes?', en: 'Do you have it?' })}</dt><dd>${NX.profile.get().cards[c.id] ? L({ es: 'Sí, está en tu álbum', en: 'Yes, it is in your album' }) : L({ es: 'Todavía no', en: 'Not yet' })}</dd></dl></div></div><div class="acts"><button class="btn pri" id="fwX">${t('close')}</button></div>`, { wide: true });
+      (async () => { try { const ar = await NX.catalog.aspect(c.src), W = 760, H = Math.round(W / ar); const r = await NX.catalog.render(c.src, W, H); r.style.cssText = 'width:100%;height:auto;border-radius:8px;display:block'; m.querySelector('#fwImg').appendChild(r); } catch (e) {} })();
+      m.querySelector('#fwX').onclick = ui.closeModal; }));
+    el.querySelector('#mPrev').onclick = () => { viewIdx--; NX.audio.play('page'); friendWall(el); };
+    el.querySelector('#mNext').onclick = () => { viewIdx++; NX.audio.play('page'); friendWall(el); };
+    el.querySelector('#fwBack').onclick = () => { viewing = null; ui.go(viewFrom || 'multi'); };
+    el.querySelector('#fwMine').onclick = () => { viewing = null; mMode = 'mine'; ui.go('museum', 'mine'); };
+  }
   /* Tus puzles montados: cada carta que has completado al menos una vez, de la más reciente a la más antigua */
   const myWorks = () => { const P = NX.profile.get(); return NX.catalog.cards.filter((c) => P.cards[c.id] && P.cards[c.id].restored).sort((a, b) => P.cards[b.id].restored - P.cards[a.id].restored); };
   ui.register('museum', {
     music: 'galeria', amb: 'museo',
     show(el, arg) {
-      if (arg === 'mine' || arg === 'master') mMode = arg;
+      if (arg === 'mine' || arg === 'master') { mMode = arg; viewing = null; }
+      if (arg && typeof arg === 'object' && arg.gal) { viewing = arg; viewIdx = 0; viewFrom = ui.prev !== 'museum' ? ui.prev : viewFrom; }
+      else if (!arg && ui.prev !== 'museum') viewing = null; // desde el menú siempre se abre la tuya
+      if (viewing) return friendWall(el);
       const P = NX.profile.get(), full = !!(P.campaign.galeria || {}).restored, restored = Object.keys(P.museum).length, mine = myWorks();
       const tabs = `<div class="mtabs"><button class="pill ${mMode === 'mine' ? 'on' : ''}" data-mm="mine">${L({ es: 'Tus puzles', en: 'Your puzzles' })} · ${mine.length}</button><button class="pill ${mMode === 'master' ? 'on' : ''}" data-mm="master">${L({ es: 'Obras maestras', en: 'Masterpieces' })} · ${restored}/${NX.MUSEUM.length}</button></div>`;
       let wall, head, rooms, idx, roomName, open = true;

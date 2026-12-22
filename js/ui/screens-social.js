@@ -304,6 +304,8 @@
     const skinImg = (NX.brand.SKIN_IMG || {})[/^[a-z]{2,12}$/.test(c.skin || '') ? c.skin : 'indigo'] || NX.brand.SKIN_IMG.indigo, fc = ui.FRAME_COL[c.frame] || ui.FRAME_COL.bronce;
     const stat = (v, l) => `<div><b>${esc(String(v))}</b><small>${esc(l)}</small></div>`;
     const thisSeason = c.season === NX.SEASON.key();
+    const gal = me ? null : (Array.isArray(c.gal) ? c.gal : []);
+    const galN = me ? NX.catalog.cards.filter((x) => NX.profile.get().cards[x.id] && NX.profile.get().cards[x.id].restored).length : (c.galN || (gal || []).length);
     const b = ui.modal(`<div class="pc">
       <div class="pc-fig" style="--fc:${fc.startsWith('conic') ? '#b88cff' : fc}"><img src="${skinImg}" alt=""></div>
       <div class="pc-main"><h2>${esc(nm)}</h2>${c.title && NX.profile.TITLES[c.title] ? `<p class="gold pc-title">${esc(L(NX.profile.TITLES[c.title]))}</p>` : ''}
@@ -311,8 +313,9 @@
         <div class="pc-stats">${stat(c.done || 0, L({ es: 'puzles', en: 'puzzles' }))}${stat((c.worlds || 0) + '/12', L({ es: 'mundos', en: 'worlds' }))}${stat(c.cards || 0, L({ es: 'cartas', en: 'cards' }))}${stat(c.dailyBest ? NX.fmtTime(c.dailyBest) : '—', L({ es: 'récord del diario', en: 'daily record' }))}${stat(c.streak || 0, L({ es: 'mejor racha', en: 'best streak' }))}${stat(thisSeason ? c.pass || 0 : 0, L({ es: 'nivel de temporada', en: 'season level' }))}</div>
         <h3>${L({ es: 'Escaparate', en: 'Showcase' })}</h3>
         <div class="pc-show">${show.length ? show.map((x) => { const cc = NX.catalog.byId.get(x); return `<div class="pc-card" style="--rc:var(--r-${['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'][cc.rar]})"><span data-thumb="${esc(x)}"></span><b>${esc(L(cc.title))}</b><small>${t('r' + cc.rar)}</small></div>`; }).join('') : `<p class="muted" style="font-size:14px">${me ? L({ es: 'Aún no has elegido tus cartas. Hazlo en Multijugador → Perfil.', en: 'You have not picked your cards yet. Do it in Multiplayer → Profile.' }) : L({ es: 'Aún no ha elegido sus cartas favoritas.', en: 'No favourite cards picked yet.' })}</p>`}</div>
-      </div></div><div class="acts"><button class="btn pri" id="pcX">${t('close')}</button></div>`, { wide: true, cls: 'pcbox' });
+      </div></div><div class="acts"><button class="btn" id="pcGal" ${galN ? '' : 'disabled'}>${me ? L({ es: 'Ver mi galería', en: 'See my gallery' }) : L({ es: 'Ver su galería', en: 'See their gallery' })} · ${galN}</button><button class="btn pri" id="pcX">${t('close')}</button></div>`, { wide: true, cls: 'pcbox' });
     ui.thumbs(b); b.querySelector('#pcX').onclick = ui.closeModal;
+    b.querySelector('#pcGal').onclick = () => { ui.closeModal(); if (me) ui.go('museum', 'mine'); else ui.go('museum', { gal, galN, name: nm, id }); };
   };
   async function friends(box) {
     if (!NX.backend.can('db') || !NX.backend.uid) { box.innerHTML = unavailable(); return; }

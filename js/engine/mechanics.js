@@ -101,19 +101,26 @@
        como si ya estuvieran montadas. No se pueden mover hasta cortar la liana con un toque. */
     enredaderas(e, st) {
       let ties = st && st.ties ? st.ties.map((x) => x.slice()) : null;
-      if (!ties) {
-        ties = []; const r = NX.rng((e.cfg.seed ^ 0x1ea7) >>> 0);
-        const singles = [...e.groups.values()].filter((g) => g.ids.length === 1 && !g.locked && g.tray < 0).map((g) => g.ids[0]);
+      // ata «want» pares de piezas sueltas que no van juntas: la segunda se pega al lado de la primera
+      const grow = (want, r, fx) => {
+        const busy = new Set(ties.flat()), made = [];
+        const singles = [...e.groups.values()].filter((g) => g.ids.length === 1 && !g.locked && g.tray < 0 && !(e.drag && e.drag.items && e.drag.items.some((it) => it.g === g)) && !busy.has(g.ids[0])).map((g) => g.ids[0]);
         for (let i = singles.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [singles[i], singles[j]] = [singles[j], singles[i]]; }
-        const want = Math.max(2, Math.round(singles.length * (0.06 + 0.06 * lvl(e)))), used = new Set();
+        const used = new Set();
         for (const a of singles) {
-          if (ties.length >= want) break; if (used.has(a)) continue;
+          if (made.length >= want) break; if (used.has(a)) continue;
           const pa = e.pieces[a], b = singles.find((x) => !used.has(x) && x !== a && Math.abs(e.pieces[x].c - pa.c) + Math.abs(e.pieces[x].r - pa.r) > 2);
-          if (b == null) continue; used.add(a); used.add(b); ties.push([a, b]);
+          if (b == null) continue; used.add(a); used.add(b); ties.push([a, b]); made.push([a, b]);
           const ga = e.groups.get(e.pieces[a].g), gb = e.groups.get(e.pieces[b].g), [cx, cy] = e._center(ga);
           e._placeCenter(gb, cx + e.s * 1.02, cy); gb.rot = ga.rot;
+          if (fx) { const t = now(); for (let k = 0; k < 10; k++) { const ang = Math.random() * TAU, v = 0.4 + Math.random() * 0.8; e.effects.push({ type: 'p', shape: 'petal', x: cx + e.s * 0.5, y: cy, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v - 0.4, grav: 0.8, t0: t, dur: 900, size: e.s * 0.07, color: k % 2 ? '#7cc243' : '#b6e86f' }); } }
         }
-      }
+        return made.length;
+      };
+      if (!ties) { ties = []; const singles = [...e.groups.values()].filter((g) => g.ids.length === 1 && !g.locked && g.tray < 0).length; grow(Math.max(2, Math.round(singles * (0.06 + 0.06 * lvl(e)))), NX.rng((e.cfg.seed ^ 0x1ea7) >>> 0), false); }
+      // dificultad: cada cierto tiempo la selva vuelve a crecer y ata de 2 en 2 otras piezas sueltas
+      const L0 = lvl(e), regrow = every(42000 - 16000 * L0, 60000 - 20000 * L0, 30000 - 8000 * L0), rr = NX.rng((e.cfg.seed ^ 0x5e1) >>> 0);
+      let calm = 0;
       const tied = () => new Set(ties.flat());
       const cut = (id) => {
         const i = ties.findIndex((x) => x.includes(id)); if (i < 0) return false;
@@ -124,8 +131,16 @@
       };
       return {
         count: () => ties.length,
-        power() { if (!ties.length) return false; while (ties.length) cut(ties[0][0]); return true; },
+        power() { if (!ties.length) return false; while (ties.length) cut(ties[0][0]); calm = now() + 90000; return true; }, // la hoz también frena la selva un rato
         canPick: (g) => !g.ids.some((id) => tied().has(id)),
+        tick(t) {
+          if (t < calm || e.completed) { regrow(t); return false; }
+          if (!regrow(t)) return false;
+          const loose = [...e.groups.values()].filter((g) => g.ids.length === 1 && !g.locked && g.tray < 0).length;
+          if (loose < 6 || ties.length >= 3 + Math.round(4 * L0)) return false; // nunca ahoga la mesa
+          if (grow(2 + Math.round(rr() * (1 + 2 * L0)), rr, true)) { say(e, 'vines'); e.dirty = true; return true; }
+          return false;
+        },
         tap(g, p) { cut(tied().has(p.id) ? p.id : g.ids.find((i) => tied().has(i))); },
         overlay(ctx) {
           if (!ties.length) return;
@@ -598,7 +613,7 @@
     destellos: { icon: '✦', name: L('Destellos', 'Glints'), desc: L('De vez en cuando brillan dos piezas que encajan entre sí.', 'Every so often two pieces that fit together sparkle.') },
     faroles: { icon: '♨', name: L('Farolillos', 'Paper lanterns'), desc: L('Algunas piezas cuelgan de un farol que sube despacio por la mesa. Toca el farol para soltar la pieza.', 'Some pieces hang from a lantern drifting slowly up the table. Tap the lantern to release the piece.') },
     nieve: { icon: '❅', name: L('Nevada', 'Snowfall'), desc: L('Algunas piezas llegan tapadas por la nieve: cógelas y sacúdelas para limpiarlas.', 'Some pieces arrive covered in snow: pick them up and shake them to clean them.') },
-    enredaderas: { icon: '❦', name: L('Enredaderas', 'Vines'), desc: L('Unas lianas atan pares de piezas que no van juntas, como si ya estuvieran montadas. Toca la liana para cortarla.', 'Vines tie together pairs of pieces that do not belong together, as if already joined. Tap the vine to cut it.') },
+    enredaderas: { icon: '❦', name: L('Enredaderas', 'Vines'), desc: L('Unas lianas atan pares de piezas que no van juntas, como si ya estuvieran montadas. Toca la liana para cortarla. Cada cierto tiempo la selva vuelve a crecer y ata otras piezas de dos en dos.', 'Vines tie together pairs of pieces that do not belong together, as if already joined. Tap the vine to cut it. Every so often the jungle grows back and ties other pieces in pairs.') },
     hologramas: { icon: '◫', name: L('Hologramas', 'Holograms'), desc: L('Hay piezas falsas en la mesa. Parpadean de vez en cuando; tócalas y se deshacen.', 'There are fake pieces on the table. They flicker now and then; tap them and they dissolve.') },
     bucle: { icon: '◷', name: L('Bucle temporal', 'Time loop'), desc: L('Algunas piezas se ven en otra época, envejecidas, hasta que las unes a una vecina.', 'Some pieces show another era, aged, until you join them to a neighbour.') },
     espejos: { icon: '◧', name: L('Espejos', 'Mirrors'), desc: L('Algunas piezas salen reflejadas y atrapadas en el espejo: tócalas para darles la vuelta.', 'Some pieces come out mirrored and trapped in the glass: tap them to turn them around.') },
@@ -653,7 +668,7 @@
     frostheim: [['hilda', L('El frío de la Fractura ha congelado parte del tapiz. Si una pieza está atrapada en hielo, golpéala tres veces y se soltará.', 'The cold of the Fracture froze part of the tapestry. If a piece is trapped in ice, strike it three times and it will break free.')], ['yggr', L('Tres golpes. Ni uno menos. El hielo de aquí es antiguo.', 'Three strikes. Not one less. The ice here is old.')]],
     nocturnia: [['morvaine', L('En mi casa no hay luz, querido. Solo tu farol, y parpadea. Y cuidado con los espejos: algunas piezas se quedaron atrapadas dentro, del revés. Tócalas para sacarlas.', 'There is no light in my house, dear. Only your lantern, and it flickers. And mind the mirrors: some pieces got trapped inside, back to front. Tap them to set them free.')]],
     akharet: [['neferu', L('El desierto no se está quieto. Cuando oigas el viento, llegará arena que empujará las piezas sueltas. Las que ya hayas unido pesan más y aguantan.', 'The desert never stays still. When you hear the wind, sand will push the loose pieces. The ones you have joined are heavier and hold.')]],
-    sylvaria: [['pip', L('¡Ojo con las lianas! Atan piezas que no tienen nada que ver y las dejan juntas para engañarte. Si ves una liana, córtala con un toque.', 'Watch out for the vines! They tie pieces that have nothing to do with each other and leave them together to fool you. If you see a vine, cut it with a tap.')]],
+    sylvaria: [['pip', L('¡Ojo con las lianas! Atan piezas que no tienen nada que ver y las dejan juntas para engañarte. Si ves una liana, córtala con un toque. Y no te confíes: cada cierto tiempo la selva vuelve a crecer.', 'Watch out for the vines! They tie pieces that have nothing to do with each other and leave them together to fool you. If you see a vine, cut it with a tap. And stay alert: every so often the jungle grows back.')]],
     neon: [['kaito', L('La ciudad está llena de hologramas, también en tu mesa: piezas que no existen. Se delatan con un parpadeo. Tócalas y desaparecen.', 'The city is full of holograms, on your table too: pieces that do not exist. A flicker gives them away. Tap them and they vanish.')]],
     abismo: [['marea', L('Aquí abajo todo flota en la corriente, también tus piezas. Las sueltas giran despacio alrededor del marco. Atrápalas al pasar.', 'Down here everything drifts in the current, your pieces too. Loose ones slowly circle the frame. Catch them as they pass.')]],
     eldoria: [['calder', L('Ignar vigila sus tierras desde el cielo. Cuando lo veas pasar, la franja que cruce quedará chamuscada un rato. Une esas piezas y se limpiarán.', 'Ignar watches his lands from the sky. When you see him pass, the strip he crosses stays scorched for a while. Join those pieces and they will clean up.')]],

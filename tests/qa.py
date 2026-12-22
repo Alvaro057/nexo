@@ -593,6 +593,23 @@ async def t_season(b):
     await pg.evaluate("NX.screens.settings()"); await pg.wait_for_timeout(800)
     txt = await pg.inner_text('#s_push')
     check('Ajustes: bloque de avisos (explica si este navegador no puede)', len(txt.strip()) > 10, txt)
+    # galería de otro jugador (amigo o clasificación)
+    await pg.evaluate("NX.ui.go('menu',null,{instant:true})"); await pg.wait_for_timeout(400)
+    gv = await pg.evaluate("""(async()=>{const ids=NX.catalog.cards.filter(c=>!c.daily).slice(0,6).map(c=>c.id);await NX.ui.go('museum',{gal:[[ids[0],100,95000,'2026-12-20'],[ids[1],200,0,'2026-12-19'],[ids[2],50,40000,''],[ids[3],25,0,''],[ids[4],12,0,''],['no-existe',1,1,'']],galN:9,name:'Ana',id:'u1'},{instant:true});
+      await new Promise(r=>setTimeout(r,900));const n1=document.querySelectorAll('#v-museum [data-fw]').length;document.querySelector('#mNext').click();await new Promise(r=>setTimeout(r,500));
+      const n2=document.querySelectorAll('#v-museum [data-fw]').length;const h=document.querySelector('#v-museum .mhead h1').textContent;document.querySelector('[data-fw]').click();await new Promise(r=>setTimeout(r,500));
+      const modal=!!document.querySelector('#modal:not(.hide) #fwImg');NX.ui.closeModal();document.querySelector('#fwBack').click();await new Promise(r=>setTimeout(r,500));const back=NX.ui.cur;
+      await NX.ui.go('museum',null,{instant:true});const mine=!document.querySelector('#fwBack');return {n1,n2,h,modal,back,mine}})()""")
+    check('Galería de otro jugador: sus puzles por paredes, ficha de cada uno y vuelta atrás', gv['n1'] == 4 and gv['n2'] == 1 and 'Ana' in gv['h'] and gv['modal'] and gv['back'] == 'menu' and gv['mine'], gv)
+    # Sylvaria: la selva vuelve a crecer y ata piezas de dos en dos
+    await pg.evaluate("NX.ui.go('menu',null,{instant:true})")
+    await pg.evaluate("""(async()=>{const c=NX.catalog.byId.get('a:navidad-aldea.jpg');const cfg=await NX.game.make({mode:'campaign',key:'t:syl',n:100,mods:{},mech:NX.MECH.forPuzzle('sylvaria',2),src:c.src,seed:9,title:'s',card:c.id,world:'sylvaria',k:2,back:'menu',id:'t:syl'});NX.game.start(cfg,null)})()""")
+    await ready(pg); await pg.wait_for_timeout(500)
+    vr = await pg.evaluate("""(()=>{const e=T.E(),m=e.mech.parts[0];const n0=m.count();m.power();const n1=m.count();m.tick(performance.now()+200000);const n2=m.count();
+      e.mech.parts[0].tick(performance.now()+400000);const n3=m.count();const pairs=m.save().ties;const ok=pairs.every(([a,b])=>{const A=e.pieces[a],B=e.pieces[b];return Math.abs(A.c-B.c)+Math.abs(A.r-B.r)>2});
+      const g=e.groups.get(e.pieces[pairs[0][0]].g);const locked=!m.canPick(g);return {n0,n1,n2,n3,ok,locked}})()""")
+    check('Sylvaria: cada cierto tiempo la selva vuelve a atar piezas de 2 en 2 (piezas que no van juntas)', vr['n0'] > 0 and vr['n1'] == 0 and vr['n3'] >= 2 and vr['ok'] and vr['locked'], vr)
+    await pg.evaluate("NX.game.exit(true,'menu')"); await pg.wait_for_timeout(400)
     check('Pase, perfil y avisos sin errores', not pg.errs, pg.errs)
     await pg.context.close()
 

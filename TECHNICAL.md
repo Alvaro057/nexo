@@ -199,3 +199,20 @@ Se ha probado con el motor de Safari (WebKit) en un iPad Pro 11 en horizontal y 
 - **Memoria.** Un puzle de 6000 piezas ocupa unos 110 MB en lienzos, dentro del margen de un iPad.
 
 La prueba `tests/qa.py ipad` lo comprueba con el motor de Safari.
+
+## Galería de otros jugadores
+
+La tarjeta pública de cada jugador (`profiles.card.gal`) guarda sus 60 últimos puzles montados: carta, piezas, mejor tiempo y día. Al pulsar el nombre de un amigo, de alguien de la clasificación o de un jugador de la sala, su tarjeta tiene el botón «Ver su galería».
+
+- **Qué se ve.** Sus puzles colgados por paredes en el museo, solo para mirar.
+- **Ficha de cada cuadro.** Muestra su puzle más grande, su mejor tiempo, cuándo lo montó y si tú también tienes esa carta.
+- **Botones.** «Volver» regresa a donde estabas y «Ver la mía» abre tu galería.
+
+## Sylvaria: la selva vuelve a crecer
+
+A la mecánica de las enredaderas se le suma una dificultad: cada cierto tiempo la selva vuelve a crecer y ata de dos en dos otras piezas sueltas que no van juntas. La segunda pieza se pega al lado de la primera, como si ya estuvieran montadas.
+
+- **Cada cuánto.** Entre 42 y 60 s en los primeros puzles del mundo, y entre 26 y 40 s en los últimos. El primer rebrote llega a los 22–30 s.
+- **Cuántas.** Cada rebrote ata de 2 a 5 pares de piezas.
+- **Límite.** Nunca hay más de 3 a 7 lianas a la vez, y nunca si quedan menos de 6 piezas sueltas.
+- **La Hoz.** Además de cortarlas todas, frena el rebrote 90 s.
