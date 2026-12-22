@@ -322,4 +322,4 @@ Siete ilustraciones creadas para el proyecto por su autor (generadas con ChatGPT
 
 - `assets/art/pj-klaus.webp` y `assets/art/vesper-skin-solsticio.webp`: arte propio del proyecto para el evento Invierno del Nexo, generado por el autor con ChatGPT a partir de los prompts del documento de imágenes.
 - `assets/art/isla-navidad.webp`: isla del evento Invierno del Nexo, arte propio generado por el autor con ChatGPT.
-- `assets/art/diario-01.jpg` … `diario-20.jpg`: las 20 ilustraciones exclusivas del desafío diario, arte propio generado por el autor con ChatGPT.
+- `assets/art/diario-01.jpg` … `diario-27.jpg`: las 27 ilustraciones exclusivas del desafío diario, arte propio generado por el autor con ChatGPT.

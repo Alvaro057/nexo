@@ -11,6 +11,7 @@
   B.onChange = (f) => (B.ls.add(f), () => B.ls.delete(f));
   B.can = (what) => ({ rooms: B.status.room === 'ok', db: B.status.db === 'ok', auth: B.status.auth === 'ok' }[what]);
   B.verifies = () => B.kind === 'supabase';
+  B.sb = () => (B.kind === 'supabase' && typeof SB !== 'undefined' && SB.c && B.uid ? SB.c : null); // cliente de Supabase con sesión (o null)
 
   /* ---------- moderación de chat (cliente; en Supabase además lo aplica la base de datos) ---------- */
   const BAD = ['puta', 'puto', 'gilipollas', 'cabron', 'cabrón', 'maricon', 'maricón', 'zorra', 'subnormal', 'imbecil', 'imbécil', 'idiota', 'mierda', 'joder', 'coño', 'polla', 'retrasado', 'fuck', 'shit', 'bitch', 'asshole', 'cunt', 'dick', 'retard', 'faggot', 'nigger', 'nigga', 'whore', 'slut', 'bastard'];
@@ -71,6 +72,7 @@
       const s = await PF.db.collection('scores').limit(1000).get();
       return s.docs.filter((d) => d.exists).map((d) => ({ id: d.id, ...d.data(), verified: false }));
     },
+    async dailyBoard(day) { const rows = (await this.board()) || []; return rows.filter((r) => r.daily && r.daily[day]).sort((a, b) => a.daily[day] - b.daily[day]).slice(0, 10).map((r) => ({ id: r.id, nick: r.nick, ms: r.daily[day] })); },
     async startRun() { return { id: 'r' + Date.now().toString(36), at: Date.now(), local: true }; },
     async finishRun() { return { verified: false }; },
     async createRoom(code, data) { await PF.db.doc('rooms/' + code).set({ ...data, at: Date.now() }); },
@@ -157,11 +159,12 @@
       if (error) throw error; return data;
     },
     async finishRun(run, stats) {
-      const { data, error } = await SB.c.functions.invoke('run-finish', { body: { run_id: run.id, token: run.token, moves: stats.moves, links: stats.links, client_ms: stats.ms, nick: stats.nick } });
+      const { data, error } = await SB.c.functions.invoke('run-finish', { body: { run_id: run.id, token: run.token, moves: stats.moves, links: stats.links, jt: stats.jt || [], client_ms: stats.ms, nick: stats.nick } });
       if (error) return { verified: false, error: String(error.message || error) };
       return data;
     },
     async submitScore() { return { ok: true, verified: true }; },
+    async dailyBoard(day) { const { data } = await SB.c.from('board_daily').select('*').eq('day', day).order('ms', { ascending: true }).limit(10); return (data || []).map((r) => ({ id: r.user_id, nick: r.name, ms: r.ms })); },
     async board(scope) {
       const view = scope === 'week' ? 'board_week' : 'board_all';
       const { data } = await SB.c.from(view).select('*').limit(200);
@@ -237,7 +240,7 @@
     return B.kind;
   };
   const need = (f) => (...a) => (A && A[f] ? A[f](...a) : Promise.resolve(null));
-  for (const f of ['names', 'setCard', 'getCards', 'board', 'createRoom', 'joinRoom', 'report', 'invite', 'inbox', 'signInEmail', 'signOut', 'listRooms', 'deleteRoom']) B[f] = need(f);
+  for (const f of ['names', 'setCard', 'getCards', 'board', 'createRoom', 'joinRoom', 'report', 'invite', 'inbox', 'signInEmail', 'signOut', 'listRooms', 'deleteRoom', 'dailyBoard']) B[f] = need(f);
   B.names = async (ids) => (A ? A.names(ids) : {});
   B.startRun = async (cfg) => { try { return A ? await A.startRun(cfg) : { id: 'l' + Date.now(), local: true }; } catch (e) { return { id: 'l' + Date.now(), local: true, err: String(e.message || e) }; } };
   B.finishRun = async (run, stats) => { if (!A || !run || run.local) return { verified: false }; try { return await A.finishRun(run, stats); } catch (e) { return { verified: false }; } };
@@ -295,7 +298,9 @@
   async function pushCard() {
     if (!A || !B.uid) return;
     const P = NX.profile.get(), li = NX.profile.levelInfo();
-    const card = { name: (P.name || '').slice(0, 24), lvl: li.L, title: P.equip.title, skin: P.equip.skin, frame: P.equip.frame, aura: P.equip.aura, done: P.stats.completed, cards: Object.keys(P.cards).length, worlds: Object.values(P.campaign).filter((w) => w.restored).length };
+    const dly = Object.values(P.daily || {}).map((d) => d && d.ms).filter((x) => x > 0), pass = NX.profile.pass();
+    const card = { name: (P.name || '').slice(0, 24), lvl: li.L, title: P.equip.title, skin: P.equip.skin, frame: P.equip.frame, aura: P.equip.aura, done: P.stats.completed, cards: Object.keys(P.cards).length, worlds: NX.WORLDS.filter((w) => (P.campaign[w.id] || {}).restored).length,
+      show: (P.showcase || []).filter((id) => P.cards[id]).slice(0, 3), dailyBest: dly.length ? Math.min(...dly) : 0, streak: (P.streak && P.streak.best) || 0, pass: pass.lv, season: pass.s, museum: Object.keys(P.museum || {}).length, links: P.stats.links || 0 };
     try { await A.setCard(card); } catch (e) {}
   }
   B.pushCard = NX.debounce(pushCard, 4000);

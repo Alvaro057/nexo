@@ -1,7 +1,7 @@
 // NEXO · run-finish: valida el final de una partida y, si es verosímil, la puntúa en la clasificación.
 // Validación: token de un solo uso, mismo usuario, tiempo medido por el servidor ≥ mínimo humano para esas piezas,
-// tiempo declarado coherente con el del servidor y número de movimientos suficiente.
-import { admin, cors, json, minMs, sha256, userOf, weekKey } from '../_shared/common.ts';
+// tiempo declarado coherente con el del servidor, movimientos suficientes y línea de tiempo de uniones humana.
+import { admin, checkTimeline, cors, json, minMs, sha256, userOf, weekKey } from '../_shared/common.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -24,6 +24,9 @@ Deno.serve(async (req) => {
   if (clientMs < floor * 0.8) reasons.push('tiempo declarado imposible');
   if (clientMs > serverMs + 5000) reasons.push('tiempo declarado mayor que el real');
   if (moves < Math.ceil(n / 12)) reasons.push('movimientos insuficientes');
+  reasons.push(...checkTimeline(b.jt, n, clientMs));
+  if (run.mode === 'daily' && run.puzzle !== 'daily:' + run.daily) reasons.push('no es el puzle del día');
+  if (run.daily && Math.abs(Date.parse(run.daily + 'T12:00:00Z') - Date.parse(run.started_at)) > 36 * 3600e3) reasons.push('desafío de otro día');
   const verified = reasons.length === 0;
   const ms = Math.max(floor, Math.min(clientMs || serverMs, serverMs));
   const points = verified && run.mode !== 'zen' && run.mode !== 'coop' ? Math.round(15 + n * 2.1) : 0;

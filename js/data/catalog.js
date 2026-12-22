@@ -35,6 +35,8 @@
   const EXTRA = { gotico: ['nocturnia-bocklin-2', 'nocturnia-ruinas-3', 'nocturnia-ruinas-2', 'santuario-piranesi-2'], fantastico: ['vacio-redon-1', 'surreal-redon-1', 'vacio-pilares-1'], renacentista: ['surreal-bosch-2'], oleo: ['frostheim-bierstadt-1', 'abismo-aivazovsky-1', 'abismo-gulf-1'], realista: ['frostheim-bierstadt-2', 'sylvaria-met-1'] };
   const EVENTS = {
     navidad: { name: L('Invierno del Nexo', 'Nexus Winter'), from: [12, 1], to: [1, 6] },
+    // art: false → el evento existe en el código pero no se abre hasta que llegan sus ilustraciones
+    faroles: { name: L('Festival de los Faroles', 'Festival of Lanterns'), from: [1, 7], to: [2, 21], art: false },
     halloween: { name: L('Noche de las Sombras', 'Night of Shadows'), from: [10, 15], to: [11, 2] },
     verano: { name: L('Verano Eterno', 'Endless Summer'), from: [6, 21], to: [9, 15] },
   };
@@ -63,8 +65,24 @@
     [L('Puerto dorado bajo las glicinas', 'Golden harbour under the wisteria'), 4],
     [L('Jardín japonés en flor', 'Japanese garden in bloom'), 2],
     [L('Faro costero al atardecer', 'Coastal lighthouse at sunset'), 1],
+    [L('Reino helado de cristal', 'Frozen crystal kingdom'), 4],
+    [L('Observatorio bajo la aurora', 'Observatory under the aurora'), 4],
+    [L('Biblioteca del saber eterno', 'Library of eternal knowledge'), 5],
+    [L('Ruinas sumergidas de la Atlántida', 'Sunken ruins of Atlantis'), 4],
+    [L('Aldea japonesa entre cerezos', 'Japanese village among cherry trees'), 3],
+    [L('Cavernas de cristal', 'Crystal caverns'), 3],
+    [L('Jardín de rosas del palacio', 'Palace rose garden'), 3],
   ];
   C.EVENT_ART = {
+    faroles: [
+      ['faroles-rio.jpg', L('El río de los deseos', 'The river of wishes'), 0],
+      ['faroles-puente.jpg', L('El puente de los mil faroles', 'The bridge of a thousand lanterns'), 1],
+      ['faroles-mercado.jpg', L('El mercado nocturno', 'The night market'), 2],
+      ['faroles-barcas.jpg', L('Barcas de luz', 'Boats of light'), 2],
+      ['faroles-taller.jpg', L('El taller de la farolera', 'The lanternmaker’s workshop'), 3],
+      ['faroles-templo.jpg', L('El templo de la colina', 'The temple on the hill'), 3],
+      ['faroles-cielo.jpg', L('El cielo de los mil deseos', 'The sky of a thousand wishes'), 4],
+    ],
     navidad: [
       ['navidad-natividad.jpg', L('La primera Nochebuena', 'The first Christmas Eve'), 4],
       ['navidad-cabana.jpg', L('Navidad en la cabaña nevada', 'Christmas in the snowy cabin'), 2],
@@ -84,6 +102,7 @@
   C.activeEvent = function (d = new Date()) {
     const md = (d.getMonth() + 1) * 100 + d.getDate();
     for (const [id, e] of Object.entries(EVENTS)) {
+      if (e.art === false) continue;
       const a = e.from[0] * 100 + e.from[1], b = e.to[0] * 100 + e.to[1];
       if (a <= b ? md >= a && md <= b : md >= a || md <= b) return id;
     }
@@ -127,7 +146,7 @@
       add({ id: ref, src: C.ref(ref), title: p.title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar: p.rar, world: w.id, story: true, styles: ['fantastico'], coll: 'w:' + w.id, w: 1536, h: 1024, campaign: p.id });
     }
     // ilustraciones de los eventos
-    for (const [ev, list] of Object.entries(C.EVENT_ART)) for (const [file, title, rar] of list)
+    for (const [ev, list] of Object.entries(C.EVENT_ART)) if (EVENTS[ev] && EVENTS[ev].art !== false) for (const [file, title, rar] of list)
       add({ id: 'a:' + file, src: C.ref('a:' + file), title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar, event: ev, styles: ['fantastico'], coll: 'ev:' + ev, w: 1536, h: 1024 });
     // desafío diario
     C.DAILY_ART.forEach(([title, rar], i) => { const f = 'diario-' + String(i + 1).padStart(2, '0') + '.jpg'; add({ id: 'a:' + f, src: C.ref('a:' + f), title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar, daily: true, styles: ['fantastico'], coll: 'daily', w: 1536, h: 1024 }); });

@@ -221,6 +221,53 @@
 
     /* Nocturnia · Espejos: algunas piezas salen reflejadas, atrapadas en el espejo. No se pueden mover
        hasta darles la vuelta con un toque. */
+    /* Evento de los Faroles · Farolillos: algunas piezas cuelgan de un farol de papel que sube despacio por la mesa
+       (y vuelve a entrar por abajo). Mientras cuelgan no se pueden coger: toca el farol para soltarlo. */
+    faroles(e, st) {
+      const lan = new Set(st && st.lan ? st.lan : []);
+      if (!st) { const r = NX.rng((e.cfg.seed ^ 0xfa201) >>> 0); for (const g of e.groups.values()) if (g.ids.length === 1 && !g.locked && g.tray < 0 && r() < 0.16 + 0.12 * lvl(e)) lan.add(g.ids[0]); atLeast(e, lan, 2, e.cfg.seed ^ 0xfa2, (id) => lan.add(id)); }
+      let last = now(), lo = Infinity, hi = -Infinity;
+      for (const g of e.groups.values()) if (g.tray < 0 && !g.locked) { const [, y] = e._center(g); lo = Math.min(lo, y); hi = Math.max(hi, y); }
+      if (!isFinite(lo)) { lo = -e.s * 3; hi = e.H + e.s * 3; }
+      lo -= e.s * 1.5; hi += e.s * 1.5;
+      const sp = e.s * (0.05 + 0.05 * lvl(e)); // piezas por segundo
+      const free = (id) => { if (!lan.delete(id)) return; const [cx, cy] = e._pieceCenter(e.pieces[id]); e._burst(cx, cy - e.s * 0.6, true); e.effects.push({ type: 'ring', x: cx, y: cy - e.s * 0.6, t0: now(), dur: 520, color: '#ffb35c' }); say(e, 'reveal'); e.dirty = true; };
+      return {
+        count: () => lan.size,
+        power() { if (!lan.size) return false; for (const id of [...lan]) free(id); return true; },
+        canPick: (g) => !g.ids.some((id) => lan.has(id)),
+        tap(g, p) { free(lan.has(p.id) ? p.id : g.ids.find((i) => lan.has(i))); },
+        tick(t) {
+          const dt = Math.min(0.05, (t - last) / 1000); last = t; if (!lan.size) return false;
+          let moved = false;
+          for (const id of lan) {
+            const g = e.groups.get(e.pieces[id].g); if (!g || g.ids.length > 1 || !loose(e, g)) { if (g && g.ids.length > 1) lan.delete(id); continue; }
+            g.y -= sp * dt; g.x += Math.sin(t / 900 + id) * e.s * 0.04 * dt;
+            const [, cy] = e._center(g); if (cy < lo) g.y += hi - lo; // sale por arriba y vuelve a entrar por abajo
+            moved = true;
+          }
+          return moved;
+        },
+        decorate(ctx, p) {
+          if (!lan.has(p.id)) return;
+          const s = e.s, t = now() / 1000, sw = Math.sin(t * 1.3 + p.id) * s * 0.04;
+          ctx.save(); ctx.translate(p.c * s + s / 2 + sw, p.r * s - s * 0.05);
+          // hilo
+          ctx.strokeStyle = 'rgba(255,220,170,.8)'; ctx.lineWidth = Math.max(1, s * 0.02); ctx.beginPath(); ctx.moveTo(0, s * 0.25); ctx.lineTo(-sw, -s * 0.15); ctx.stroke();
+          // farol de papel con luz cálida
+          const fl = 0.85 + 0.15 * Math.sin(t * 7 + p.id * 3), W = s * 0.52, H = s * 0.62, y0 = -s * 0.15 - H;
+          const glow = ctx.createRadialGradient(0, y0 + H / 2, 0, 0, y0 + H / 2, s * 0.75); glow.addColorStop(0, `rgba(255,170,70,${0.45 * fl})`); glow.addColorStop(1, 'rgba(255,170,70,0)');
+          ctx.fillStyle = glow; ctx.fillRect(-s, y0 - s * 0.4, s * 2, s * 1.6);
+          const body = ctx.createLinearGradient(-W / 2, 0, W / 2, 0); body.addColorStop(0, '#b3261e'); body.addColorStop(0.5, `rgb(${Math.round(255 * fl)},${Math.round(120 * fl)},50)`); body.addColorStop(1, '#a1221b');
+          ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(0, y0 + H / 2, W / 2, H / 2, 0, 0, TAU); ctx.fill();
+          ctx.strokeStyle = 'rgba(80,10,10,.55)'; ctx.lineWidth = Math.max(1, s * 0.015);
+          for (const k of [-0.25, 0, 0.25]) { ctx.beginPath(); ctx.ellipse(0, y0 + H / 2, Math.abs(W / 2 * (k * 2 || 0.001)) + 0.1, H / 2, 0, 0, TAU); ctx.stroke(); }
+          ctx.fillStyle = '#2b1a10'; ctx.fillRect(-W * 0.3, y0 - s * 0.04, W * 0.6, s * 0.06); ctx.fillRect(-W * 0.3, y0 + H - s * 0.02, W * 0.6, s * 0.06);
+          ctx.restore();
+        },
+        save: () => ({ lan: [...lan] }),
+      };
+    },
     espejos(e, st) {
       const mir = new Set(st && st.mir ? st.mir : []);
       if (!st) { const r = NX.rng((e.cfg.seed ^ 0x3333) >>> 0); for (const g of e.groups.values()) if (g.ids.length === 1 && !g.locked && g.tray < 0 && r() < 0.1 + 0.1 * lvl(e)) mir.add(g.ids[0]); atLeast(e, mir, 2, e.cfg.seed ^ 0x313, (id) => mir.add(id)); }
@@ -549,6 +596,7 @@
   const L = (es, en) => ({ es, en });
   const INFO = {
     destellos: { icon: '✦', name: L('Destellos', 'Glints'), desc: L('De vez en cuando brillan dos piezas que encajan entre sí.', 'Every so often two pieces that fit together sparkle.') },
+    faroles: { icon: '♨', name: L('Farolillos', 'Paper lanterns'), desc: L('Algunas piezas cuelgan de un farol que sube despacio por la mesa. Toca el farol para soltar la pieza.', 'Some pieces hang from a lantern drifting slowly up the table. Tap the lantern to release the piece.') },
     nieve: { icon: '❅', name: L('Nevada', 'Snowfall'), desc: L('Algunas piezas llegan tapadas por la nieve: cógelas y sacúdelas para limpiarlas.', 'Some pieces arrive covered in snow: pick them up and shake them to clean them.') },
     enredaderas: { icon: '❦', name: L('Enredaderas', 'Vines'), desc: L('Unas lianas atan pares de piezas que no van juntas, como si ya estuvieran montadas. Toca la liana para cortarla.', 'Vines tie together pairs of pieces that do not belong together, as if already joined. Tap the vine to cut it.') },
     hologramas: { icon: '◫', name: L('Hologramas', 'Holograms'), desc: L('Hay piezas falsas en la mesa. Parpadean de vez en cuando; tócalas y se deshacen.', 'There are fake pieces on the table. They flicker now and then; tap them and they dissolve.') },
@@ -568,6 +616,7 @@
   /* Habilidades: se compran con monedas del juego y contrarrestan (o aprovechan) cada peculiaridad */
   const SKILLS = {
     destellos: { icon: '✦', price: 40, name: L('Llamada del Nexo', 'Call of the Nexus'), desc: L('Hace brillar al momento dos piezas que encajan entre sí.', 'Makes two pieces that fit together sparkle right now.') },
+    faroles: { icon: '✂', price: 60, name: L('Tijeras de papel', 'Paper scissors'), desc: L('Corta los hilos de todos los faroles de la mesa.', 'Cuts the strings of every lantern on the table.') },
     nieve: { icon: '♨', price: 70, name: L('Brasero', 'Brazier'), desc: L('Derrite la nieve de todas las piezas tapadas.', 'Melts the snow off every covered piece.') },
     enredaderas: { icon: '✂', price: 70, name: L('Hoz', 'Sickle'), desc: L('Corta todas las lianas de la mesa.', 'Cuts every vine on the table.') },
     hologramas: { icon: '⌖', price: 60, name: L('Escáner', 'Scanner'), desc: L('Borra todos los hologramas de la mesa.', 'Wipes every hologram off the table.') },
@@ -585,7 +634,7 @@
     ingravidez: { icon: '⊕', price: 50, name: L('Gravedad', 'Gravity'), desc: L('Frena las piezas que flotan y anula la ingravidez durante 90 segundos.', 'Stops floating pieces and cancels zero gravity for 90 seconds.') },
   };
   /* mecánica de cada mundo; El Vacío repasa todas las anteriores, una por puzle */
-  const WORLD = { 'ev-navidad': 'nieve', santuario: 'destellos', frostheim: 'hielo', nocturnia: ['apagon', 'espejos'], akharet: 'arena', sylvaria: 'enredaderas', neon: 'hologramas', abismo: 'corriente', eldoria: 'dragon', cronopolis: 'bucle', galeria: 'gris', cosmos: 'ingravidez' };
+  const WORLD = { 'ev-navidad': 'nieve', 'ev-faroles': 'faroles', santuario: 'destellos', frostheim: 'hielo', nocturnia: ['apagon', 'espejos'], akharet: 'arena', sylvaria: 'enredaderas', neon: 'hologramas', abismo: 'corriente', eldoria: 'dragon', cronopolis: 'bucle', galeria: 'gris', cosmos: 'ingravidez' };
   // cada puzle de El Vacío junta dos mundos (como su ilustración) y sus dos peculiaridades;
   // la Primera Imagen reúne el color perdido de la Galería, la corriente del Abismo y los destellos del Santuario
   const VACIO = [['hielo', 'apagon'], ['arena', 'enredaderas'], ['hologramas', 'corriente'], ['dragon', 'bucle'], ['gris', 'espejos', 'destellos']];
@@ -598,6 +647,7 @@
 
   /* los personajes de cada mundo explican su peculiaridad, con su voz, antes del primer puzle */
   const TALK = {
+    'ev-faroles': [['lin', L('Esta noche los faroles tiran de algunas piezas hacia el cielo. Mientras cuelguen no las podrás coger: toca el farol y la pieza bajará a la mesa.', 'Tonight the lanterns are pulling some pieces up into the sky. While they hang you cannot pick them up: tap the lantern and the piece will drop to the table.')]],
     'ev-navidad': [['klaus', L('La nieve de este invierno no es normal: tapa algunas piezas y no deja ver su dibujo. Cógelas y sacúdelas bien, y la nieve caerá sola.', 'This winter’s snow is not normal: it covers some pieces and hides their picture. Pick them up and give them a good shake, and the snow will fall off.')]],
     santuario: [['oren', L('Este lugar aún recuerda cómo era. Fíjate: a veces dos piezas que van juntas se encienden a la vez. Es el Nexo, echándote una mano.', 'This place still remembers how it was. Look: sometimes two pieces that belong together light up at once. That is the Nexus, lending you a hand.')]],
     frostheim: [['hilda', L('El frío de la Fractura ha congelado parte del tapiz. Si una pieza está atrapada en hielo, golpéala tres veces y se soltará.', 'The cold of the Fracture froze part of the tapestry. If a piece is trapped in ice, strike it three times and it will break free.')], ['yggr', L('Tres golpes. Ni uno menos. El hielo de aquí es antiguo.', 'Three strikes. Not one less. The ice here is old.')]],

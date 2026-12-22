@@ -76,6 +76,11 @@
     { id: 'fx:chispas', kind: 'fx', key: 'chispas', name: L('Chispas de forja', 'Forge sparks'), coins: 450 },
     { id: 'fx:estrellas', kind: 'fx', key: 'estrellas', name: L('Estrellas', 'Stars'), coins: 600 },
     { id: 'fx:confeti', kind: 'fx', key: 'confeti', name: L('Confeti', 'Confetti'), shards: 45 },
+    // exclusivos del pase de temporada (nivel 20: marco; nivel 30: aura)
+    ...NX.SEASON.THEMES.flatMap((th) => [
+      { id: 'frame:temp-' + th.id, kind: 'frame', key: 'temp-' + th.id, name: { es: 'Marco · ' + th.name.es, en: 'Frame · ' + th.name.en }, pass: th.id },
+      { id: 'aura:temp-' + th.id, kind: 'aura', key: 'temp-' + th.id, name: { es: 'Aura · ' + th.name.es, en: 'Aura · ' + th.name.en }, pass: th.id },
+    ]),
     { id: 'snd:madera', kind: 'snd', key: 'madera', name: L('Clic de madera', 'Wooden click'), free: true },
     { id: 'snd:suave', kind: 'snd', key: 'suave', name: L('Notas suaves', 'Soft notes'), coins: 200 },
     { id: 'snd:cristal', kind: 'snd', key: 'cristal', name: L('Campanas de cristal', 'Glass bells'), coins: 400 },
@@ -105,7 +110,8 @@
     COSMETICS.push({ id: 'music:' + w.id, kind: 'music', key: w.id, name: w.name, world: w.id, free: w.id === 'santuario' });
   });
   const TITLES = {
-    'title:novicio': L('Novicio de la Costura', 'Novice of the Seam'), 'title:solsticio': L('Guardián del Solsticio', 'Keeper of the Solstice'), 'title:farolero': L('Farolero del Nexo', 'Lamplighter of the Nexus'), 'title:archivista': L('Amigo del Archivista', 'Friend of the Archivist'), 'title:deshielo': L('Portador del deshielo', 'Bearer of the Thaw'),
+    ...Object.fromEntries(NX.SEASON.THEMES.map((th) => ['title:temp-' + th.id, th.title])),
+    'title:novicio': L('Novicio de la Costura', 'Novice of the Seam'), 'title:solsticio': L('Guardián del Solsticio', 'Keeper of the Solstice'), 'title:farolero': L('Farolero del Nexo', 'Lamplighter of the Nexus'), 'title:faroles': L('Alma del Festival', 'Soul of the Festival'), 'title:deseo': L('Portador de deseos', 'Wish Bearer'), 'title:archivista': L('Amigo del Archivista', 'Friend of the Archivist'), 'title:deshielo': L('Portador del deshielo', 'Bearer of the Thaw'),
     'title:noctambulo': L('Noctámbulo', 'Night Wanderer'), 'title:escriba': L('Escriba del final', 'Scribe of the Ending'), 'title:jardinero': L('Jardinero de estaciones', 'Gardener of Seasons'),
     'title:hacker': L('Lector de memorias', 'Memory Reader'), 'title:abisal': L('Abisal', 'Abyssal'), 'title:caballero': L('Caballero sin castillo', 'Castleless Knight'),
     'title:relojero': L('Relojero', 'Clockmaker'), 'title:curador': L('Curador honorario', 'Honorary Curator'), 'title:navegante': L('Navegante de estrellas', 'Star Navigator'), 'title:legendario': L('El que eligió las grietas', 'The One Who Chose the Cracks'),
@@ -208,7 +214,27 @@
     if (rw.packs) for (const [t, n] of Object.entries(rw.packs)) { if (!n) continue; P.packs[t] = (P.packs[t] || 0) + n; got.push(['pack', t, n]); }
     if (rw.title && !P.titles.includes(rw.title)) { P.titles.push(rw.title); got.push(['title', rw.title]); }
     if (rw.card) { const c = addCard(rw.card); if (c) got.push(['card', rw.card, c.isNew]); }
+    if (rw.cos && !P.owned.includes(rw.cos) && COSMETICS.some((c) => c.id === rw.cos)) { P.owned.push(rw.cos); got.push(['cos', rw.cos]); }
     return got;
+  }
+  /* pase de temporada: suma PT y entrega al momento las recompensas de los niveles alcanzados */
+  function passState() {
+    const k = NX.SEASON.key();
+    if (!P.pass || P.pass.s !== k) P.pass = { s: k, pt: 0, lv: 0 };
+    return P.pass;
+  }
+  function passAdd(pts) {
+    const S = NX.SEASON, ps = passState(), ups = [];
+    if (!(pts > 0)) return ups;
+    ps.pt += Math.round(pts);
+    const target = Math.min(S.LEVELS, Math.floor(ps.pt / S.PER));
+    while (ps.lv < target) {
+      ps.lv++;
+      const r = { ...S.TRACK[ps.lv - 1] }, th = S.theme(ps.s);
+      if (r.ex) { if (r.ex === 'title') r.title = S.exId('title', th); else r.cos = S.exId(r.ex, th); delete r.ex; }
+      ups.push({ l: ps.lv, got: grant(r) });
+    }
+    return ups;
   }
   function addCard(id) {
     if (!NX.catalog.byId.has(id)) return null;
@@ -252,11 +278,12 @@
   const api = (NX.profile = {
     SIZES, SIZES_STD, RANKS, MODS, COSMETICS, TITLES, ACH, MISSIONS,
     get: () => P, save, on: (f) => (subs.add(f), () => subs.delete(f)),
+    pass: () => passState(), passAdd: (n) => { const u = passAdd(n); save(); return u; },
     level, rank: (l) => rankOf(l)[1], rankIdx: (l = level()) => RANKS.indexOf(rankOf(l)), xpFor, grant, addCard, checkAch, unlockCheck,
     levelInfo() { const l = level(), a = xpFor(l), b = xpFor(l + 1); return { L: l, rank: rankOf(l)[1], cur: P.xp - a, need: b - a, pct: (P.xp - a) / (b - a) }; },
     stage() { const n = NX.WORLDS.filter((w) => (P.campaign[w.id] || {}).restored).length; return Math.min(4, 1 + Math.floor(n / 3)); },
     missions() { rollMissions(); const m = (l) => l.map((x) => ({ ...x, def: mdef(x.id) })).filter((x) => x.def); return { daily: m(P.missions.daily), weekly: m(P.missions.weekly) }; },
-    claim(id) { const m = [...P.missions.daily, ...P.missions.weekly].find((x) => x.id === id), d = mdef(id); if (!m || !d || m.claimed || m.prog < d[3]) return null; m.claimed = true; const got = grant(d[4]); save(); return got; },
+    claim(id) { const m = [...P.missions.daily, ...P.missions.weekly].find((x) => x.id === id), d = mdef(id); if (!m || !d || m.claimed || m.prog < d[3]) return null; m.claimed = true; const got = grant(d[4]); passAdd(25); save(); return got; },
     /* habilidades contra las peculiaridades de los mundos (se compran solo con monedas del juego) */
     syncCampaignCards, dailyShop, forSale, SHOP_PRICE, ROTATING,
     skillCount: (id) => (P.skills && P.skills[id]) || 0,
@@ -305,9 +332,10 @@
       bump('complete'); bump('mode:' + info.mode); if (Object.values(mods).some(Boolean)) bump('mod'); if (sz >= 200) bump('size200');
       const lvl = level(), levelUps = [];
       for (let l = before + 1; l <= lvl; l++) { const rw = { packs: { restaurador: 1 } }; if (l % 5 === 0) rw.packs.legendario = 1; if (l % 3 === 0) rw.shards = 30; levelUps.push({ l, got: grant(rw) }); }
+      const passPts = NX.SEASON.pointsFor(info, n), passUps = passAdd(passPts);
       const ach = checkAch(), unlocked = unlockCheck();
       save();
-      return { got, xp: r.xp, coins: r.coins, shards: r.shards, packs: r.packs, bonus, card, levelUps, ach, unlocked, level: lvl };
+      return { got, xp: r.xp, coins: r.coins, shards: r.shards, packs: r.packs, bonus, card, levelUps, ach, unlocked, level: lvl, pass: { pts: passPts, ups: passUps, ...passState() } };
     },
     /* Campaña */
     world: (id) => P.campaign[id] || (P.campaign[id] = { done: [], side: {}, secret: false, restored: 0 }),

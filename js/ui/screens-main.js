@@ -28,7 +28,7 @@
         ['challenges', 'a:tile-desafios.jpg', dailyDone ? '✓' : L({ es: 'Diario', en: 'Daily' })],
         ['museum', 'a:tile-museo.jpg#0,60,1000,880', `${Object.values(P.cards).filter((c) => c.restored).length}`],
       ];
-      const dock = [['album', `${owned}/${NX.catalog.cards.length}`], ['packs', packsN ? String(packsN) : ''], ['custom', '']];
+      const ps = NX.profile.pass(), dock = [['album', `${owned}/${NX.catalog.cards.length}`], ['packs', packsN ? String(packsN) : ''], ['custom', ''], ['pass', (L({ es: 'Nv ', en: 'Lv ' })) + ps.lv]];
       el.innerHTML = `<div class="hub">
         <div class="hub-l">
           <div id="logoBox">${NX.brand.logo()}</div>
@@ -99,7 +99,7 @@
     for (const w of NX.WORLDS) { const c = NX.profile.get().campaign[w.id]; if (!c || !c.restored) return NX.profile.worldUnlocked(w.index) ? w : null; }
     return null;
   }
-  const LOCKS = { free: 1, challenges: 1, album: 1, packs: 1, custom: 1, museum: 2 };
+  const LOCKS = { free: 1, challenges: 1, album: 1, packs: 1, custom: 1, museum: 2, pass: 1 };
   function menuLocks(P) {
     const n = P.stats.completed || 0, out = {};
     for (const [k, need] of Object.entries(LOCKS)) if (n < need) out[k] = need === 1 ? L({ es: 'Se abre al completar tu primer puzle', en: 'Unlocks after your first puzzle' }) : L({ es: `Se abre al completar ${need} puzles`, en: `Unlocks after ${need} puzzles` });
@@ -114,7 +114,7 @@
       if (s) return NX.game.resume(s.id);
       const w = nextCampaign(); return ui.go(w ? 'world' : 'map', w && w.id);
     }
-    const map = { campaign: 'map', free: 'free', multi: 'multi', album: 'album', museum: 'museum', packs: 'packs', custom: 'custom', challenges: 'chal' };
+    const map = { campaign: 'map', free: 'free', multi: 'multi', album: 'album', museum: 'museum', packs: 'packs', custom: 'custom', challenges: 'chal', pass: 'pass' };
     if (k === 'settings') return S.settings();
     ui.go(map[k]);
   }
@@ -230,6 +230,7 @@
       const w = NX.world(id) || NX.WORLDS[0];
       if (w.event ? NX.catalog.activeEvent() !== w.event : !NX.profile.worldUnlocked(w.index)) return ui.go('map');
       const prevW = S.curWorld; S.curWorld = w;
+      if (prevW !== w) NX.log && NX.log.event('world', { w: w.id });
       const P = NX.profile.get(), c = NX.profile.world(w.id);
       if (w.event) { const sk = w.event + ':' + new Date(NX.catalog.eventEnds(w.event)).getFullYear(); if (c.season !== sk) { Object.assign(c, { done: [], side: {}, secret: false, restored: 0, season: sk }); NX.profile.save(); } }
       const firstVisit = !c.seenIntro, arriving = ui.prev !== 'world' || prevW !== w;
@@ -446,6 +447,8 @@
       ${B.kind === 'supabase' && !B.anonymous ? '' : `<div class="setRow"><span>${L({ es: 'Cuenta', en: 'Account' })}</span><span class="muted" style="text-align:right;font-size:14px">${svc}${B.status.sync === 'ok' ? ' · ' + L({ es: 'guardado en la nube', en: 'saved in the cloud' }) + ' ✓' : ''}</span></div>`}
       ${B.canLogin && (B.kind !== 'supabase' || B.anonymous) ? `<div class="setRow"><span>${L({ es: 'Guarda tu progreso en la nube y recupéralo en cualquier dispositivo', en: 'Save your progress in the cloud and get it back on any device' })}</span><button class="btn sm gbtn" id="s_google">${GLOGO}${L({ es: 'Continuar con Google', en: 'Continue with Google' })}</button></div>` : ''}
       ${B.kind === 'supabase' && !B.anonymous ? `<div class="setRow"><span>${L({ es: 'Cuenta', en: 'Account' })}: <b>${esc(B.account || B.email || '')}</b></span><button class="btn sm" id="s_out">${L({ es: 'Cerrar sesión', en: 'Sign out' })}</button></div>` : ''}
+      <h3 class="set-h">${L({ es: 'Avisos', en: 'Notifications' })}</h3><div id="s_push"><span class="loader"></span></div>
+      <div class="setRow"><label for="s_telemetry">${L({ es: 'Enviar informes de errores y de uso (sin datos personales) para mejorar el juego', en: 'Send error and usage reports (no personal data) to improve the game' })}</label><input type="checkbox" id="s_telemetry" ${s.telemetry !== false ? 'checked' : ''}></div>
       <div class="setRow"><span>${t('set.reset')}</span><button class="btn sm" id="s_reset" style="color:var(--bad)">${t('set.reset')}</button></div>
       <div class="acts"><button class="btn pri" id="s_ok">${t('close')}</button></div>`);
     const apply = () => S.applySettings();
@@ -453,7 +456,7 @@
     ['muted', 'motion', 'contrast'].forEach((k) => (b.querySelector('#s_' + k).onchange = (e) => { NX.profile.setting(k, e.target.checked); apply(); }));
     b.querySelector('#s_text').onchange = (e) => { NX.profile.setting('text', +e.target.value); apply(); };
     b.querySelector('#s_theme').onchange = (e) => { NX.profile.setting('theme', e.target.value); apply(); };
-    b.querySelector('#s_lang').onchange = (e) => { NX.profile.setting('lang', e.target.value); NX.i18n.set(e.target.value); ui.closeModal(); if (!NX.game.active) ui.go(ui.cur || 'menu', null, { instant: true }); };
+    b.querySelector('#s_lang').onchange = (e) => { NX.profile.setting('lang', e.target.value); NX.i18n.set(e.target.value); NX.push && NX.push.refresh(); ui.closeModal(); if (!NX.game.active) ui.go(ui.cur || 'menu', null, { instant: true }); };
     b.querySelector('#s_name').onchange = (e) => { const P2 = NX.profile.get(); P2.name = NX.backend.moderate(e.target.value).replace(/•/g, '').trim().slice(0, 24); NX.profile.save(); NX.backend.pushCard(); };
     b.querySelector('#s_full').onclick = S.fullscreen;
     b.querySelector('#s_tut').onclick = () => { NX.game.replayTutorial(); ui.toast(L({ es: 'El tutorial aparecerá en tu próxima partida.', en: 'The tutorial will appear in your next game.' })); };
@@ -461,7 +464,28 @@
     const so = b.querySelector('#s_out'); if (so) so.onclick = () => NX.backend.signOut();
     b.querySelector('#s_reset').onclick = async () => { if (await ui.confirm(t('set.resetQ'), t('set.resetD'), t('set.reset'))) { NX.profile.reset(); location.reload(); } };
     b.querySelector('#s_ok').onclick = ui.closeModal;
+    b.querySelector('#s_telemetry').onchange = (e) => NX.profile.setting('telemetry', e.target.checked);
+    pushSettings(b.querySelector('#s_push'));
   };
+  /* bloque «Avisos» de Ajustes: activar, elegir qué avisos y probar */
+  async function pushSettings(box) {
+    const Pu = NX.push; if (!box || !Pu) return;
+    const st = await Pu.state(), pr = Pu.prefs();
+    if (st === 'unsupported') { box.innerHTML = `<p class="muted set-note">${esc(Pu.errText('unsupported'))}</p>`; return; }
+    if (!NX.backend.sb()) { box.innerHTML = `<p class="muted set-note">${esc(Pu.errText('auth'))}</p>`; return; }
+    if (st === 'denied') { box.innerHTML = `<p class="muted set-note">${esc(Pu.errText('denied'))}</p>`; return; }
+    const row = (k, label) => `<div class="setRow"><label for="sp_${k}">${label}</label><input type="checkbox" id="sp_${k}" data-pp="${k}" ${pr[k] ? 'checked' : ''} ${st === 'on' ? '' : 'disabled'}></div>`;
+    box.innerHTML = `<div class="setRow"><span>${st === 'on' ? L({ es: 'Los avisos están activados en este dispositivo.', en: 'Notifications are on for this device.' }) : L({ es: 'Te avisamos de invitaciones, del desafío diario y del final de cada evento.', en: 'Get notified about invitations, the daily challenge and when an event is ending.' })}</span>
+        <span class="row" style="gap:6px;flex-wrap:nowrap">${st === 'on' ? `<button class="btn sm" id="sp_test">${L({ es: 'Probar', en: 'Test' })}</button><button class="btn sm" id="sp_off">${L({ es: 'Desactivar', en: 'Turn off' })}</button>` : `<button class="btn sm pri" id="sp_on">${L({ es: 'Activar avisos', en: 'Turn on' })}</button>`}</span></div>
+      ${row('invites', L({ es: 'Cuando un amigo te invita a una sala', en: 'When a friend invites you to a room' }))}
+      ${row('daily', L({ es: 'Recordatorio del desafío diario (a las 19:00, si aún no lo has hecho)', en: 'Daily challenge reminder (at 7 pm, if you have not played it yet)' }))}
+      ${row('event', L({ es: 'Cuando quedan 2 días de evento', en: 'When an event has 2 days left' }))}`;
+    const on = box.querySelector('#sp_on'), off = box.querySelector('#sp_off'), test = box.querySelector('#sp_test');
+    if (on) on.onclick = async () => { on.disabled = true; try { await Pu.enable(); ui.toast(L({ es: 'Avisos activados.', en: 'Notifications on.' }), 'gold'); } catch (e) { ui.toast(Pu.errText(e)); } pushSettings(box); };
+    if (off) off.onclick = async () => { await Pu.disable().catch(() => {}); pushSettings(box); };
+    if (test) test.onclick = async () => { test.disabled = true; try { const r = await Pu.test(); ui.toast(r && r.sent ? L({ es: 'Aviso de prueba enviado.', en: 'Test notification sent.' }) : L({ es: 'No se pudo entregar el aviso de prueba.', en: 'The test notification could not be delivered.' })); } catch (e) { ui.toast(Pu.errText(e)); } test.disabled = false; };
+    box.querySelectorAll('[data-pp]').forEach((x) => (x.onchange = () => Pu.setPref(x.dataset.pp, x.checked)));
+  }
   S.applySettings = function () {
     const s = NX.profile.get().settings, r = document.documentElement;
     r.dataset.motion = s.motion ? 'reduced' : ''; r.dataset.contrast = s.contrast ? 'high' : ''; r.dataset.theme = s.theme === 'light' ? 'light' : '';

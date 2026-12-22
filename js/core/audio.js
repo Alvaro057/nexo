@@ -191,6 +191,9 @@
       mel: ['horn', 0.11, 0, [[0, 4], [4, 4], [3, 2], [4, 2], [5, 4], [4, 8], [2, 8], [3, 4], [4, 2], [5, 2], [7, 8], [7, 12], [null, 4]], true], sparkle: ['celesta', 0.025, 0.6] },
     navidad: { root: 55, sc: 'major', bpm: 96, prog: [0, 3, 4, 0], pad: ['choir', 0.035], arp: ['musicbox', 0.05, 2, [0, 1, 2, 1, 0, 1, 2, 1], 1], bass: ['pizz', 0.08, 'x...x...x...x...', -1],
       mel: ['celesta', 0.07, 1, [[2, 2], [2, 2], [2, 4], [2, 2], [2, 2], [2, 4], [2, 2], [4, 2], [0, 3], [1, 1], [2, 8], [3, 2], [3, 2], [3, 3], [3, 1], [3, 2], [2, 2], [2, 2], [2, 2]]], drums: { shaker: 'x.x.x.x.x.x.x.x.' } },
+    // Festival de los Faroles: pentatónica, flauta y campanillas, tambor suave
+    faroles: { root: 57, sc: 'penta', bpm: 84, prog: [0, 3, 4, 0], pad: ['strings', 0.04], arp: ['harp', 0.05, 2, [0, 2, 1, 3, 2, 1, 2, 0], 1], bass: ['pizz', 0.07, 'x.......x...x...', -1],
+      mel: ['flute', 0.075, 1, [[0, 4], [2, 2], [3, 2], [4, 6], [3, 2], [2, 4], [0, 4], [4, 4], [5, 2], [4, 2], [3, 8], [null, 8]]], sparkle: ['celesta', 0.025, 0.5], drums: { heart: 'x.......x.......' } },
     halloween: { root: 45, sc: 'harm', bpm: 88, beats: 3, prog: [0, 5, 4, 0], pad: ['organ', 0.03], waltz: ['harpsi', 0.05], bass: ['bass', 0.08, 'x...........'],
       mel: ['violin', 0.08, 1, [[0, 4], [2, 4], [3, 4], [4, 8], [3, 4], [6, 6], [5, 2], [4, 4], [0, 12]]], toll: ['toll', 0.05, 4] },
     verano: { root: 53, sc: 'mixo', bpm: 104, prog: [0, 4, 6, 3], arp: ['marimba', 0.07, 2, [0, 2, 1, 2, 0, 2, 1, 2], 1], bass: ['bass', 0.08, 'x..x..x...x..x..'],

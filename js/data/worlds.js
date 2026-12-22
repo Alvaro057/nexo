@@ -232,6 +232,7 @@
      Cada evento de temporada es un mundo temporal: aparece como isla en el mapa mientras dura, con su
      anfitrión, su historia, su peculiaridad y su recompensa exclusiva. Lo ganado se queda al terminar. */
   CHARS.klaus = { name: L('Maese Klaus', 'Master Klaus'), role: L('Juguetero del Solsticio', 'Toymaker of the Solstice'), p: { motif: 'beard', hair: '#f4f0e8', garb: '#8a1f2a', skin: '#e0a88a', accent: '#f3dca4', bg: '#3a1418' } };
+  CHARS.lin = { name: L('Lin la Farolera', 'Lin the Lanternmaker'), role: L('Guardiana de los Faroles', 'Keeper of the Lanterns'), p: { motif: 'hood', hair: '#1c1412', garb: '#b3261e', skin: '#e8b98f', accent: '#ffb35c', bg: '#2a0f12' } };
   const EP = (ref, title, n, rar, pre, post) => ({ ref, title, n, rar, pre, post, gen: 'winterVillage', fx: 'plano' });
   const EVW = [
     {
@@ -265,6 +266,38 @@
       secret: { t: L('Bajo el árbol de la plaza, una caja sin abrir con una etiqueta: «Para Vesper. De A.». Dentro solo hay un hilo dorado.', 'Under the tree in the square, an unopened box with a tag: “For Vesper. From A.” Inside there is only a golden thread.'), title: 'title:farolero' },
       outro: L('La nieve deja de caer. En cada mundo, alguien enciende una vela sin saber por qué.', 'The snow stops falling. In every world, someone lights a candle without knowing why.'),
       reward: { shards: 200, coins: 400, packs: { temporada: 2 }, title: 'title:solsticio' },
+    },
+    {
+      id: 'ev-faroles', event: 'faroles', name: L('Festival de los Faroles', 'Festival of Lanterns'), tag: L('Evento de temporada', 'Seasonal event'),
+      col: '#ffb35c', music: 'faroles', amb: 'viento', hero: 'a:faroles-rio.jpg', isleImg: 'assets/art/isla-faroles.webp', chars: ['lin', 'vesper'], index: -1,
+      intro: L('En el primer cielo del año flotan miles de faroles. Cada uno guarda un deseo… y la Fractura ha empezado a soltarlos.', 'Thousands of lanterns float in the first sky of the year. Each one holds a wish… and the Fracture has started to cut them loose.'),
+      puzzles: [
+        EP('a:faroles-rio.jpg', L('El río de los deseos', 'The river of wishes'), 100, 0,
+          [['lin', L('¡Bienvenido al festival, Restaurador! Soy Lin. Cada farol que ves lleva un deseo escrito dentro… o los llevaba.', 'Welcome to the festival, Restorer! I am Lin. Every lantern you see carries a wish written inside… or it used to.')], ['lin', L('Empieza por el río: ahí se sueltan los primeros faroles del año.', 'Start with the river: that is where the year’s first lanterns are released.')]],
+          [['lin', L('Mira cómo flotan otra vez. Uno de esos deseos era el mío.', 'Look at them float again. One of those wishes was mine.')]]),
+        EP('a:faroles-puente.jpg', L('El puente de los mil faroles', 'The bridge of a thousand lanterns'), 200, 1,
+          [['lin', L('El puente se ha quedado a oscuras. Sin él, nadie puede cruzar al mercado.', 'The bridge has gone dark. Without it, no one can cross to the market.')]],
+          [['vesper', L('Hay farolillos que tiran de las piezas hacia arriba. Como si quisieran irse.', 'Some lanterns pull pieces upwards. As if they wanted to leave.')]]),
+        EP('a:faroles-mercado.jpg', L('El mercado nocturno', 'The night market'), 400, 2,
+          [['lin', L('En el mercado se venden deseos de papel. Este año alguien los ha comprado todos antes del amanecer.', 'Paper wishes are sold at the market. This year someone bought them all before dawn.')]],
+          [['lin', L('El mercader dice que pagó con un hilo dorado. ¿Te suena de algo?', 'The merchant says he paid with a golden thread. Does that ring a bell?')], ['vesper', L('…Demasiado.', '…Too much.')]]),
+        EP('a:faroles-barcas.jpg', L('Barcas de luz', 'Boats of light'), 400, 2,
+          [['lin', L('Las barcas llevan los faroles río abajo, hasta el mar. Si se pierden, los deseos no llegan.', 'The boats carry the lanterns downriver, to the sea. If they get lost, the wishes never arrive.')]],
+          [['lin', L('Ya navegan. Escucha: el agua también canta esta noche.', 'They are sailing. Listen: the water sings tonight too.')]]),
+        EP('a:faroles-taller.jpg', L('El taller de la farolera', 'The lanternmaker’s workshop'), 600, 3,
+          [['lin', L('Mi taller. Aquí doblo el papel y enciendo cada mecha. Cuidado con los faroles que suben: toca el farol y la pieza bajará.', 'My workshop. Here I fold the paper and light every wick. Mind the rising lanterns: tap the lantern and the piece will come down.')]],
+          [['lin', L('Te he guardado uno. Escribe tu deseo cuando termines.', 'I saved one for you. Write your wish when you are done.')]]),
+        EP('a:faroles-templo.jpg', L('El templo de la colina', 'The temple on the hill'), 600, 3,
+          [['lin', L('Desde el templo se ve todo el festival. Dicen que alguien con capa dorada lo visita cada noche.', 'From the temple you can see the whole festival. They say someone in a golden cloak visits it every night.')]],
+          [['vesper', L('En el altar hay una carta sin abrir. «Para Vesper».', 'On the altar there is an unopened letter. “For Vesper.”')], ['lin', L('Guárdala. Las cartas del festival solo se leen bajo el último farol.', 'Keep it. Festival letters are only read under the last lantern.')]]),
+        EP('a:faroles-cielo.jpg', L('El cielo de los mil deseos', 'The sky of a thousand wishes'), 1000, 4,
+          [['lin', L('El último recuerdo: el cielo entero lleno de faroles. Restáuralo y todos los deseos del año volverán a volar.', 'The last memory: the whole sky full of lanterns. Restore it and every wish of the year will fly again.')]],
+          [['lin', L('Lo conseguiste. Toma: una capa tejida con papel de farol. Brilla un poco por dentro, como tú.', 'You did it. Here: a cloak woven from lantern paper. It glows a little on the inside, like you.')]]),
+      ],
+      side: [{ id: 'albumEvent', n: 5, t: L('Reúne 5 ilustraciones del festival en tu álbum', 'Collect 5 festival illustrations in your album') }, { id: 'rotateWorld', t: L('Restaura un puzle del evento con piezas giradas', 'Restore an event puzzle with rotated pieces') }],
+      secret: { t: L('Bajo el último farol, la carta se abre sola: «Vuelve al Vacío cuando quieras saber quién soy. — A.»', 'Under the last lantern, the letter opens by itself: “Return to the Void whenever you want to know who I am. — A.”'), title: 'title:deseo' },
+      outro: L('El cielo se llena de luz. En cada mundo, alguien levanta la vista y, sin saber por qué, pide un deseo.', 'The sky fills with light. In every world, someone looks up and, without knowing why, makes a wish.'),
+      reward: { shards: 200, coins: 400, packs: { temporada: 2 }, title: 'title:faroles' },
     },
   ];
   EVW.forEach((w) => w.puzzles.forEach((p, k) => { p.id = w.id + ':' + k; p.world = w.id; p.k = k; p.final = k === w.puzzles.length - 1; p.seed = NX.hash('event:' + p.id) % 1000000; }));

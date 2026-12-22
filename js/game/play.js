@@ -39,7 +39,7 @@
     if (!G.cfg || !G.eng || G.room || !G.active) return;
     const cfg = G.cfg, st = G.st;
     if (st.done) { G.deleteSave(cfg.id); return; }
-    const data = { v: 2, cfg, state: G.eng.serialize(), elapsed: st.elapsed, moves: st.moves, hints: st.hints, ghost: G.eng.ghost, run: G.run || null };
+    const data = { v: 2, cfg, state: G.eng.serialize(), elapsed: st.elapsed, moves: st.moves, hints: st.hints, jt: st.jt, ghost: G.eng.ghost, run: G.run || null };
     if (!NX.LS.set('nexo.mr.save.' + cfg.id, data)) { if (!G._warned) { G._warned = true; NX.ui.toast(t('toast.nospace')); } return; }
     const list = NX.LS.get(SAVES, []).filter((s) => s.id !== cfg.id);
     list.unshift({ id: cfg.id, title: cfg.title, mode: cfg.mode, n: cfg.n, pct: G.pct || 0, updated: Date.now(), card: cfg.card, world: cfg.world });
@@ -90,7 +90,7 @@
       onPick: () => NX.audio.play('pick'),
       onDrop: (groups, joined) => {
         G.st.moves++;
-        if (joined) { NX.audio.play('snap', joined); G.st.links += joined; NX.profile.links(joined); } else NX.audio.play('drop');
+        if (joined) { NX.audio.play('snap', joined); G.st.links += joined; NX.profile.links(joined); for (let i = 0; i < joined; i++) G.st.jt.push(Math.round(G.st.elapsed)); } else NX.audio.play('drop');
         if (!G.room) saveSoon();
         tutStep('drop');
       },
@@ -126,7 +126,8 @@
   G.start = async function (cfg, saved, room) {
     NX.ui.closeModal();
     G.cfg = cfg; G.room = room || null;
-    G.st = { elapsed: saved ? saved.elapsed || 0 : 0, moves: saved ? saved.moves || 0 : 0, hints: saved ? saved.hints || 0 : 0, links: 0, done: false, last: performance.now(), locked: false };
+    NX.log && NX.log.event('puzzle_start', { mode: cfg.mode, w: cfg.world || null, k: cfg.k ?? null, n: cfg.n, resume: !!saved, room: room ? room.kind : null });
+    G.st = { elapsed: saved ? saved.elapsed || 0 : 0, moves: saved ? saved.moves || 0 : 0, hints: saved ? saved.hints || 0 : 0, links: 0, jt: saved && Array.isArray(saved.jt) ? saved.jt.slice() : [], done: false, last: performance.now(), locked: false };
     G.pct = 0; G.active = true; document.body.dataset.playing = '1';
     const tips = TIPS[NX.i18n.lang] || TIPS.es; $('#loadTip').textContent = tips[Math.floor(Math.random() * tips.length)]; G.run = saved && saved.run ? saved.run : null; G.from = NX.ui.cur;
     if (!room) NX.LS.set('nexo.mr.active', cfg.id); else NX.LS.del('nexo.mr.active');
@@ -175,6 +176,7 @@
     if (instant) G.eng.resize(); else setTimeout(() => G.eng.resize(), 280);
   };
   G.exit = function (silent, to) {
+    if (G.cfg && G.st && !G.st.done && G.active && G.eng) NX.log && NX.log.event('puzzle_quit', { mode: G.cfg.mode, w: G.cfg.world || null, k: G.cfg.k ?? null, n: G.cfg.n, pct: Math.round((G.pct || 0) * 100), s: Math.round(G.st.elapsed / 1000) });
     if (G.cfg && G.cfg.world && NX.screens && NX.screens.markGreeted) NX.screens.markGreeted(G.cfg.world);
     if (G.active && !silent) G.saveNow();
     G.active = false; document.body.dataset.playing = '';
@@ -356,6 +358,7 @@
   async function onComplete() {
     if (!G.cfg || G.st.done) return;
     G.st.done = true;
+    NX.log && NX.log.event('puzzle_done', { mode: G.cfg.mode, w: G.cfg.world || null, k: G.cfg.k ?? null, n: G.cfg.n, s: Math.round(G.st.elapsed / 1000), hints: G.st.hints });
     NX.audio.play('complete');
     tutEnd();
     const cfg = G.cfg, ms = Math.round(G.st.elapsed);
@@ -373,7 +376,7 @@
     // verificación en el servidor y clasificación
     let ver = { verified: false };
     if (res && cfg.mode !== 'zen' && !(G.room && G.room.kind === 'coop')) {
-      ver = await NX.backend.finishRun(G.run, { moves: G.st.moves, links: G.st.links, ms, nick: NX.profile.get().name }) || ver;
+      ver = await NX.backend.finishRun(G.run, { moves: G.st.moves, links: G.st.links, jt: G.st.jt, ms, nick: NX.profile.get().name }) || ver;
       if (!ver.verified) NX.backend.submitScore({ points: res.xp, size: cfg.size || cfg.n, ms, daily: cfg.daily, nick: NX.profile.get().name, lvl: res.level });
       NX.backend.pushCard();
     }
@@ -411,11 +414,13 @@
       if (res.coins) chips.push(['coin', `+${res.coins}`, t('done.coins'), res.coins]);
       if (res.shards) chips.push(['shard', `+${res.shards}`, t('shards'), res.shards]);
       for (const [k, n] of Object.entries(res.packs || {})) if (n) chips.push(['pack', `${n}×`, L(NX.packs.TYPES[k].name)]);
+      if (res.pass && res.pass.pts) chips.push(['pass', `+${res.pass.pts}`, L({ es: 'PT de temporada', en: 'Season points' }), res.pass.pts]);
     }
     const notes = [];
     if (res) {
       for (const b of res.bonus) notes.push(esc(L(b)));
       for (const l of res.levelUps) notes.push(`<b class="gold">${t('done.levelup', { n: l.l, r: esc(L(NX.profile.rank(l.l))) })}</b>`);
+      for (const u of (res.pass && res.pass.ups) || []) notes.push(`<b class="gold">${esc(L({ es: 'Pase: nivel ' + u.l, en: 'Pass: level ' + u.l }))}</b> · ${esc(NX.ui.gotText(u.got))}`);
       if (camp && camp.insp && camp.insp.length) notes.push(`<b class="gold">${esc(L({ es: 'Nuevas ilustraciones del mundo', en: 'New world illustrations' }))}:</b> ${camp.insp.map((id) => esc(L(NX.catalog.byId.get(id).title))).join(', ')}`);
       if (camp && camp.restoredNow) notes.push(`<b class="gold">${esc(L(w && w.event ? { es: '¡Evento completado!', en: 'Event complete!' } : { es: '¡Mundo restaurado!', en: 'World restored!' }))}</b> · ${esc(NX.ui.gotText(camp.rewards))}`);
     }
@@ -429,7 +434,7 @@
       <div class="dn-side">
         <small class="dn-k">${esc(kick)}</small><h2>${esc(head)}</h2><p class="dn-t">${esc(L(cfg.title))} · ${NX.fmtNum(cfg.n)} ${t('pieces')}</p>
         <div class="dn-time"><b data-count-ms="${ms}">${NX.fmtTime(ms)}</b><span>${t('done.time')}</span>${best ? `<em>${esc(L({ es: 'Nuevo récord', en: 'New record' }))}</em>` : ''}</div>
-        ${chips.length ? `<div class="dn-rew">${chips.map(([ic, v, lab, n], i) => `<div class="dn-chip" style="--i:${i}"><span class="ic">${ic === 'xp' ? '✦' : ic === 'pack' ? '✉' : NX.brand.icon(ic)}</span><b ${n ? `data-count="${n}"` : ''}>${v}</b><small>${esc(lab)}</small></div>`).join('')}</div>` : `<p class="muted">${t('done.again')}</p>`}
+        ${chips.length ? `<div class="dn-rew">${chips.map(([ic, v, lab, n], i) => `<div class="dn-chip" style="--i:${i}"><span class="ic">${ic === 'xp' ? '✦' : ic === 'pack' ? '✉' : ic === 'pass' ? '❖' : NX.brand.icon(ic)}</span><b ${n ? `data-count="${n}"` : ''}>${v}</b><small>${esc(lab)}</small></div>`).join('')}</div>` : `<p class="muted">${t('done.again')}</p>`}
         ${res ? `<div class="dn-lvl" style="--i:${chips.length}"><span>${L({ es: 'Nivel', en: 'Level' })} ${li.L}</span><i><u style="--from:${(from * 100).toFixed(1)}%;--to:${(to * 100).toFixed(1)}%"></u></i></div>` : ''}
         ${newCard ? `<div class="dn-card" style="--i:${chips.length + 1}"><div class="dn-flip">${NX.ui.cardHTML(newCard, { noCount: true })}</div><div><small>${t('done.newcard')}</small><b>${esc(L(newCard.title))}</b><span class="muted">${esc(t('r' + newCard.rar))}</span></div></div>` : ''}
         ${notes.length ? `<p class="dn-notes">${notes.join(' · ')}</p>` : ''}

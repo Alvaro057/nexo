@@ -35,6 +35,16 @@
   window.NEXO_READY = true;
   // enlace de invitación (#sala=código): entra directo a la sala
   { const m = /[#&]sala=([a-z0-9]{4,8})/i.exec(location.hash); if (m) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(async () => { await NX.ui.go('menu', null, { instant: true }); const P = NX.profile.get(); if (!P.name && NX.screens.askName) await NX.screens.askName(); NX.mp.join(m[1]); }, 400); } }
+  // pulsar un aviso: #desafios abre Desafíos; #sala=código entra en la sala
+  const navTo = async (h) => {
+    const m = /sala=([a-z0-9]{4,8})/i.exec(h || '');
+    if (m) { if (NX.game.active) return NX.ui.toast(NX.L({ es: 'Termina o sal de la partida para entrar en la sala ' + m[1] + '.', en: 'Finish or leave the game to join room ' + m[1] + '.' })); await NX.ui.go('menu', null, { instant: true }); return NX.mp.join(m[1]); }
+    if (/desafios/.test(h || '') && !NX.game.active) NX.ui.go('chal');
+  };
+  if (/desafios/.test(location.hash)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => navTo('#desafios'), 500); }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && typeof e.data.nexoNav === 'string') navTo(e.data.nexoNav); });
+  setTimeout(() => NX.push && NX.push.refresh(), 4000);
+  NX.log && NX.log.event('open', { inst: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, lang: NX.i18n.lang });
   // app instalable: service worker (solo en la web publicada, no dentro de claude.ai ni en un marco)
   try {
     const top = window.top === window;

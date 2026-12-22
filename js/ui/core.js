@@ -79,6 +79,7 @@
       if (g[0] === 'pack') return `${g[2]}× ${NX.L(NX.packs.TYPES[g[1]].name)}`;
       if (g[0] === 'title') return `${NX.L({ es: 'Título', en: 'Title' })}: ${NX.L(NX.profile.TITLES[g[1]])}`;
       if (g[0] === 'card') return NX.L({ es: 'Nueva ilustración', en: 'New illustration' });
+      if (g[0] === 'cos') { const c = NX.profile.COSMETICS.find((x) => x.id === g[1]); return c ? ui.cosName(c) : ''; }
       return '';
     }).filter(Boolean).join(' · ');
   };
@@ -152,6 +153,7 @@
   };
   /* foto de perfil: el retrato pintado del aspecto que cada jugador ha elegido, con el color de su marco */
   const FRAME_COL = (ui.FRAME_COL = { bronce: '#a0703a', plata: '#c8c8d0', oro: '#f2c45a', arcano: '#b88cff', fractura: '#63e2d4', rubi: '#e0425a', esmeralda: '#3fcf7a', zafiro: '#3f7cff', obsidiana: '#2b2233', aurora: 'conic-gradient(#63e2d4,#b88cff,#ff7fc8,#f2c45a,#63e2d4)' });
+  for (const th of NX.SEASON.THEMES) FRAME_COL['temp-' + th.id] = th.frame; // marcos del pase de temporada
   ui.avatar = function (o = {}, cls = '') {
     const img = (NX.brand.SKIN_IMG && NX.brand.SKIN_IMG[o.skin]) || 'assets/art/vesper-etapa4.webp';
     return `<span class="pav ${cls}" style="--fr:${FRAME_COL[o.frame] || FRAME_COL.bronce}"><span style="background-image:url('${img}')"></span></span>`;

@@ -215,7 +215,7 @@
       const nm = (typeof pr.nm === 'string' && pr.nm) || 'Jugador', r = res[p.by || p.peer];
       const right = s.kind === 'race' ? (r ? NX.fmtTime(r.ms) + (r.v ? ' ✓' : '') : Math.round((+pr.pct || 0) * 100) + '%') : '';
       const sk = typeof pr.sk === 'string' && /^[a-z]{2,12}$/.test(pr.sk) ? pr.sk : 'indigo', fr = typeof pr.fr === 'string' && /^[a-z]{2,12}$/.test(pr.fr) ? pr.fr : 'bronce';
-      return `<div class="pl glass"><span class="pl-av" style="--pc:${col}">${NX.ui.avatar({ skin: sk, frame: fr })}</span><span>${esc(nm)}${p.me ? ' (tú)' : ''}</span><small>${esc(right)}</small></div>`;
+      return `<div class="pl glass"><span class="pl-av" style="--pc:${col}">${NX.ui.avatar({ skin: sk, frame: fr })}</span>${!p.me && /^[0-9a-f-]{36}$/i.test(p.by || '') ? `<button class="link pc-name" data-pcn="${esc(p.by)}">${esc(nm)}</button>` : `<span>${esc(nm)}${p.me ? ' (tú)' : ''}</span>`}<small>${esc(right)}</small></div>`;
     });
     box.innerHTML = `<div class="pl glass rm-head"><span>${s.kind === 'race' ? t('multi.race') : t('multi.coop')} · <b>${esc(s.code)}</b>${specs ? ` · ${specs} 👁` : ''}</span><button class="btn sm pri" id="mpInvite">${L({ es: 'Invitar', en: 'Invite' })}</button>${s.doc && s.doc.host && s.doc.host === NX.backend.uid ? `<button class="ibtn" id="mpClose" title="${L({ es: 'Eliminar la sala', en: 'Delete the room' })}" aria-label="${L({ es: 'Eliminar la sala', en: 'Delete the room' })}">${NX.brand.icon('trash')}</button>` : ''}</div>` + rows.join('') +
       (s.spect ? '' : `<div class="emo-bar glass">${EMO.map((e) => `<button data-emo="${e}" aria-label="${e}">${e}</button>`).join('')}</div>`);

@@ -94,6 +94,43 @@
     const saved = NX.LS.get('nexo.mr.save.' + cfg.id, null);
     NX.game.start(cfg, saved && saved.cfg ? saved : null);
   };
+  /* ---------- pase de temporada ---------- */
+  ui.register('pass', {
+    music: () => menuMusic(), amb: 'santuario',
+    show(el) {
+      const SS = NX.SEASON, ps = NX.profile.pass(), th = SS.theme(ps.s), P = NX.profile.get();
+      const days = Math.max(0, Math.ceil((SS.endsAt() - Date.now()) / 864e5)), inLv = ps.lv >= SS.LEVELS ? SS.PER : ps.pt - ps.lv * SS.PER;
+      const exOf = (r) => (r.ex === 'title' ? SS.exId('title', th) : r.ex ? SS.exId(r.ex, th) : null);
+      const exHtml = (r) => {
+        if (r.ex === 'title') return `<span class="ps-ex ps-title">«${esc(L(th.title))}»</span><small>${L({ es: 'Título exclusivo', en: 'Exclusive title' })}</small>`;
+        if (r.ex === 'frame') return `<span class="ps-ex">${ui.avatar({ skin: P.equip.skin, frame: 'temp-' + th.id })}</span><small>${L({ es: 'Marco exclusivo', en: 'Exclusive frame' })}</small>`;
+        if (r.ex === 'aura') return `<span class="ps-ex ps-aura" style="--a:${th.aura}"></span><small>${L({ es: 'Aura exclusiva', en: 'Exclusive aura' })}</small>`;
+        return '';
+      };
+      const rwText = (r) => ui.gotText([r.coins ? ['coins', r.coins] : null, r.shards ? ['shards', r.shards] : null, ...Object.entries(r.packs || {}).map(([k, n]) => ['pack', k, n])].filter(Boolean));
+      const cells = SS.TRACK.map((r, i) => {
+        const l = i + 1, got = ps.lv >= l, next = ps.lv + 1 === l;
+        return `<div class="ps-cell ${got ? 'got' : ''} ${next ? 'next' : ''} ${r.ex ? 'ex' : ''}" ${next ? 'id="psNext"' : ''}><b class="ps-l">${l}</b>${r.ex ? exHtml(r) : ''}<span class="ps-rw">${esc(rwText(r))}</span>${got ? `<i class="ps-ok">✓</i>` : ''}</div>`;
+      }).join('');
+      const how = [
+        [L({ es: 'Cada puzle terminado', en: 'Every puzzle you finish' }), L({ es: '8 PT + más cuantas más piezas (100 piezas ≈ 33 PT)', en: '8 PT + more for bigger puzzles (100 pieces ≈ 33 PT)' })],
+        [L({ es: 'Desafío diario', en: 'Daily challenge' }), L({ es: '+40 PT extra', en: '+40 bonus PT' })],
+        [L({ es: 'Cada misión cobrada', en: 'Each mission claimed' }), '+25 PT'],
+        [L({ es: 'Puzles del evento', en: 'Event puzzles' }), L({ es: '+15 PT extra', en: '+15 bonus PT' })],
+      ];
+      el.innerHTML = `<div class="wrap">${ui.top(L(th.name), L({ es: `Pase gratuito · termina en ${days} ${days === 1 ? 'día' : 'días'}`, en: `Free pass · ends in ${days} ${days === 1 ? 'day' : 'days'}` }))}
+        <section class="orn box ps-head" style="--tc:${th.frame}">
+          <div class="ps-lv"><small>${L({ es: 'Nivel', en: 'Level' })}</small><b>${ps.lv}</b><small>/ ${SS.LEVELS}</small></div>
+          <div class="ps-bar"><div class="ps-bt"><span>${ps.lv >= SS.LEVELS ? L({ es: '¡Pase completado!', en: 'Pass complete!' }) : L({ es: `Nivel ${ps.lv + 1}`, en: `Level ${ps.lv + 1}` })}</span><span>${NX.fmtNum(inLv)} / ${SS.PER} PT</span></div><i><u style="width:${(inLv / SS.PER) * 100}%"></u></i>
+            <p class="muted">${L({ es: 'Cada nivel da su premio al momento. En los niveles 10, 20 y 30 hay un título, un marco y un aura que solo se consiguen esta temporada.', en: 'Each level gives its reward right away. Levels 10, 20 and 30 hold a title, a frame and an aura you can only get this season.' })}</p></div>
+        </section>
+        <div class="ps-track" id="psTrack">${cells}</div>
+        <section class="orn box"><h3>${L({ es: 'Cómo se ganan puntos de temporada (PT)', en: 'How to earn season points (PT)' })}</h3><div class="ps-how">${how.map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>
+          <p class="muted" style="font-size:14px;margin-top:10px">${L({ es: 'El pase es gratis y no se puede comprar. El día 1 de cada mes empieza una temporada nueva desde el nivel 0; lo que ya ganaste es tuyo para siempre.', en: 'The pass is free and cannot be bought. A new season starts on the 1st of every month from level 0; what you have earned stays yours forever.' })}</p></section></div>`;
+      ui.thumbs(el);
+      const nx = el.querySelector('#psNext'), tr = el.querySelector('#psTrack'); if (nx && tr) tr.scrollLeft = Math.max(0, nx.offsetLeft - tr.clientWidth / 2 + nx.clientWidth / 2);
+    },
+  });
   ui.register('chal', {
     music: () => menuMusic(), amb: 'santuario',
     async show(el) {
@@ -143,9 +180,9 @@
     if (!NX.backend.can('db')) { box.innerHTML = `<p class="muted" style="font-size:14px">${L({ es: 'La clasificación del día necesita conexión con el servidor del juego.', en: 'The daily leaderboard needs a connection to the game server.' })}</p>`; return; }
     box.innerHTML = '<span class="loader"></span>';
     try {
-      const rows = ((await NX.backend.board('all')) || []).filter((r) => r.daily && r.daily[day]).sort((a, b) => a.daily[day] - b.daily[day]).slice(0, 10);
+      const rows = (await NX.backend.dailyBoard(day)) || []; // solo partidas validadas por el servidor
       const names = await NX.backend.names(rows.map((r) => r.id));
-      box.innerHTML = rows.length ? `<table class="tbl"><tbody>${rows.map((r, i) => `<tr class="${r.id === NX.backend.uid ? 'me' : ''}"><td class="n">${i + 1}</td><td>${esc(names[r.id] || r.nick || 'Jugador')}</td><td class="n">${NX.fmtTime(r.daily[day])}</td></tr>`).join('')}</tbody></table>` : `<p class="muted" style="font-size:14px">${L({ es: 'Nadie ha completado aún el desafío de hoy. ¡Sé el primero!', en: 'No one has completed today\'s challenge yet. Be the first!' })}</p>`;
+      box.innerHTML = rows.length ? `<table class="tbl"><tbody>${rows.map((r, i) => `<tr class="${r.id === NX.backend.uid ? 'me' : ''}"><td class="n">${i + 1}</td><td><button class="link pc-name" data-pcn="${esc(r.id)}">${esc(names[r.id] || r.nick || 'Jugador')}</button></td><td class="n">${NX.fmtTime(r.ms)}</td></tr>`).join('')}</tbody></table>` : `<p class="muted" style="font-size:14px">${L({ es: 'Nadie ha completado aún el desafío de hoy. ¡Sé el primero!', en: 'No one has completed today\'s challenge yet. Be the first!' })}</p>`;
     } catch (e) { box.innerHTML = ''; }
   }
 
@@ -251,9 +288,32 @@
       rows = rows.map((r) => ({ ...r, pts: bScope === 'week' ? (r.wk === wk ? r.week | 0 : 0) : r.all | 0 })).filter((r) => r.pts > 0).sort((a, b) => b.pts - a.pts).slice(0, 100);
       const names = await NX.backend.names(rows.map((r) => r.id));
       const T = box.querySelector('#bT');
-      T.innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>#</th><th>${L({ es: 'Restaurador', en: 'Restorer' })}</th><th>${t('level')}</th><th>${L({ es: 'Puzles', en: 'Puzzles' })}</th><th>${L({ es: 'Puntos', en: 'Points' })}</th></tr></thead><tbody>${rows.map((r, i) => `<tr class="${r.id === NX.backend.uid ? 'me' : ''}"><td class="n">${i + 1}</td><td>${esc(names[r.id] || r.nick || 'Jugador')}</td><td>${r.lvl || '—'}</td><td>${r.done || 0}</td><td class="n">${NX.fmtNum(r.pts)} ${r.verified ? '<span class="vbadge">✓</span>' : ''}</td></tr>`).join('')}</tbody></table><p class="muted" style="font-size:13px">${NX.backend.verifies() ? L({ es: '✓ Puntos validados por el servidor (tiempo real de partida y número de piezas).', en: '✓ Points validated by the server (real game time and piece count).' }) : L({ es: 'Puntos = experiencia ganada en partidas completadas. En esta versión los informa cada jugador; la versión con Supabase los valida en el servidor.', en: 'Points = experience from completed games. In this version each player reports them; the Supabase version validates them on the server.' })}</p>` : `<p class="muted">${L({ es: 'Aún no hay puntuaciones en este periodo.', en: 'No scores in this period yet.' })}</p>`;
+      T.innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>#</th><th>${L({ es: 'Restaurador', en: 'Restorer' })}</th><th>${t('level')}</th><th>${L({ es: 'Puzles', en: 'Puzzles' })}</th><th>${L({ es: 'Puntos', en: 'Points' })}</th></tr></thead><tbody>${rows.map((r, i) => `<tr class="${r.id === NX.backend.uid ? 'me' : ''}"><td class="n">${i + 1}</td><td><button class="link pc-name" data-pcn="${esc(r.id)}">${esc(names[r.id] || r.nick || 'Jugador')}</button></td><td>${r.lvl || '—'}</td><td>${r.done || 0}</td><td class="n">${NX.fmtNum(r.pts)} ${r.verified ? '<span class="vbadge">✓</span>' : ''}</td></tr>`).join('')}</tbody></table><p class="muted" style="font-size:13px">${NX.backend.verifies() ? L({ es: '✓ Puntos validados por el servidor (tiempo real de partida y número de piezas).', en: '✓ Points validated by the server (real game time and piece count).' }) : L({ es: 'Puntos = experiencia ganada en partidas completadas. En esta versión los informa cada jugador; la versión con Supabase los valida en el servidor.', en: 'Points = experience from completed games. In this version each player reports them; the Supabase version validates them on the server.' })}</p>` : `<p class="muted">${L({ es: 'Aún no hay puntuaciones en este periodo.', en: 'No scores in this period yet.' })}</p>`;
     } catch (e) { box.querySelector('#bT').innerHTML = `<p class="muted">${L({ es: 'No se pudo cargar la clasificación.', en: 'Could not load the leaderboard.' })}</p>`; }
   }
+  /* ---------- tarjeta pública de un jugador: lo que ven los demás (y tú, para comprobarlo) ---------- */
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-pcn]'); if (b) S.playerCard(b.dataset.pcn, b.textContent); });
+  S.playerCard = async function (id, fallbackName) {
+    const me = id === 'me' || id === NX.backend.uid;
+    let c = {};
+    try { c = me ? null : ((await NX.backend.getCards([id])) || {})[id] || {}; } catch (e) { c = {}; }
+    if (me) { const P = NX.profile.get(), li = NX.profile.levelInfo(), dly = Object.values(P.daily || {}).map((d) => d && d.ms).filter((x) => x > 0), ps = NX.profile.pass();
+      c = { name: P.name, lvl: li.L, title: P.equip.title, skin: P.equip.skin, frame: P.equip.frame, done: P.stats.completed, cards: Object.keys(P.cards).length, worlds: NX.WORLDS.filter((w) => (P.campaign[w.id] || {}).restored).length, show: (P.showcase || []).filter((x) => P.cards[x]).slice(0, 3), dailyBest: dly.length ? Math.min(...dly) : 0, streak: (P.streak && P.streak.best) || 0, pass: ps.lv, season: ps.s, museum: Object.keys(P.museum || {}).length }; }
+    const nm = c.name || fallbackName || L({ es: 'Jugador', en: 'Player' }), lv = c.lvl || 1;
+    const show = (Array.isArray(c.show) ? c.show : []).filter((x) => typeof x === 'string' && NX.catalog.byId.has(x)).slice(0, 3);
+    const skinImg = (NX.brand.SKIN_IMG || {})[/^[a-z]{2,12}$/.test(c.skin || '') ? c.skin : 'indigo'] || NX.brand.SKIN_IMG.indigo, fc = ui.FRAME_COL[c.frame] || ui.FRAME_COL.bronce;
+    const stat = (v, l) => `<div><b>${esc(String(v))}</b><small>${esc(l)}</small></div>`;
+    const thisSeason = c.season === NX.SEASON.key();
+    const b = ui.modal(`<div class="pc">
+      <div class="pc-fig" style="--fc:${fc.startsWith('conic') ? '#b88cff' : fc}"><img src="${skinImg}" alt=""></div>
+      <div class="pc-main"><h2>${esc(nm)}</h2>${c.title && NX.profile.TITLES[c.title] ? `<p class="gold pc-title">${esc(L(NX.profile.TITLES[c.title]))}</p>` : ''}
+        <p class="muted rkline">${NX.brand.rankImg(lv, 'rankimg sm')}<span>${t('level')} ${lv} · ${esc(L(NX.profile.rank(lv)))}</span></p>
+        <div class="pc-stats">${stat(c.done || 0, L({ es: 'puzles', en: 'puzzles' }))}${stat((c.worlds || 0) + '/12', L({ es: 'mundos', en: 'worlds' }))}${stat(c.cards || 0, L({ es: 'cartas', en: 'cards' }))}${stat(c.dailyBest ? NX.fmtTime(c.dailyBest) : '—', L({ es: 'récord del diario', en: 'daily record' }))}${stat(c.streak || 0, L({ es: 'mejor racha', en: 'best streak' }))}${stat(thisSeason ? c.pass || 0 : 0, L({ es: 'nivel de temporada', en: 'season level' }))}</div>
+        <h3>${L({ es: 'Escaparate', en: 'Showcase' })}</h3>
+        <div class="pc-show">${show.length ? show.map((x) => { const cc = NX.catalog.byId.get(x); return `<div class="pc-card" style="--rc:var(--r-${['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'][cc.rar]})"><span data-thumb="${esc(x)}"></span><b>${esc(L(cc.title))}</b><small>${t('r' + cc.rar)}</small></div>`; }).join('') : `<p class="muted" style="font-size:14px">${me ? L({ es: 'Aún no has elegido tus cartas. Hazlo en Multijugador → Perfil.', en: 'You have not picked your cards yet. Do it in Multiplayer → Profile.' }) : L({ es: 'Aún no ha elegido sus cartas favoritas.', en: 'No favourite cards picked yet.' })}</p>`}</div>
+      </div></div><div class="acts"><button class="btn pri" id="pcX">${t('close')}</button></div>`, { wide: true, cls: 'pcbox' });
+    ui.thumbs(b); b.querySelector('#pcX').onclick = ui.closeModal;
+  };
   async function friends(box) {
     if (!NX.backend.can('db') || !NX.backend.uid) { box.innerHTML = unavailable(); return; }
     box.innerHTML = `<div class="grid2"><section class="orn box"><h3>${L({ es: 'Tu código de amistad', en: 'Your friend code' })}</h3><p class="muted" style="font-size:14px">${L({ es: 'Pásaselo a quien quieras añadir. Seréis amigos cuando os añadáis los dos.', en: 'Give it to whoever you want to add. You become friends once you both add each other.' })}</p><div class="row"><input class="inp" readonly value="${esc(NX.backend.uid)}" style="flex:1;font-size:13px"><button class="btn sm" id="fCopy">${t('multi.copy')}</button></div>
@@ -264,10 +324,11 @@
     try {
       const f = await NX.backend.friends(), ids = [...f.friends, ...f.received, ...f.sent];
       const names = await NX.backend.names(ids), cards = f.all || (await NX.backend.getCards(ids)) || {};
-      const row = (id, acts) => { const c = cards[id] || {}; return `<div class="friend"><div class="av">${ui.avatar({ skin: c.skin || 'indigo', frame: c.frame })}</div><div class="sp"><b>${esc(names[id] || c.name || 'Jugador')}</b><br><small class="muted">${t('level')} ${c.lvl || 1} · ${esc(L(NX.profile.TITLES[c.title] || ''))} · ${c.worlds || 0}/12</small></div>${acts}</div>`; };
+      const row = (id, acts) => { const c = cards[id] || {}; return `<div class="friend"><div class="av pc-open" data-pc="${esc(id)}" role="button" tabindex="0" title="${esc(L({ es: 'Ver perfil', en: 'View profile' }))}">${ui.avatar({ skin: c.skin || 'indigo', frame: c.frame })}</div><div class="sp"><b>${esc(names[id] || c.name || 'Jugador')}</b><br><small class="muted">${t('level')} ${c.lvl || 1} · ${esc(L(NX.profile.TITLES[c.title] || ''))} · ${c.worlds || 0}/12</small></div>${acts}</div>`; };
       box.querySelector('#fList').innerHTML = `<h3>${t('multi.friends')} (${f.friends.length})</h3>${f.friends.map((id) => row(id, `<button class="btn sm" data-inv="${esc(id)}">${t('multi.invite')}</button><button class="ibtn" data-rm="${esc(id)}" title="${L({ es: 'Quitar', en: 'Remove' })}">${I('x')}</button>`)).join('') || `<p class="muted">${L({ es: 'Todavía no tienes amigos añadidos.', en: 'You have not added any friends yet.' })}</p>`}
         ${f.received.length ? `<h3 style="margin-top:16px">${L({ es: 'Solicitudes recibidas', en: 'Requests received' })}</h3>${f.received.map((id) => row(id, `<button class="btn sm pri" data-acc="${esc(id)}">${t('multi.accept')}</button>`)).join('')}` : ''}
         ${f.sent.length ? `<h3 style="margin-top:16px">${L({ es: 'Solicitudes enviadas', en: 'Requests sent' })}</h3>${f.sent.map((id) => row(id, `<button class="ibtn" data-rm="${esc(id)}">${I('x')}</button>`)).join('')}` : ''}`;
+      box.querySelectorAll('[data-pc]').forEach((b) => (b.onclick = () => S.playerCard(b.dataset.pc, names[b.dataset.pc])));
       box.querySelectorAll('[data-acc]').forEach((b) => (b.onclick = async () => { await NX.backend.follow(b.dataset.acc, true); friends(box); }));
       box.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = async () => { await NX.backend.follow(b.dataset.rm, false); friends(box); }));
       box.querySelectorAll('[data-inv]').forEach((b) => (b.onclick = async () => {
@@ -286,11 +347,19 @@
     const fr = NX.ui.FRAME_COL[P.equip.frame] || '#a0703a';
     box.innerHTML = `<div class="grid2"><section class="orn box"><div class="row" style="align-items:flex-start;gap:18px"><div class="pfig" style="width:130px;height:180px;border:3px solid transparent;border-radius:3px;background:radial-gradient(circle at 50% 70%,#3a2c52,#140f1c) padding-box,${fr} border-box;overflow:hidden">${NX.shell.vesperFigure(P)}</div>
       <div class="sp"><h2 style="font-size:30px">${esc(P.name || L({ es: 'Restaurador sin nombre', en: 'Unnamed Restorer' }))}</h2><p class="gold" style="margin:4px 0">${esc(L(NX.profile.TITLES[P.equip.title] || ''))}</p><p class="muted rkline" style="margin:0">${NX.brand.rankImg(li.L, 'rankimg sm')}<span>${t('level')} ${li.L} · ${esc(L(li.rank))}</span></p><div class="bar" style="margin:8px 0"><i style="width:${li.pct * 100}%"></i></div><small class="muted">${NX.fmtNum(li.cur)}/${NX.fmtNum(li.need)} XP</small>
-      <div class="acts" style="justify-content:flex-start"><button class="btn sm" id="pName">${t('set.name')}</button><button class="btn sm" data-go="custom">${t('menu.custom')}</button></div></div></div>
+      <div class="acts" style="justify-content:flex-start"><button class="btn sm" id="pName">${t('set.name')}</button><button class="btn sm" data-go="custom">${t('menu.custom')}</button><button class="btn sm" id="pSee">${L({ es: 'Ver cómo me ven', en: 'See my public profile' })}</button></div></div></div>
+      <h3 style="margin-top:16px">${L({ es: 'Tu escaparate', en: 'Your showcase' })}</h3><p class="muted" style="font-size:14px;margin:0 0 8px">${L({ es: 'Elige 3 cartas de tu álbum para presumir. Tus amigos las ven al pulsar tu nombre.', en: 'Pick 3 cards from your album to show off. Friends see them when they tap your name.' })}</p>
+      <div class="pc-show edit">${[0, 1, 2].map((i) => { const id = (P.showcase || [])[i], cc = id && P.cards[id] && NX.catalog.byId.get(id); return `<button class="pc-card ${cc ? '' : 'empty'}" data-slot="${i}" ${cc ? `style="--rc:var(--r-${['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'][cc.rar]})"` : ''}>${cc ? `<span data-thumb="${esc(id)}"></span><b>${esc(L(cc.title))}</b>` : `<span class="plus">+</span><b>${L({ es: 'Elegir carta', en: 'Pick a card' })}</b>`}</button>`; }).join('')}</div>
       <div class="rew">${[[st.completed, L({ es: 'puzles', en: 'puzzles' })], [NX.fmtNum(st.links), L({ es: 'uniones', en: 'links' })], [Math.round(st.time / 60000), L({ es: 'minutos', en: 'minutes' })], [Object.keys(P.cards).length, L({ es: 'cartas', en: 'cards' })], [NX.WORLDS.filter((w) => (P.campaign[w.id] || {}).restored).length + '/12', L({ es: 'mundos', en: 'worlds' })], [Object.keys(P.museum).length + '/14', L({ es: 'obras', en: 'works' })], [st.wins || 0, L({ es: 'victorias', en: 'wins' })], [P.streak.best, L({ es: 'mejor racha', en: 'best streak' })]].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div></section>
       <section class="orn box"><h3>${t('multi.history')}</h3><div id="pHist" style="max-height:60vh;overflow:auto">${P.history.length ? `<table class="tbl"><tbody>${P.history.map((h) => `<tr><td>${new Date(h.at).toLocaleDateString(NX.i18n.lang)}</td><td>${esc(h.title || '')}<br><small class="muted">${t('mode.' + h.mode)} · ${h.pieces} ${t('pieces')}${h.mods && h.mods.length ? ' · ' + h.mods.map((m) => t('mod.' + m)).join(', ') : ''}</small></td><td class="n">${NX.fmtTime(h.ms)}</td><td>+${h.xp}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">${L({ es: 'Aún no has completado ninguna partida.', en: 'You have not completed any games yet.' })}</p>`}</div>
       ${NX.backend.kind === 'supabase' ? `<h3 style="margin-top:16px">${L({ es: 'Partidas verificadas en el servidor', en: 'Server-verified games' })}</h3><div id="pSrv"><span class="loader"></span></div>` : ''}</section></div>`;
     box.querySelector('#pName').onclick = async () => { await S.askName(); profile(box); };
+    box.querySelector('#pSee').onclick = () => S.playerCard(NX.backend.uid || 'me');
+    ui.thumbs(box);
+    box.querySelectorAll('[data-slot]').forEach((b) => (b.onclick = () => {
+      const own = NX.catalog.cards.filter((c) => P.cards[c.id]).sort((a, b2) => b2.rar - a.rar);
+      pickImage(own, (id) => { const sc = (P.showcase || []).slice(0, 3); while (sc.length < 3) sc.push(null); const prev = sc.indexOf(id); if (prev >= 0) sc[prev] = sc[+b.dataset.slot]; sc[+b.dataset.slot] = id; P.showcase = sc.filter((x) => x === null || P.cards[x]); NX.profile.save(); NX.backend.pushCard(); profile(box); });
+    }));
     const srv = box.querySelector('#pSrv');
     if (srv) NX.backend.history().then((rows) => { srv.innerHTML = rows && rows.length ? `<table class="tbl"><tbody>${rows.map((r) => `<tr><td>${new Date(r.finished_at).toLocaleDateString(NX.i18n.lang)}</td><td>${esc(r.mode)} · ${r.pieces}</td><td class="n">${NX.fmtTime(r.server_ms)}</td><td>${r.verified ? '<span class="vbadge">✓</span>' : '<span class="nbadge">✗</span>'}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">—</p>`; });
   }

@@ -87,7 +87,7 @@ Con el aspecto de serie, el título muestra la ilustración completa de Vesper. 
 
 ## Desafío diario con ilustraciones exclusivas
 
-Hay 20 ilustraciones propias (`assets/art/diario-01.jpg` … `diario-20.jpg`, lista `C.DAILY_ART` en `js/data/catalog.js`). Cada día el desafío es una de ellas, en orden (`C.dailyFor(día)`): el 22-12-2026 toca la 1 y a los 20 días vuelve a empezar. Todos los jugadores tienen la misma ese día.
+Hay 27 ilustraciones propias (`assets/art/diario-01.jpg` … `diario-27.jpg`, lista `C.DAILY_ART` en `js/data/catalog.js`). Cada día el desafío es una de ellas, en orden (`C.dailyFor(día)`): el 22-12-2026 toca la 1 y a los 27 días vuelve a empezar. Todos los jugadores tienen la misma ese día.
 
 - Solo se consiguen superando el desafío de su día. No salen en sobres ni se pueden fabricar (`C.isLocked`).
 - Mientras no la tienes, no se puede jugar en libre ni en salas (`C.canPlay`). Una vez ganada, sí.
@@ -106,3 +106,69 @@ Ya no es un desplegable. En su lugar hay una tarjeta con la miniatura, el títul
 ## Partidas guardadas en la nube
 
 Al recuperar una partida de la nube se aplica la misma puesta al día que a la del navegador (`normalize`): se quitan los accesorios del prototipo y un aspecto que ya no existe vuelve al de serie. Antes, una partida antigua de la nube conservaba accesorios. Con accesorios, el menú dibujaba la versión vectorial de Vesper, y Vesper no aparecía.
+
+## Pase de temporada
+
+El pase es gratuito y no se puede comprar (`js/data/season.js`).
+
+- **Temporadas.** Cada mes natural es una temporada de 30 niveles; cada nivel pide 100 PT. Los 12 temas, uno por mes, tienen nombre, color de marco y de aura y un título.
+- **Recompensas.** Se entregan al momento al subir de nivel. Hay monedas en cada nivel, un sobre cada 3 niveles y fragmentos cada 5. Los exclusivos de la temporada son el título (nivel 10), el marco (nivel 20) y el aura con un sobre legendario (nivel 30). Los exclusivos no se venden y vuelven a poder ganarse el mismo mes del año siguiente.
+- **Cómo se ganan PT.**
+  - Cada puzle terminado da `8 + 2,5·√piezas` (100 piezas ≈ 33).
+  - El desafío diario da +40.
+  - Cada misión cobrada da +25.
+  - Los puzles del evento dan +15.
+- **Reinicio.** El día 1 de cada mes el pase vuelve al nivel 0 (`P.pass = {s, pt, lv}`).
+- **Dónde se ve.** En la pantalla «Temporada» (menú) y en el resultado de cada puzle.
+
+## Clasificaciones a prueba de trampas
+
+El servidor ya medía el tiempo y daba un token de un solo uso por partida (`run-start`/`run-finish`). Ahora además:
+
+- **Línea de tiempo de uniones.** El cliente manda el instante en que se unió cada pieza (`jt`). El servidor comprueba que:
+  - haya unas n−1 uniones;
+  - vayan en orden;
+  - no haya más de 16 uniones en 3 s (se toleran 3 ráfagas por partida, por las habilidades);
+  - la mediana entre uniones sea de al menos 0,25 s;
+  - no vayan a intervalos idénticos, como haría un programa.
+- **Tiempo mínimo.** Sube a 0,6 s por pieza, con un mínimo de 6 s.
+- **Desafío diario.** Tiene que ser el puzle de ese día y empezarse ese día.
+- **Clasificación del día.** Lee la vista `board_daily`, que solo contiene partidas validadas. Antes leía un campo que no existía y siempre salía vacía.
+
+## Avisos push
+
+- **En el navegador.** `js/net/push.js` suscribe el navegador y `sw.js` muestra el aviso. Al pulsarlo se abre la sala (`#sala=`) o Desafíos (`#desafios`).
+- **En el servidor.** La Edge Function `push` firma los avisos con VAPID. La pareja de claves se genera en el servidor la primera vez y se guarda en `app_secrets` (sin acceso desde el cliente). La clave pública la sirve la propia función.
+- **Cuándo se envían.**
+  - Al insertar una invitación, un disparador llama a la función con un secreto que solo conoce la base de datos.
+  - Cada hora, `pg_cron` revisa quién tiene a las 19:00 de su hora local el desafío del día sin hacer, y a quién le quedan 2 días de evento.
+- **Ajustes → Avisos.** Desde ahí se activan, se elige qué avisos llegan y se manda un aviso de prueba.
+- **Requisitos.** Solo funciona en la web publicada (https) y con sesión. En iPhone hace falta tener el juego instalado.
+
+## Registro de errores y de uso
+
+`js/net/log.js` manda a la tabla `client_log` los errores de JavaScript y algunos eventos de juego: abrir, entrar en un mundo, empezar, terminar o abandonar un puzle, y activar avisos.
+
+- **Qué se guarda.** Nada personal: ni correos ni textos del chat.
+- **Quién puede escribir y leer.** Cada jugador solo puede escribir sus filas; nadie puede leerlas desde el juego. El autor las consulta en Supabase con las vistas `log_errors_7d` y `log_funnel_7d`.
+- **Límites.** Como máximo 40 filas por minuto y jugador, y el mismo error una vez por minuto.
+- **Desactivarlo.** Se puede en Ajustes.
+- **Pruebas.** Las pruebas automáticas no escriben nada.
+
+## Perfil público y escaparate
+
+- **Escaparate.** En Multijugador → Perfil eliges 3 cartas de tu álbum.
+- **Tarjeta pública.** Muestra aspecto, marco, título, nivel, puzles, mundos, cartas, récord del diario, mejor racha y nivel de temporada.
+- **Dónde se abre.** Al pulsar el nombre o la foto de un jugador en Amigos, en las clasificaciones o en una sala. «Ver cómo me ven» enseña la tuya.
+
+## Evento de enero: Festival de los Faroles
+
+Va del 7 de enero al 21 de febrero.
+
+- **Lo que ya está en el código.**
+  - El mundo `ev-faroles`, con sus 7 puzles (100 a 1000 piezas) y su historia.
+  - La anfitriona Lin.
+  - La música `faroles`.
+  - La mecánica **Farolillos**: algunas piezas cuelgan de un farol que sube por la mesa y se sueltan al tocarlo. Su habilidad son las «Tijeras de papel».
+  - Los títulos del evento.
+- **Por qué no se abre todavía.** Faltan 10 imágenes, cuyos prompts están en el documento de arte: las 7 de los puzles, el retrato de Lin, la skin de Vesper y la isla. Hasta que lleguen, el evento lleva `art: false` y ni se abre ni crea cartas.

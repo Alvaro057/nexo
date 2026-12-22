@@ -555,7 +555,48 @@ async def t_polish(b):
     check('Instalable como app: manifiesto con iconos y service worker', mf[0] == 'NEXO' and mf[1] >= 2 and mf[2] and sw, (mf, sw))
     await pg.context.close()
 
-GROUPS = dict(polish=t_polish, boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills, shop=t_shop, event=t_event)
+async def t_season(b):
+    pg = await page(b); await skip_intros(pg)
+    r = await pg.evaluate("""(()=>{const P=NX.profile.get(),S=NX.SEASON,k=S.key(),th=S.theme(k);
+      const u1=NX.profile.passAdd(950), p1={...NX.profile.pass()};
+      const u2=NX.profile.passAdd(3000), p2={...NX.profile.pass()};
+      return {k, lv1:p1.lv, ups1:u1.length, title:P.titles.includes('title:temp-'+th.id), lv2:p2.lv, frame:P.owned.includes('frame:temp-'+th.id), aura:P.owned.includes('aura:temp-'+th.id), shop:NX.profile.COSMETICS.filter(c=>c.pass).every(c=>!c.coins&&!c.shards&&!c.shop)}})()""")
+    check('Pase: 100 PT por nivel y recompensas al momento', r['lv1'] == 9 and r['ups1'] == 9, r)
+    check('Pase: título (nv 10), marco (nv 20) y aura (nv 30) exclusivos; tope en 30; no se venden', r['title'] and r['frame'] and r['aura'] and r['lv2'] == 30 and r['shop'], r)
+    old = await pg.evaluate("(()=>{const P=NX.profile.get();P.pass={s:'2000-01',pt:999,lv:9};return NX.profile.pass()})()")
+    check('Pase: cada mes empieza una temporada nueva desde 0', old['lv'] == 0 and old['pt'] == 0 and old['s'] != '2000-01', old)
+    await pg.evaluate("NX.profile.get().stats.completed=3; NX.ui.go('pass',undefined,{instant:true})"); await pg.wait_for_timeout(900)
+    cells = await pg.evaluate("document.querySelectorAll('.ps-cell').length")
+    check('Pantalla del pase con sus 30 niveles', cells == 30, cells)
+    await pg.screenshot(path=f'{OUT}/pass.png')
+    # puzle terminado → PT
+    before = await pg.evaluate("NX.profile.pass().pt")
+    await pg.evaluate("NX.screens.startDaily()"); await ready(pg); await pg.evaluate('T.solve()'); await pg.wait_for_timeout(2600)
+    after = await pg.evaluate("NX.profile.pass().pt")
+    check('Pase: el desafío diario suma PT (puzle + 40 extra)', after - before >= 60, (before, after))
+    # escaparate del perfil
+    sc = await pg.evaluate("""(()=>{const P=NX.profile.get();const ids=Object.keys(P.cards).slice(0,1);P.showcase=[ids[0],null,'no-existe'];NX.profile.save();NX.screens.playerCard('me');return ids})()""")
+    await pg.wait_for_timeout(700)
+    n = await pg.evaluate("document.querySelectorAll('.pc-show .pc-card').length")
+    check('Perfil público: muestra el escaparate y descarta cartas que no tienes', n == 1, n)
+    await pg.evaluate("NX.ui.closeModal()")
+    # farolillos (evento de enero)
+    await pg.evaluate("NX.game.exit(true,'menu')"); await pg.wait_for_timeout(600)
+    m = await pg.evaluate("""(async()=>{const c=NX.catalog.byId.get('a:navidad-aldea.jpg');const cfg=await NX.game.make({mode:'campaign',key:'t',n:50,mods:{},mech:NX.MECH.forPuzzle('ev-faroles',0),src:c.src,seed:3,title:'t',card:c.id,world:'ev-faroles',k:0,event:'faroles',back:'menu',id:'test:far'});NX.game.start(cfg,null);return true})()""")
+    await ready(pg); await pg.wait_for_timeout(600)
+    fr = await pg.evaluate("""(()=>{const e=T.E(),m=e.mech.parts[0];const g=[...e.groups.values()].find(g=>!m.canPick(g));const y0=g.y;return new Promise(r=>setTimeout(()=>{const moved=g.y<y0;m.tap(g,e.pieces[g.ids[0]]);r([m.id,moved,m.canPick(g)])},1500))})()""")
+    check('Farolillos: la pieza sube sola y se suelta al tocar el farol', fr[0] == 'faroles' and fr[1] and fr[2], fr)
+    ev = await pg.evaluate("[NX.catalog.activeEvent(new Date(2027,0,15)), NX.catalog.cards.some(c=>c.event==='faroles')]")
+    check('Evento de enero: no se abre ni crea cartas hasta que lleguen sus ilustraciones', ev[0] is None and not ev[1], ev)
+    # avisos: fuera de https no se ofrecen; los ajustes lo dicen
+    await pg.evaluate("NX.game.exit(true,'menu')"); await pg.wait_for_timeout(500)
+    await pg.evaluate("NX.screens.settings()"); await pg.wait_for_timeout(800)
+    txt = await pg.inner_text('#s_push')
+    check('Ajustes: bloque de avisos (explica si este navegador no puede)', len(txt.strip()) > 10, txt)
+    check('Pase, perfil y avisos sin errores', not pg.errs, pg.errs)
+    await pg.context.close()
+
+GROUPS = dict(season=t_season, polish=t_polish, boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills, shop=t_shop, event=t_event)
 async def main():
     sel = sys.argv[1:] or list(GROUPS)
     async with async_playwright() as p:
