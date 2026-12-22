@@ -983,3 +983,33 @@ img.rankimg.sm{width:56px;height:56px;flex:none}
 .pack.pk2{width:190px}
 @media (max-width:600px){.packs:has(.pk2){display:grid;grid-template-columns:1fr 1fr;gap:12px}.pack.pk2{width:auto}}
 .pk2 .pk-prog{margin-top:auto}
+
+/* Tienda del día */
+.ds-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.ds-clock{padding:8px 14px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);font-size:14px;white-space:nowrap}
+.ds-clock b{font-variant-numeric:tabular-nums;color:#ffe3a3;margin-left:4px}
+.ft-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.ft-row.feat{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.ftile{--rc:var(--r-common);position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:270px;padding:0;border-radius:14px;overflow:hidden;cursor:pointer;text-align:left;color:#fff;
+  border:2px solid color-mix(in srgb,var(--rc) 70%,transparent);background:radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,var(--rc) 70%,#fff 0%),color-mix(in srgb,var(--rc) 35%,#0b0812) 70%);box-shadow:0 8px 24px rgba(0,0,0,.35);transition:transform .15s, box-shadow .15s}
+.ftile.big{height:380px}
+.ftile:hover{transform:translateY(-3px);box-shadow:0 12px 30px color-mix(in srgb,var(--rc) 40%,transparent)}
+.ftile .ft-pv{position:absolute;inset:6px 0 64px;display:flex;align-items:flex-end;justify-content:center}
+.ftile .ft-pv svg,.ftile .ft-pv img{max-height:100%;max-width:92%;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}
+.ftile .ft-info{position:relative;display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:linear-gradient(transparent,rgba(5,3,10,.86) 35%)}
+.ftile .ft-info small{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:color-mix(in srgb,var(--rc) 60%,#fff)}
+.ftile .ft-info b{font-family:'Fraunces',serif;font-size:18px;line-height:1.15}
+.ftile.big .ft-info b{font-size:23px}
+.ft-price{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:14px;color:#ffe3a3}
+.ft-price.poor{color:#d9a0a0}.ft-price svg{width:15px;height:15px}
+.ftile.owned .ft-price{color:#9ff5ea}
+.r-common{--rc:var(--r-common)}.r-uncommon{--rc:var(--r-uncommon)}.r-rare{--rc:var(--r-rare)}.r-epic{--rc:var(--r-epic)}.r-legend{--rc:var(--r-legend)}.r-myth{--rc:var(--r-myth)}
+.ftmodal{display:flex;gap:22px;align-items:center}
+.ftmodal .ft-pv{flex:none;width:240px;height:320px;display:flex;align-items:flex-end;justify-content:center;border-radius:14px;background:radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,var(--rc) 60%,#fff 0%),color-mix(in srgb,var(--rc) 30%,#0b0812) 70%)}
+.ftmodal .ft-pv svg,.ftmodal .ft-pv img{max-height:96%;max-width:92%}
+.ftmodal .ft-rar{color:var(--rc);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+@media (max-width:600px){.ft-row{grid-template-columns:1fr 1fr;gap:10px}.ft-row.feat{grid-template-columns:1fr}.ftile{height:230px}.ftile.big{height:330px}.ftmodal{flex-direction:column}.ftmodal .ft-pv{width:100%;height:260px}}
+.sw.rarb .s{box-shadow:0 0 0 2px var(--rc),0 0 12px color-mix(in srgb,var(--rc) 45%,transparent)}
+.ft-row.feat{grid-template-columns:1fr 1fr}
+@media (max-width:600px){.ft-row.feat{grid-template-columns:1fr 1fr}.ftile.big{height:290px}.ftile.big .ft-info b{font-size:18px}}
+@media (max-width:600px){#v-menu{overflow-x:hidden}}

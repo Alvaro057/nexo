@@ -12,9 +12,11 @@
   const MODS = { rotate: 1.25, noref: 1.2, timed: 1.1, fog: 1.4, nohelp: 1.15, noghost: 1.1 };
 
   /* Cosméticos: cómo se consiguen. cost = fragmentos dimensionales (shards) o monedas (coins) */
+  // Precio en monedas según la rareza (común → mítica). Nunca hay dinero real.
+  const SHOP_PRICE = [300, 500, 900, 1500, 2400, 4000];
   const COSMETICS = [
     { id: 'skin:indigo', kind: 'skin', key: 'indigo', free: true },
-    { id: 'skin:ceniza', kind: 'skin', key: 'ceniza', shards: 300 },
+    { id: 'skin:ceniza', kind: 'skin', key: 'ceniza', rar: 2, shop: true },
     { id: 'skin:escarcha', kind: 'skin', key: 'escarcha', world: 'frostheim' },
     { id: 'skin:arena', kind: 'skin', key: 'arena', world: 'akharet' },
     { id: 'skin:esmeralda', kind: 'skin', key: 'esmeralda', world: 'sylvaria' },
@@ -22,14 +24,20 @@
     { id: 'skin:carmesi', kind: 'skin', key: 'carmesi', world: 'eldoria' },
     { id: 'skin:alba', kind: 'skin', key: 'alba', world: 'vacio' },
     { id: 'skin:vacio', kind: 'skin', key: 'vacio', secret: 'vacio' },
-    { id: 'acc:scarf', kind: 'acc', key: 'scarf', name: L('Bufanda de viaje', 'Travelling scarf'), shards: 150 },
+    // Tienda del día (rotan cada medianoche)
+    ...[['pizarra', 0], ['musgo', 0], ['vino', 0], ['cobre', 1], ['tormenta', 1], ['otono', 1], ['marea', 2], ['sakura', 2], ['eclipse', 3], ['aurora', 3], ['cristal', 3], ['fenix', 4], ['astral', 4], ['oro', 5]].map(([key, rar]) => ({ id: 'skin:' + key, kind: 'skin', key, rar, shop: true })),
+    { id: 'acc:scarf', kind: 'acc', key: 'scarf', name: L('Bufanda de viaje', 'Travelling scarf'), rar: 1, shop: true },
     { id: 'acc:frost', kind: 'acc', key: 'frost', name: L('Hombreras de escarcha', 'Frost pauldrons'), secret: 'frostheim' },
     { id: 'acc:mask', kind: 'acc', key: 'mask', name: L('Máscara del Curador', 'Curator\'s mask'), world: 'galeria' },
     { id: 'acc:crown', kind: 'acc', key: 'crown', name: L('Corona de esquirlas', 'Shard crown'), level: 30 },
     { id: 'acc:halo', kind: 'acc', key: 'halo', name: L('Halo fracturado', 'Fractured halo'), level: 46 },
     { id: 'aura:rift', kind: 'aura', key: 'rift', name: L('Turquesa de fractura', 'Rift turquoise'), free: true },
     { id: 'aura:oro', kind: 'aura', key: 'oro', name: L('Oro de costura', 'Seam gold'), level: 10 },
-    { id: 'aura:violeta', kind: 'aura', key: 'violeta', name: L('Violeta cósmico', 'Cosmic violet'), shards: 250 },
+    { id: 'aura:violeta', kind: 'aura', key: 'violeta', name: L('Violeta cósmico', 'Cosmic violet'), rar: 2, shop: true },
+    { id: 'aura:esmeralda', kind: 'aura', key: 'esmeralda', name: L('Esmeralda viva', 'Living emerald'), rar: 1, shop: true },
+    { id: 'aura:escarcha', kind: 'aura', key: 'escarcha', name: L('Aliento de escarcha', 'Frost breath'), rar: 1, shop: true },
+    { id: 'aura:rubi', kind: 'aura', key: 'rubi', name: L('Rubí ardiente', 'Burning ruby'), rar: 2, shop: true },
+    { id: 'aura:solar', kind: 'aura', key: 'solar', name: L('Corona solar', 'Solar corona'), rar: 3, shop: true },
     { id: 'aura:brasa', kind: 'aura', key: 'brasa', name: L('Brasa de dragón', 'Dragon ember'), secret: 'eldoria' },
     { id: 'aura:prisma', kind: 'aura', key: 'prisma', name: L('Prisma mítico', 'Mythic prism'), album: 10 },
     { id: 'frame:bronce', kind: 'frame', key: 'bronce', name: L('Bronce', 'Bronze'), free: true },
@@ -55,6 +63,26 @@
     { id: 'snd:suave', kind: 'snd', key: 'suave', name: L('Notas suaves', 'Soft notes'), coins: 200 },
     { id: 'snd:cristal', kind: 'snd', key: 'cristal', name: L('Campanas de cristal', 'Glass bells'), coins: 400 },
   ];
+  for (const c of COSMETICS) if (c.shop) c.coins = SHOP_PRICE[c.rar];
+  /* Tienda del día: aspectos, auras y accesorios rotan cada medianoche (hora local). Misma selección para todos
+     los jugadores ese día. 2 destacados (siempre un aspecto épico o mejor) y 6 diarios. Mesas, efectos y
+     sonidos siguen siempre a la venta. */
+  const ROTATING = ['skin', 'aura', 'acc'];
+  function dailyShop(d = new Date()) {
+    const day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, r = NX.rng(NX.hash('shop:' + day));
+    const pool = COSMETICS.filter((c) => c.shop && ROTATING.includes(c.kind));
+    const pick = (list) => list.length ? list.splice(Math.floor(r() * list.length), 1)[0] : null;
+    const rest = pool.slice();
+    const top = pick(rest.filter((c) => c.kind === 'skin' && c.rar >= 3)); rest.splice(rest.indexOf(top), 1);
+    const second = pick(rest.filter((c) => c.rar >= 2)); rest.splice(rest.indexOf(second), 1);
+    const daily = [];
+    const skins = rest.filter((c) => c.kind === 'skin');
+    for (let k = 0; k < 3 && skins.length; k++) { const c = pick(skins); daily.push(c); rest.splice(rest.indexOf(c), 1); }
+    while (daily.length < 6 && rest.length) daily.push(pick(rest));
+    const end = new Date(d); end.setHours(24, 0, 0, 0);
+    return { featured: [top, second].filter(Boolean).map((c) => c.id), daily: daily.map((c) => c.id), endsAt: end.getTime() };
+  }
+  const forSale = (c) => !!c && (!c.shop || !ROTATING.includes(c.kind) || [...dailyShop().featured, ...dailyShop().daily].includes(c.id));
   NX.WORLDS && NX.WORLDS.forEach((w) => {
     COSMETICS.push({ id: 'music:' + w.id, kind: 'music', key: w.id, name: w.name, world: w.id, free: w.id === 'santuario' });
     COSMETICS.push({ id: 'bg:' + w.id, kind: 'bg', key: w.id, name: w.name, world: w.id, free: w.id === 'santuario' });
@@ -206,7 +234,7 @@
     missions() { rollMissions(); const m = (l) => l.map((x) => ({ ...x, def: mdef(x.id) })).filter((x) => x.def); return { daily: m(P.missions.daily), weekly: m(P.missions.weekly) }; },
     claim(id) { const m = [...P.missions.daily, ...P.missions.weekly].find((x) => x.id === id), d = mdef(id); if (!m || !d || m.claimed || m.prog < d[3]) return null; m.claimed = true; const got = grant(d[4]); save(); return got; },
     /* habilidades contra las peculiaridades de los mundos (se compran solo con monedas del juego) */
-    syncCampaignCards,
+    syncCampaignCards, dailyShop, forSale, SHOP_PRICE, ROTATING,
     skillCount: (id) => (P.skills && P.skills[id]) || 0,
     buySkill(id, n = 1) { const S = NX.MECH && NX.MECH.SKILLS[id]; if (!S) return false; const cost = S.price * n; if (P.coins < cost) return false; P.coins -= cost; P.skills = P.skills || {}; P.skills[id] = (P.skills[id] || 0) + n; save(); return true; },
     useSkill(id) { if (!(P.skills && P.skills[id] > 0)) return false; P.skills[id]--; P.stats.skills = (P.stats.skills || 0) + 1; save(); return true; },
@@ -280,7 +308,7 @@
     sideDone(wid, id) { const w = api.world(wid); if (w.side[id]) return null; w.side[id] = Date.now(); const got = grant({ shards: 40, coins: 120 }); save(); return got; },
     /* Cosméticos */
     owns: (id) => P.owned.includes(id),
-    buy(id) { const c = COSMETICS.find((x) => x.id === id); if (!c || P.owned.includes(id)) return false; if (c.coins) { if (P.coins < c.coins) return false; P.coins -= c.coins; } else if (c.shards) { if (P.shards < c.shards) return false; P.shards -= c.shards; } else return false; P.owned.push(id); api.equip(id); return true; },
+    buy(id) { const c = COSMETICS.find((x) => x.id === id); if (!c || P.owned.includes(id) || !forSale(c)) return false; if (c.coins) { if (P.coins < c.coins) return false; P.coins -= c.coins; } else if (c.shards) { if (P.shards < c.shards) return false; P.shards -= c.shards; } else return false; P.owned.push(id); api.equip(id); return true; },
     equip(id) { const c = COSMETICS.find((x) => x.id === id); if (!c || !P.owned.includes(id)) return false; if (c.kind === 'acc') { const a = P.equip.acc; const i = a.indexOf(c.key); if (i >= 0) a.splice(i, 1); else a.push(c.key); } else P.equip[c.kind] = c.key; save(); return true; },
     setTitle(t) { if (P.titles.includes(t)) { P.equip.title = t; save(); } },
     setting(k, v) { P.settings[k] = v; save(); },

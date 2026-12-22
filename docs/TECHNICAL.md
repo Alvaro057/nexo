@@ -135,3 +135,14 @@ Cada sobre tiene un solo propósito. Las claves internas no cambian, para no rom
 - **Sorpresa** (`misterioso`): solo cartas nuevas; no se vende.
 
 La tienda muestra de cada sobre qué contiene, cuántas cartas trae, su garantía y cuántas cartas de su contenido tienes ya (`NX.packs.poolOf`).
+
+### Tienda del día (aspectos)
+Aspectos, auras y accesorios tienen rareza, de común (0) a mítica (5), con los colores de las cartas. Su precio en monedas depende de la rareza: `SHOP_PRICE` = 300, 500, 900, 1500, 2400 y 4000.
+
+`profile.dailyShop(fecha)` elige cada día, con una semilla según la fecha local:
+- 2 destacados: un aspecto épico o mejor y otro artículo raro o mejor;
+- 6 diarios: al menos 3 aspectos.
+
+La selección es la misma para todos los jugadores ese día y se renueva a medianoche. `buy()` solo acepta lo que está hoy a la venta (`forSale`). Las mesas, los efectos y los sonidos siguen siempre a la venta, y los aspectos de los mundos son exclusivos de la campaña.
+
+Los retratos pintados se registran en `NX.brand.SKIN_IMG`. Hasta que lleguen, el aspecto se dibuja con el Vesper vectorial.

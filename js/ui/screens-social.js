@@ -22,6 +22,7 @@
     el.querySelector('#dStage').innerHTML = NX.shell.vesperFigure(P) + `<div style="position:absolute;left:0;right:0;bottom:12px;text-align:center"><b style="font-family:var(--hd);font-size:22px">${esc(P.name || 'Vesper')}</b><div class="gold">${esc(L(NX.profile.TITLES[P.equip.title] || ''))}</div></div>`;
   }
   function howto(c) {
+    if (c.shop && NX.profile.ROTATING.includes(c.kind)) return NX.profile.forSale(c) ? `${L({ es: 'Hoy en la tienda', en: 'In the shop today' })} · ${I('coin')} ${c.coins}` : L({ es: 'Tienda del día (rota)', en: 'Daily shop (rotates)' });
     if (c.coins) return `${I('coin')} ${c.coins}`;
     if (c.shards) return `${I('shard')} ${c.shards}`;
     if (c.world) return L({ es: 'Restaura ', en: 'Restore ' }) + L(NX.world(c.world).name);
@@ -50,14 +51,18 @@
       else if (dressTab === 'acc') sw = I({ scarf: 'flag', frost: 'star', mask: 'eye', crown: 'star', halo: 'ghost' }[c.key] || 'star');
       else sw = `<span style="width:100%;height:100%;background:${(SW[dressTab] || {})[c.key] || '#555'}"></span>`;
       const nm = c.kind === 'skin' ? L(NX.brand.SKINS[c.key].name) : c.kind === 'table' ? L(ui.TABLE_NAMES[c.key]) : c.name ? L(c.name) : c.key;
-      return `<button class="sw ${on ? 'on' : ''} ${own ? '' : 'lock'}" data-cos="${c.id}" title="${esc(nm)}"><span class="s">${sw}</span><span>${esc(nm)}</span>${own ? '' : `<span class="p">${howto(c)}</span>`}</button>`;
+      const rk = c.rar != null ? ` r-${['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'][c.rar]} rarb` : '';
+      return `<button class="sw ${on ? 'on' : ''} ${own ? '' : 'lock'}${rk}" data-cos="${c.id}" title="${esc(nm)}${c.rar != null ? ' · ' + esc(t('r' + c.rar)) : ''}"><span class="s">${sw}</span><span>${esc(nm)}</span>${own ? '' : `<span class="p">${howto(c)}</span>`}</button>`;
     }).join('')}</div>${dressTab === 'music' ? `<p class="muted" style="font-size:14px">${L({ es: 'La música elegida suena en el menú. Pulsa una pista desbloqueada para escucharla.', en: 'The chosen music plays in the menu. Tap an unlocked track to hear it.' })}</p>` : ''}`;
     box.querySelectorAll('canvas[data-mesa]').forEach((cv, i) => setTimeout(() => NX.mesas.preview(cv, cv.dataset.mesa), 30 * i));
     box.querySelectorAll('[data-th]').forEach(async (h) => { const w = NX.world(h.dataset.th); if (!w) return; try { const cv = await NX.catalog.render(NX.catalog.ref(NX.catalog.HERO[w.id]), 112, 112); cv.style.cssText = 'width:100%;height:100%'; h.appendChild(cv); } catch (e) {} });
     box.querySelectorAll('[data-cos]').forEach((b) => (b.onclick = async () => {
       const c = NX.profile.COSMETICS.find((x) => x.id === b.dataset.cos);
       if (NX.profile.owns(c.id)) { NX.profile.equip(c.id); NX.audio.play('ui'); if (c.kind === 'music') NX.audio.music(c.key); if (c.kind === 'snd') { NX.audio.set({ snd: c.key }); NX.audio.play('snap'); } NX.backend.pushCard(); }
-      else if (c.coins || c.shards) {
+      else if (c.shop && NX.profile.ROTATING.includes(c.kind) && !NX.profile.forSale(c)) {
+        ui.toast(L({ es: 'Hoy no está en la Tienda del día. La tienda cambia cada medianoche: vuelve a mirar mañana.', en: 'Not in today\'s Daily shop. The shop changes every midnight: check again tomorrow.' }));
+        return;
+      } else if (c.coins || c.shards) {
         if (await ui.confirm(L({ es: 'Disponible en la Tienda', en: 'Available in the Shop' }), `${b.title} · ${c.coins ? c.coins + ' ' + t('coins').toLowerCase() : c.shards + ' ' + t('shards').toLowerCase()}`, L({ es: 'Ir a la Tienda', en: 'Go to the Shop' }))) return ui.go('packs', ['skin', 'aura', 'acc'].includes(c.kind) ? 'look' : 'table');
         return;
       } else ui.toast(`${t('custom.howto')}: ${b.querySelector('.p').textContent}`);

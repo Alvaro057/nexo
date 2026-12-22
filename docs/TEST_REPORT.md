@@ -4,7 +4,7 @@ Fecha de ejecución: 2026-12-21 · Entorno: Chrome (headless, Playwright) en Lin
 
 Comando: `python3 -m http.server 8770` en la raíz y `python3 tests/qa.py`. Capturas en `tests/out/`.
 
-## 1. Pruebas EJECUTADAS (86/86 superadas)
+## 1. Pruebas EJECUTADAS (89/89 superadas)
 
 | # | Prueba | Resultado | Detalle |
 |---|---|---|---|
@@ -103,6 +103,9 @@ El multijugador se ha probado con un *mock* de la plataforma de artefactos (`tes
 | 84 | Habilidades: se compran con monedas y anulan la peculiaridad en los 11 mundos | ✅ superada | |
 | 85 | Tienda de habilidades en la pantalla del mundo | ✅ superada | |
 | 86 | Restaurar un fragmento de campaña regala las inspiraciones de su mundo | ✅ superada | |
+| 87 | Tienda del día: 8 artículos distintos, iguales todo el día, cambian al siguiente y con precio por rareza | ✅ superada | |
+| 88 | Solo se puede comprar lo que está hoy en la tienda | ✅ superada | |
+| 89 | La Tienda del día muestra los 8 artículos con cuenta atrás | ✅ superada | |
 
 ## 2. Pruebas PENDIENTES (no ejecutadas todavía)
 

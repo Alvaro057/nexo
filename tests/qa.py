@@ -443,7 +443,22 @@ async def t_skills(b):
     check('Tienda de habilidades en la pantalla del mundo', r and r['coins'] == 460 and r['n'] == 1, r)
     await pg.context.close()
 
-GROUPS = dict(boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills)
+async def t_shop(b):
+    pg = await page(b)
+    r = await pg.evaluate("""(()=>{const a=NX.profile.dailyShop(new Date(2027,0,5)),b=NX.profile.dailyShop(new Date(2027,0,5,23)),c=NX.profile.dailyShop(new Date(2027,0,6));
+      const C=(id)=>NX.profile.COSMETICS.find(x=>x.id===id);const all=[...a.featured,...a.daily];
+      return {same:JSON.stringify(a)===JSON.stringify(b),changes:JSON.stringify(a.featured.concat(a.daily))!==JSON.stringify(c.featured.concat(c.daily)),n:all.length,uniq:new Set(all).size,topEpic:C(a.featured[0]).kind==='skin'&&C(a.featured[0]).rar>=3,prices:all.every(id=>C(id).coins===NX.profile.SHOP_PRICE[C(id).rar])}})()""")
+    check('Tienda del día: 8 artículos distintos, iguales todo el día, cambian al siguiente y con precio por rareza', r['same'] and r['changes'] and r['n'] == 8 and r['uniq'] == 8 and r['topEpic'] and r['prices'], r)
+    r2 = await pg.evaluate("""(()=>{const P=NX.profile.get();P.coins=99999;const D=NX.profile.dailyShop();const inShop=D.featured[0];
+      const out=NX.profile.COSMETICS.find(c=>c.shop&&NX.profile.ROTATING.includes(c.kind)&&![...D.featured,...D.daily].includes(c.id)&&!P.owned.includes(c.id));
+      const okIn=NX.profile.buy(inShop), okOut=NX.profile.buy(out.id);return {okIn,okOut,equipped:P.equip.skin}})()""")
+    check('Solo se puede comprar lo que está hoy en la tienda', r2['okIn'] and not r2['okOut'], r2)
+    await pg.evaluate("NX.ui.go('packs','look',{instant:true})"); await pg.wait_for_timeout(800)
+    n = await pg.evaluate("document.querySelectorAll('.ftile').length")
+    check('La Tienda del día muestra los 8 artículos con cuenta atrás', n == 8 and await pg.evaluate("/\\d\\d:\\d\\d:\\d\\d/.test(document.querySelector('#dsClock').textContent)"), n)
+    await pg.context.close()
+
+GROUPS = dict(boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills, shop=t_shop)
 async def main():
     sel = sys.argv[1:] or list(GROUPS)
     async with async_playwright() as p:

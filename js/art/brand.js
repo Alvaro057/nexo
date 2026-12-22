@@ -115,8 +115,26 @@
     neon: { cloak: ['#2a1050', '#0a0418'], trim: '#ff3dd0', armor: '#14102a', name: { es: 'Neón nocturno', en: 'Night Neon' } },
     alba: { cloak: ['#f2ead8', '#b9a98a'], trim: '#d4b072', armor: '#e6dcc8', name: { es: 'Alba restaurada', en: 'Restored Dawn' } },
     vacio: { cloak: ['#0b0712', '#000000'], trim: '#63e2d4', armor: '#0d0a14', stars: true, name: { es: 'Manto del Vacío', en: 'Void Mantle' } },
+    // aspectos de la Tienda del día
+    pizarra: { cloak: ['#4a5560', '#1e242b'], trim: '#9aa8b4', armor: '#232a31', name: { es: 'Pizarra', en: 'Slate' } },
+    musgo: { cloak: ['#4f6b3a', '#1f2c16'], trim: '#c8b47a', armor: '#262c1e', name: { es: 'Musgo del camino', en: 'Wayside Moss' } },
+    vino: { cloak: ['#6b2436', '#2a0d16'], trim: '#c9a45c', armor: '#2a1a20', name: { es: 'Burdeos', en: 'Burgundy' } },
+    cobre: { cloak: ['#9a5a32', '#3e2010'], trim: '#f0b27a', armor: '#3a261a', name: { es: 'Cobre bruñido', en: 'Burnished Copper' } },
+    tormenta: { cloak: ['#35517a', '#121c30'], trim: '#cfe3ff', armor: '#1e2636', name: { es: 'Azul tormenta', en: 'Storm Blue' } },
+    otono: { cloak: ['#b3602a', '#4a1f0c'], trim: '#f2c45a', armor: '#3a2416', name: { es: 'Hojas de otoño', en: 'Autumn Leaves' } },
+    marea: { cloak: ['#0f6f78', '#062a30'], trim: '#9ff5ea', armor: '#0f2a2e', name: { es: 'Marea abisal', en: 'Abyssal Tide' } },
+    sakura: { cloak: ['#e8a6c0', '#8a4a66'], trim: '#fff2f6', armor: '#4a2a3a', name: { es: 'Cerezo en flor', en: 'Cherry Blossom' } },
+    eclipse: { cloak: ['#141018', '#000000'], trim: '#ffcf6a', armor: '#1a1420', name: { es: 'Eclipse', en: 'Eclipse' } },
+    aurora: { cloak: ['#2b6f6a', '#2a1450'], trim: '#9cffc8', armor: '#1a1a30', name: { es: 'Aurora boreal', en: 'Northern Lights' } },
+    cristal: { cloak: ['#bfe0f0', '#6a7ab0'], trim: '#ffffff', armor: '#8aa0c8', name: { es: 'Cristal prismático', en: 'Prismatic Crystal' } },
+    fenix: { cloak: ['#e2541c', '#5a1006'], trim: '#ffd36a', armor: '#3a1408', name: { es: 'Fénix', en: 'Phoenix' } },
+    astral: { cloak: ['#1a2a6a', '#050a20'], trim: '#cfe0ff', armor: '#0c1230', stars: true, name: { es: 'Manto astral', en: 'Astral Mantle' } },
+    oro: { cloak: ['#d9a531', '#6a4408'], trim: '#63e2d4', armor: '#4a3008', name: { es: 'Oro del Nexo', en: 'Nexus Gold' } },
   };
-  B.AURAS = { rift: '#63e2d4', oro: '#f2c45a', violeta: '#b88cff', brasa: '#ff8a5c', prisma: 'prism', ninguna: null };
+  // Aspectos con retrato pintado (assets/art/vesper-skin-<clave>.webp). Se añaden según llegan las imágenes;
+  // mientras, el aspecto se dibuja con el Vesper vectorial.
+  B.SKIN_IMG = { indigo: 'assets/art/vesper-etapa4.webp' };
+  B.AURAS = { rift: '#63e2d4', oro: '#f2c45a', violeta: '#b88cff', brasa: '#ff8a5c', prisma: 'prism', esmeralda: '#4ee08a', escarcha: '#bfe8ff', rubi: '#ff4d6d', solar: '#ffb347', ninguna: null };
   B.restorer = function (o = {}) {
     const sk = B.SKINS[o.skin] || B.SKINS.indigo, stage = NX.clamp(o.stage || 1, 1, 4), acc = o.acc || {}, aura = B.AURAS[o.aura || 'rift'], id = 'v' + Math.floor(Math.random() * 1e6);
     const prism = aura === 'prism', rift = prism ? `url(#${id}pr)` : aura || '#63e2d4', auraCol = prism ? '#ff9ee8' : aura || '#63e2d4';
