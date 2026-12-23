@@ -10,12 +10,24 @@
   let st = null;
   S.state = () => st;
   S.running = () => !!(st && st.live && !st.dead);
+  // solo: se congela con el menú abierto, un diálogo o la pestaña oculta (en sala no: los demás siguen)
+  S.paused = () => { if (!st || st.room || st.dead) return false; const m = document.getElementById('modal'); return document.hidden || !!(m && !m.classList.contains('hide')) || !!document.querySelector('.menuPop'); };
+  // durante el tutorial los enemigos los pone el guion, no el ritmo normal
+  S.scripted = () => !!(st && st.tut && st.tut.step < 9);
+  S.blockPick = () => !!(st && st.tut && st.tut.step === 1);
+  S.tutorialSeen = () => !!((NX.profile.get().tutorial.seen || {}).surv);
+  // enemigos nuevos que se presentan al llegar a su oleada
+  const NEWFOE = {
+    4: { es: 'Llegan los <b style="color:#2fd3c9">veloces</b>: rápidos y frágiles.', en: 'Here come the <b style="color:#2fd3c9">swift ones</b>: fast and fragile.' },
+    7: { es: 'Llegan los <b style="color:#ff6b6b">brutos</b>: lentos, pegan fuerte y aguantan 3 toques.', en: 'Here come the <b style="color:#ff6b6b">brutes</b>: slow, hit hard and take 3 taps.' },
+    10: { es: 'Llegan los <b style="color:#ffd166">ladrones</b>: se llevan una pieza suelta. ¡Tócalos para que la suelten!', en: 'Here come the <b style="color:#ffd166">thieves</b>: they run off with a loose piece. Tap them to make them drop it!' },
+  };
   // dificultad de la oleada actual
   S.params = () => {
     const w = st ? st.wave : 1;
     return {
-      first: w === 1 ? 3000 : 1800, every: Math.max(850, 5200 - w * 260), cap: Math.min(3 + Math.floor(w * 0.9), 18),
-      speed: 1 + Math.min(1.2, w * 0.045), dmgMul: 1 + Math.min(1, w * 0.03), bruteBonus: Math.floor(w / 8),
+      first: w === 1 ? 3000 : 2400, every: Math.max(850, 5200 - w * 260), cap: Math.min(3 + Math.floor(w * 0.9), 18),
+      speed: 0.85 + Math.min(1.3, w * 0.05), dmgMul: 1 + Math.min(1, w * 0.03), bruteBonus: Math.floor(w / 8),
       types: [['sombra', 6], ...(w >= 4 ? [['veloz', 3 + w * 0.1]] : []), ...(w >= 7 ? [['bruto', 1.5 + w * 0.08]] : []), ...(w >= 10 ? [['ladron', 1.3]] : [])],
     };
   };
@@ -27,7 +39,10 @@
 
   /* opts: { seed, room: {code, kind:'surv'} | null, wait: espera a la salida de la sala } */
   S.start = async function (opts = {}) {
-    st = { seed: (opts.seed ?? Math.floor(Math.random() * 1e6)) | 0, room: opts.room || null, wave: 1, hp: 100, kills: 0, total: 0, live: !opts.wait, dead: false, t0: Date.now(), steals: 0 };
+    st = { seed: (opts.seed ?? Math.floor(Math.random() * 1e6)) | 0, room: opts.room || null, wave: 1, hp: 100, kills: 0, total: 0, live: !opts.wait, dead: false, t0: Date.now(), steals: 0, combo: 0, comboT: 0, best: 0 };
+    // la primera vez en solitario (o al pedirlo) la oleada 1 es un tutorial guiado
+    if (!st.room && (opts.tutorial || !S.tutorialSeen())) st.tut = { step: 0 };
+    clearInterval(hudT); hudT = setInterval(() => { if (st && document.getElementById('survHud')) hud(); }, 500);
     NX.log && NX.log.event('surv_start', { room: !!st.room });
     await load(false);
   };
@@ -46,11 +61,51 @@
     if (st !== my) return;
     if (!st.live) NX.game.lockBoard(true);
     hud();
-    if (st.wave === 1 && st.live) NX.ui.toast(L({ es: '¡Que no lleguen al marco! Toca a los enemigos y une piezas: cada unión lanza una onda de luz.', en: 'Keep them away from the frame! Tap enemies and join pieces: every join sends out a wave of light.' }), 'mech big', 5000);
+    if (st.tut && st.wave === 1) tutorial(1);
+    else if (st.live) intro();
     share();
   }
   // salida a la vez en las salas
-  S.begin = function () { if (!st || st.live || st.dead) return; st.live = true; st.t0 = Date.now(); NX.game.lockBoard(false); hud(); share(); };
+  S.begin = function () { if (!st || st.live || st.dead) return; st.live = true; st.t0 = Date.now(); NX.game.lockBoard(false); hud(); share(); intro(); };
+  // cartela al empezar cada oleada (y presentación de los enemigos nuevos)
+  function intro() {
+    const play = document.getElementById('play'); if (!play || !st) return;
+    document.querySelectorAll('.surv-intro').forEach((x) => x.remove());
+    const b = document.createElement('div'); b.className = 'surv-intro';
+    const nf = NEWFOE[st.wave];
+    b.innerHTML = `<small>${L({ es: 'Oleada', en: 'Wave' })}</small><b>${st.wave}</b><span>${NX.game.eng ? NX.game.eng.pieces.length : S.waveSize(st.wave)} ${NX.t('pieces')}</span>${nf ? `<p>${L(nf)}</p>` : ''}`;
+    play.appendChild(b); setTimeout(() => b.remove(), nf ? 3600 : 1900);
+  }
+  /* ---------- tutorial guiado (oleada 1) ---------- */
+  function coach(html, opts = {}) {
+    const play = document.getElementById('play'); if (!play) return;
+    let c = document.getElementById('survCoach');
+    if (!c) { c = document.createElement('div'); c.id = 'survCoach'; c.className = 'glass'; c.setAttribute('role', 'status'); play.appendChild(c); }
+    c.innerHTML = `${opts.step ? `<small>${L({ es: 'Tutorial', en: 'Tutorial' })} · ${opts.step}/3</small>` : ''}<p>${html}</p>${opts.btn ? `<button class="btn sm pri" id="scOk">${opts.btn}</button>` : ''}${opts.skip !== false ? `<button class="link" id="scSkip">${L({ es: 'Saltar tutorial', en: 'Skip tutorial' })}</button>` : ''}`;
+    const ok = c.querySelector('#scOk'); if (ok) ok.onclick = opts.onOk;
+    const sk = c.querySelector('#scSkip'); if (sk) sk.onclick = () => endTutorial(true);
+  }
+  function tutorial(step) {
+    if (!st || !st.tut) return; st.tut.step = step;
+    const mech = NX.game.eng && NX.game.eng.mech;
+    if (step === 1) {
+      coach(L({ es: 'Las <b>sombras de la Fractura</b> quieren romper tu puzle. Ahí viene una: <b>tócala</b> para destruirla.', en: 'The <b>Fracture’s shadows</b> want to break your puzzle. Here comes one: <b>tap it</b> to destroy it.' }), { step: 1 });
+      setTimeout(() => { if (st && st.tut && st.tut.step === 1 && mech) mech.summon('sombra'); }, 900);
+    } else if (step === 2) {
+      coach(L({ es: '¡Bien! Si llegan al marco te quitan vida (la barra roja). Ahora <b>une las dos piezas</b>: cada unión lanza una <b>onda de luz</b> que destruye a las sombras cercanas.', en: 'Nice! If they reach the frame they take your health (the red bar). Now <b>join the two pieces</b>: every join sends out a <b>wave of light</b> that destroys nearby shadows.' }), { step: 2 });
+      if (mech) { const ids = NX.game.eng.pieces.map((p) => p.id); setTimeout(() => { if (st && st.tut && st.tut.step === 2) { mech.summon('sombra', ids[0]); mech.summon('sombra', ids[ids.length - 1]); } }, 500); }
+    } else if (step === 3) {
+      coach(L({ es: 'Al terminar el puzle superas la oleada y te curas <b>+15 ♥</b>. Cada oleada trae un puzle más grande y más sombras, y cada pocas oleadas llega un enemigo nuevo. ¿Cuántas aguantas?', en: 'Finishing the puzzle clears the wave and heals <b>+15 ♥</b>. Each wave brings a bigger puzzle and more shadows, and every few waves a new enemy arrives. How long can you last?' }), { step: 3, btn: L({ es: '¡A jugar!', en: 'Let’s go!' }), skip: false, onOk: () => endTutorial(false) });
+    }
+  }
+  function endTutorial(skipped) {
+    const c = document.getElementById('survCoach'); if (c) c.remove();
+    const P = NX.profile.get(); P.tutorial.seen = P.tutorial.seen || {}; P.tutorial.seen.surv = 1; NX.profile.save();
+    if (!st || !st.tut) return;
+    const was = st.tut.step; st.tut = null;
+    NX.log && NX.log.event('surv_tutorial', { skipped: !!skipped, step: was });
+    if (was === 3 && st.live && !st.dead) { if (NX.game.eng) NX.game.lockBoard(false); intro(); }
+  }
 
   /* ---------- lo que pasa durante la partida ---------- */
   let hurtT = 0;
@@ -58,22 +113,30 @@
     if (!S.running()) return;
     st.hp = Math.max(0, st.hp - d);
     const now = performance.now();
-    if (now - hurtT > 350) { hurtT = now; NX.audio.play('error'); const v = document.getElementById('survHurt'); if (v) { v.classList.remove('on'); void v.offsetWidth; v.classList.add('on'); } }
+    if (now - hurtT > 350) { hurtT = now; NX.audio.play('hurt'); const v = document.getElementById('survHurt'); if (v) { v.classList.remove('on'); void v.offsetWidth; v.classList.add('on'); } const h = document.getElementById('survHud'); if (h) { h.classList.remove('shake'); void h.offsetWidth; h.classList.add('shake'); } }
     hud(); share();
     if (st.hp <= 0) die();
   };
-  S.onKill = function () { if (!st) return; st.kills++; NX.audio.play('place'); hud(); };
+  // racha: enemigos destruidos seguidos (menos de 1,6 s entre uno y otro)
+  S.onKill = function () {
+    if (!st) return; st.kills++;
+    const now = performance.now(); st.combo = now - st.comboT < 1600 ? st.combo + 1 : 1; st.comboT = now; st.best = Math.max(st.best, st.combo);
+    hud();
+    if (st.combo >= 3) { const h = document.getElementById('survHud'), c = h && h.querySelector('.sv-c'); if (c) { c.textContent = L({ es: 'Racha ×', en: 'Streak ×' }) + st.combo; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } }
+    if (st.tut && st.tut.step === 1) setTimeout(() => tutorial(2), 500);
+  };
   S.onSteal = function () { if (!st) return; st.steals++; NX.ui.toast(L({ es: '¡Un ladrón se lleva una pieza! Tócalo para que la suelte.', en: 'A thief is running off with a piece! Tap it to make it drop it.' }), 'mech', 2200); };
   // puzle terminado: oleada superada
   S.cleared = function (ms) {
     if (!S.running()) return;
     const mech = NX.game.eng && NX.game.eng.mech; if (mech && mech.clear) mech.clear();
+    if (st.tut) { st.tut.step = 3; NX.game.lockBoard(true); }
     st.total += ms; st.hp = Math.min(100, st.hp + 15); const done = st.wave; st.wave++;
     NX.audio.play('level'); hud(); share();
     const b = document.createElement('div'); b.className = 'surv-wave';
     b.innerHTML = `<small>${L({ es: 'Oleada superada', en: 'Wave cleared' })}</small><b>${done}</b><span>+15 ♥ · ${L({ es: 'siguiente', en: 'next' })}: ≈ ${S.waveSize(st.wave)} ${NX.t('pieces')}</span>`;
     document.getElementById('play').appendChild(b);
-    setTimeout(() => { b.remove(); if (st && !st.dead && NX.game.active) load(true); }, 1900);
+    setTimeout(() => { b.remove(); if (st && !st.dead && NX.game.active) load(true).then(() => { if (st && st.tut && st.tut.step === 3) { NX.game.lockBoard(true); tutorial(3); } }); }, 1900);
   };
   function die() {
     st.dead = true; st.live = false; st.total += Math.round((NX.game.st && NX.game.st.elapsed) || 0);
@@ -82,13 +145,22 @@
     NX.log && NX.log.event('surv_end', { waves, kills: st.kills, s: Math.round(st.total / 1000), room: !!st.room });
     setTimeout(() => results(res), 700);
   }
-  S.abort = function () { st = null; const h = document.getElementById('survHud'); if (h) h.remove(); document.querySelectorAll('.surv-wave').forEach((x) => x.remove()); };
+  let hudT = 0;
+  S.abort = function () { st = null; clearInterval(hudT); clearInterval(beat); beat = 0; ['survHud', 'survCoach'].forEach((id) => { const h = document.getElementById(id); if (h) h.remove(); }); document.querySelectorAll('.surv-wave,.surv-intro').forEach((x) => x.remove()); };
+  // latido con poca vida
+  let beat = 0;
+  function heartbeat() {
+    const low = st && S.running() && st.hp <= 30;
+    if (low && !beat) beat = setInterval(() => { if (!st || !S.running() || st.hp > 30) { clearInterval(beat); beat = 0; return; } if (!S.paused()) NX.audio.play('heart'); }, 1100);
+  }
 
   /* ---------- marcador en pantalla ---------- */
   function hud() {
     const play = document.getElementById('play'); if (!play || !st) return;
     let h = document.getElementById('survHud');
-    if (!h) { h = document.createElement('div'); h.id = 'survHud'; h.innerHTML = '<div class="sv-hp"><i></i><u></u><b></b></div><span class="sv-w"></span><span class="sv-k"></span><div id="survHurt"></div>'; play.appendChild(h); }
+    if (!h) { h = document.createElement('div'); h.id = 'survHud'; h.innerHTML = '<div class="sv-hp"><i></i><u></u><b></b></div><span class="sv-w"></span><span class="sv-k"></span><span class="sv-c" aria-live="polite"></span><span class="sv-p"></span><div id="survHurt"></div>'; play.appendChild(h); }
+    h.querySelector('.sv-p').textContent = S.paused() && S.running() ? L({ es: 'En pausa', en: 'Paused' }) : '';
+    heartbeat();
     h.querySelector('.sv-hp u').style.width = st.hp + '%'; h.querySelector('.sv-hp').classList.toggle('low', st.hp <= 30);
     h.querySelector('.sv-hp b').textContent = '♥ ' + Math.ceil(st.hp);
     h.querySelector('.sv-w').textContent = L({ es: 'Oleada ', en: 'Wave ' }) + st.wave;

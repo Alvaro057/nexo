@@ -432,6 +432,12 @@
     }
     if (ver && ver.verified) notes.push(`<span class="vbadge">✓ ${t('multi.verified')}</span>`);
     const newCard = res && res.card && res.card.isNew ? NX.catalog.byId.get(res.card.id) : null;
+    // tu galería: la primera vez que montas una carta se cuelga sola en el primer gancho libre
+    let galRow = '';
+    if (res && res.card && NX.profile.get().cards[res.card.id] && NX.profile.get().cards[res.card.id].restored) {
+      const cid = res.card.id, st = res.card.stars || [0, 0], hungAt = res.card.first ? NX.profile.hangFree(cid) : NX.profile.where(cid);
+      galRow = `<div class="dn-gal" style="--i:${chips.length + 2}">${NX.screens.starsHTML(cid, true)}<div class="sp"><b>${st[1] > st[0] ? esc(L({ es: '¡Nueva estrella de dominio!', en: 'New mastery star!' })) : esc(L({ es: 'Dominio de esta carta', en: 'Mastery of this card' }))}</b><small>${hungAt ? esc(L({ es: 'Colgado en tu galería · ', en: 'Hanging in your gallery · ' }) + NX.screens.roomName(hungAt[0])) : esc(L({ es: 'Está en el almacén de tu galería', en: 'It is in your gallery storage' }))}</small></div><button class="btn sm" id="dGal">${esc(L({ es: 'Ver en tu galería', en: 'See in your gallery' }))}</button></div>`;
+    }
     const li = NX.profile.levelInfo(), gained = res ? res.xp : 0, from = Math.max(0, (li.cur - gained) / li.need), to = li.pct;
     const best = res && res.bonus.some((b) => /récord|record/i.test(L(b)));
     const guest = NX.shell && NX.shell.isGuest();
@@ -443,6 +449,7 @@
         ${chips.length ? `<div class="dn-rew">${chips.map(([ic, v, lab, n], i) => `<div class="dn-chip" style="--i:${i}"><span class="ic">${ic === 'xp' ? '✦' : ic === 'pack' ? '✉' : ic === 'pass' ? '❖' : NX.brand.icon(ic)}</span><b ${n ? `data-count="${n}"` : ''}>${v}</b><small>${esc(lab)}</small></div>`).join('')}</div>` : `<p class="muted">${t('done.again')}</p>`}
         ${res ? `<div class="dn-lvl" style="--i:${chips.length}"><span>${L({ es: 'Nivel', en: 'Level' })} ${li.L}</span><i><u style="--from:${(from * 100).toFixed(1)}%;--to:${(to * 100).toFixed(1)}%"></u></i></div>` : ''}
         ${newCard ? `<div class="dn-card" style="--i:${chips.length + 1}"><div class="dn-flip">${NX.ui.cardHTML(newCard, { noCount: true })}</div><div><small>${t('done.newcard')}</small><b>${esc(L(newCard.title))}</b><span class="muted">${esc(t('r' + newCard.rar))}</span></div></div>` : ''}
+        ${galRow}
         ${notes.length ? `<p class="dn-notes">${notes.join(' · ')}</p>` : ''}
         ${race ? race.html : ''}
         ${guest ? `<div class="gsave">${NX.shell.GLOGO}<span>${L({ es: 'Guarda tu progreso para no perderlo.', en: 'Save your progress so you never lose it.' })}</span><button class="btn sm gbtn" id="dGoogle">${L({ es: 'Continuar con Google', en: 'Continue with Google' })}</button></div>` : ''}
@@ -461,6 +468,7 @@
     if (newCard) setTimeout(() => NX.audio.play('flip'), 450 + (chips.length + 1) * 260);
     if (res) { if (res.levelUps.length) NX.audio.play('level'); NX.ui.celebrate(res.ach, res.unlocked); }
     box.querySelector('#dShare').onclick = (e) => G.share(e.currentTarget);
+    const dgal = box.querySelector('#dGal'); if (dgal) dgal.onclick = () => { NX.screens.galleryFocus(res.card.id); G.exit(true, 'museum'); };
     box.querySelector('#dAdmire').onclick = () => { NX.ui.closeModal(); G.eng.fit(false, true); showAdmireBar(); };
     box.querySelector('#dHome').onclick = () => G.exit(true, 'menu');
     box.querySelector('#dNext').onclick = async () => {

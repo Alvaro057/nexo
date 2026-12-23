@@ -71,6 +71,12 @@
     hover() { const t = ac.currentTime; tone(t, 1200, 0.03, 'sine', 0.02); },
     page() { const t = ac.currentTime; noise(t, 0.18, 'bandpass', 3200, 0.8, 0.12); },
     error() { const t = ac.currentTime; tone(t, 220, 0.15, 'triangle', 0.08, null, 160); },
+    // supervivencia
+    zap() { const t = ac.currentTime; tone(t, 880 * jitter(), 0.08, 'square', 0.04, null, 440); noise(t, 0.06, 'highpass', 3000, 0.7, 0.12); },
+    poof(type) { const t = ac.currentTime, f = type === 'bruto' ? 0.6 : type === 'veloz' ? 1.4 : 1; noise(t, 0.28, 'bandpass', 900 * f * jitter(), 1.4, 0.35); tone(t, 620 * f * jitter(), 0.22, 'triangle', 0.08, null, 1400 * f); tone(t + 0.05, 1240 * f, 0.18, 'sine', 0.04); },
+    portal() { const t = ac.currentTime; tone(t, 160 * jitter(), 0.5, 'sine', 0.05, null, 420, 0.2); noise(t, 0.45, 'bandpass', 600, 3, 0.05); },
+    hurt() { const t = ac.currentTime; tone(t, 110, 0.22, 'sine', 0.22, null, 55); noise(t, 0.12, 'lowpass', 400, 0.7, 0.3); },
+    heart() { const t = ac.currentTime; tone(t, 62, 0.14, 'sine', 0.3, null, 48); tone(t + 0.18, 58, 0.16, 'sine', 0.22, null, 44); },
     level() { const t = ac.currentTime; [392, 494, 587, 784].forEach((f, i) => tone(t + i * 0.09, f, 0.7, 'triangle', 0.09)); },
     // sobres
     packShake() { const t = ac.currentTime; noise(t, 0.25, 'bandpass', 900, 1, 0.12); },

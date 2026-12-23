@@ -225,3 +225,19 @@ A la mecánica de las enredaderas se le suma una dificultad: cada cierto tiempo 
 - Al morir, `NX.profile.survival()` guarda récord y da XP, monedas, PT del pase, fragmentos (10+) y un sobre (15+). No se guarda partida ni se envía a la clasificación de tiempos.
 - Salas: `kind: 'surv'` (migración `20261223000001_rooms_kind_surv.sql`). Cada jugador publica en presencia `sv: [oleada, vida, muerto, bajas]`; el marcador de la sala y la tabla final se construyen con eso. Salida simultánea como la carrera; el anfitrión puede pedir revancha (nueva semilla).
 - Pruebas: grupo `surv` (solo y sala con dos jugadores) y un caso táctil en `ipad`.
+- Tutorial guiado la primera vez en solitario (`st.tut`, pasos 1–3; `P.tutorial.seen.surv`), o desde el botón «Tutorial» de Desafíos. Durante el paso 1 no se pueden coger piezas (`canPick`) y los enemigos los pone el guion (`summon`, lentos y sin daño).
+- En solitario la partida se congela con un diálogo, el menú o la pestaña oculta (`NX.surv.paused()`): los relojes de aparición y ataque se desplazan.
+- Los enemigos salen de un portal (650 ms sin moverse ni atacar), nunca a menos de 3,5 piezas del marco, y los que están fuera de la vista se señalan con una flecha en el borde. Cartela al empezar cada oleada, presentando a los veloces (4), brutos (7) y ladrones (10). Latido con poca vida y racha de enemigos.
+
+## Tus cartas, dominio y tu galería
+
+- Libre, zen y contrarreloj solo ofrecen las ilustraciones que tienes; `startFree` lo comprueba. Las que faltan se ven en silueta (primero las que salen en sobres) y su ficha dice en qué sobres salen o cómo se consiguen. En las salas el anfitrión elige entre las suyas.
+- Mazo inicial: `NX.profile.starter()` da cartas comunes hasta tener 8 jugables (una sola vez, `P.starter`).
+- Dominio: `starsOf(id)` = cuántos de 100, 500 y 1000 piezas alcanza el puzle más grande montado de esa carta. Al montar una carta: recompensa × `RAR_MULT` [1; 1,1; 1,25; 1,45; 1,7; 2] según rareza, bonificación la primera vez (40 + 20·rareza monedas, 5·rareza fragmentos) y por cada estrella nueva.
+- Tu galería (`P.space`): salas de 4 ganchos (`rooms[].s`), nombre por sala y marco por cuadro (`fr`). 2 salas + 1 cada 5 puzles montados (máx. 15). La primera vez que montas una carta se cuelga sola en el primer gancho libre; si no hay, va al almacén. Quien venía de la galería automática ve sus puzles colgados una vez (`mig`).
+- La tarjeta pública (`pushCard`) envía la galería sala por sala (`gal` con 0 en los ganchos vacíos, `galR` con los nombres).
+
+## Desafíos
+
+- Desafío diario con cuenta atrás, tamaño y modificadores del día (`dailyParams`), racha y clasificación; misiones con su renovación (medianoche y lunes) y logros filtrables. La primera visita abre «Cómo funciona» (`P.tutorial.seen.chal`).
+- Pruebas: grupos `cards`, `chal`, `museum` (tu galería) y `surv` (con el tutorial y la pausa).

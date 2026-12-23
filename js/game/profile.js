@@ -275,7 +275,61 @@
     return out;
   }
 
+  /* ---------- dominio de cada carta: 1, 2 y 3 estrellas al montarla a 100, 500 y 1000 piezas ---------- */
+  const STAR_AT = [100, 500, 1000];
+  const RAR_MULT = [1, 1.1, 1.25, 1.45, 1.7, 2]; // las cartas raras dan más al montarlas
+  const starsOf = (id) => { const c = P.cards[id]; if (!c || !c.diffs || !c.diffs.length) return 0; const mx = Math.max(...c.diffs); return STAR_AT.filter((n) => mx >= n).length; };
+  /* ---------- tu galería: salas con 4 ganchos donde cuelgas los puzles que has montado ---------- */
+  const HOOKS = 4, ROOMS_MAX = 15;
+  const FRAMES = ['auto', 'oro', 'nogal', 'ebano', 'plata', 'marfil', 'cobre'];
+  const restoredIds = () => Object.keys(P.cards).filter((id) => P.cards[id].restored && NX.catalog.byId.has(id));
+  // empiezas con 2 salas y se abre otra cada 5 puzles distintos montados
+  const roomsOpen = () => Math.min(ROOMS_MAX, 2 + Math.floor(restoredIds().length / 5));
+  function space() {
+    if (!P.space || !Array.isArray(P.space.rooms)) P.space = { rooms: [], fr: {} };
+    const sp = P.space; sp.fr = sp.fr || {};
+    while (sp.rooms.length < roomsOpen()) sp.rooms.push({ n: '', s: Array(HOOKS).fill(null) });
+    for (const r of sp.rooms) { r.s = (r.s || []).slice(0, HOOKS); while (r.s.length < HOOKS) r.s.push(null); r.s = r.s.map((id) => (id && P.cards[id] && P.cards[id].restored && NX.catalog.byId.has(id) ? id : null)); }
+    // quien venía de la galería automática: sus puzles se cuelgan solos una vez, del más reciente al más antiguo
+    if (!sp.mig) { sp.mig = 1; autoHang(); }
+    return sp;
+  }
+  const where = (id) => { const sp = P.space; if (!sp) return null; for (let r = 0; r < sp.rooms.length; r++) { const k = sp.rooms[r].s.indexOf(id); if (k >= 0) return [r, k]; } return null; };
+  function autoHang() {
+    const sp = P.space, hung = new Set(sp.rooms.flatMap((r) => r.s).filter(Boolean)); let n = 0;
+    const todo = restoredIds().filter((id) => !hung.has(id)).sort((a, b) => P.cards[b].restored - P.cards[a].restored);
+    for (const r of sp.rooms) for (let k = 0; k < HOOKS && todo.length; k++) if (!r.s[k]) { r.s[k] = todo.shift(); n++; }
+    return n;
+  }
+  /* mazo inicial: unas cartas comunes para que los modos libres tengan con qué empezar */
+  function starter() {
+    if (P.starter || !NX.catalog || !NX.catalog.cards.length) return null;
+    P.starter = 1;
+    const own = Object.keys(P.cards).filter((id) => { const c = NX.catalog.byId.get(id); return c && NX.catalog.canPlay(c, P.cards); }).length;
+    const want = Math.max(0, 8 - own); if (!want) { save(); return null; }
+    const pool = NX.catalog.cards.filter((c) => !NX.catalog.isLocked(c) && !c.event && !c.derived && !c.museum && c.rar <= 1 && !P.cards[c.id]);
+    const got = [];
+    while (got.length < want && pool.length) { const c = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; addCard(c.id); got.push(c.id); }
+    save(); return got;
+  }
+
   const api = (NX.profile = {
+    STAR_AT, RAR_MULT, HOOKS, ROOMS_MAX, FRAMES, starsOf, starter,
+    /* tu galería */
+    space: () => space(), roomsOpen, where: (id) => (space(), where(id)),
+    unhung() { const sp = space(), hung = new Set(sp.rooms.flatMap((r) => r.s).filter(Boolean)); return restoredIds().filter((id) => !hung.has(id)).sort((a, b) => P.cards[b].restored - P.cards[a].restored); },
+    hang(id, r, k) { // cuelga (o mueve) un puzle en el gancho k de la sala r; si allí había otro, intercambian sitio
+      const sp = space(); if (!P.cards[id] || !P.cards[id].restored || !sp.rooms[r] || k < 0 || k >= HOOKS) return false;
+      const from = where(id), prev = sp.rooms[r].s[k];
+      if (from) sp.rooms[from[0]].s[from[1]] = prev && from ? prev : null;
+      sp.rooms[r].s[k] = id; save(); return true;
+    },
+    hangFree(id) { const sp = space(); if (where(id)) return where(id); for (let r = 0; r < sp.rooms.length; r++) { const k = sp.rooms[r].s.indexOf(null); if (k >= 0) { sp.rooms[r].s[k] = id; save(); return [r, k]; } } return null; },
+    unhang(id) { const w = (space(), where(id)); if (!w) return false; P.space.rooms[w[0]].s[w[1]] = null; save(); return true; },
+    autoHang() { space(); const n = autoHang(); save(); return n; },
+    frameOf: (id) => (P.space && P.space.fr && P.space.fr[id]) || 'auto',
+    setFrame(id, f) { if (!FRAMES.includes(f)) return; space().fr[id] = f; if (f === 'auto') delete P.space.fr[id]; save(); },
+    renameRoom(r, name) { const sp = space(); if (!sp.rooms[r]) return; sp.rooms[r].n = String(name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 28); save(); },
     SIZES, SIZES_STD, RANKS, MODS, COSMETICS, TITLES, ACH, MISSIONS,
     get: () => P, save, on: (f) => (subs.add(f), () => subs.delete(f)),
     /* Supervivencia: premio según las oleadas superadas, récord y estadísticas */
@@ -329,9 +383,17 @@
       if (info.card) {
         const isNew = !P.cards[info.card];
         if (isNew) addCard(info.card);
-        const c = P.cards[info.card];
-        if (c) { if (!c.diffs.includes(sz)) c.diffs.push(sz); if (!c.best[sz] || info.ms < c.best[sz]) c.best[sz] = info.ms; if (!c.restored) c.restored = Date.now(); }
-        card = { id: info.card, isNew };
+        const c = P.cards[info.card], cd = NX.catalog.byId.get(info.card), rar = cd ? cd.rar || 0 : 0, s0 = starsOf(info.card);
+        let first = false;
+        if (c) { if (!c.diffs.includes(sz)) c.diffs.push(sz); if (!c.best[sz] || info.ms < c.best[sz]) c.best[sz] = info.ms; if (!c.restored) { c.restored = Date.now(); first = true; } }
+        const s1 = starsOf(info.card);
+        // cuanto más rara la carta, más da montarla
+        if (rar > 0 && info.mode !== 'coop') { const k = RAR_MULT[rar]; r.xp = Math.round(r.xp * k); r.coins = Math.round(r.coins * k); bonus.push(L(`Carta ${['común', 'poco común', 'rara', 'épica', 'legendaria', 'mítica'][rar]} ×${k}`, `${['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic'][rar]} card ×${k}`)); }
+        // primera vez que la montas
+        if (first) { r.coins += 40 + 20 * rar; r.shards += 5 * rar; bonus.push(L('Primera restauración de esta carta', 'First restoration of this card')); }
+        // estrella de dominio nueva
+        for (let k = s0 + 1; k <= s1; k++) { r.coins += Math.round(60 * k * (1 + rar * 0.25)); r.shards += 10 * k; bonus.push(L(`Dominio ${'★'.repeat(k)} de esta carta`, `${'★'.repeat(k)} mastery of this card`)); }
+        card = { id: info.card, isNew, first, stars: [s0, s1] };
       }
       if (info.museum) { const m = P.museum[info.museum] || { tiers: [], best: null, at: Date.now() }; if (!m.tiers.includes(sz)) m.tiers.push(sz); m.best = m.best ? Math.min(m.best, info.ms) : info.ms; P.museum[info.museum] = m; }
       P.stats.completed++; P.stats.byMode[info.mode] = (P.stats.byMode[info.mode] || 0) + 1; P.stats.maxPieces = Math.max(P.stats.maxPieces || 0, sz);

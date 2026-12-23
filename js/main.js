@@ -17,7 +17,7 @@
   $('#chatForm').onsubmit = (e) => { e.preventDefault(); const i = $('#chatIn'); if (i.value.trim()) NX.mp.sendChat(i.value); i.value = ''; };
 
   await NX.catalog.load();
-  NX.profile.syncCampaignCards();
+  NX.profile.syncCampaignCards(); NX.profile.starter();
   { const P = NX.profile.get(); let n = 0; for (const id of Object.keys(P.cards)) if (!NX.catalog.byId.has(id)) { delete P.cards[id]; n++; } if (n) NX.profile.save(); } // cartas retiradas del catálogo
   NX.profile.unlockCheck();
   NX.game.init();

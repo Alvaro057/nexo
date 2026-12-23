@@ -88,8 +88,7 @@
     return pool[NX.hash('daily' + day) % pool.length];
   };
   S.startDaily = async function () {
-    const day = NX.dayKey(), c = S.dailyCard(day), r = NX.rng(NX.hash('dmods' + day));
-    const n = [100, 100, 200][NX.hash(day) % 3], mods = { rotate: r() < 0.35 };
+    const day = NX.dayKey(), c = S.dailyCard(day), { n, mods } = S.dailyParams(day);
     const cfg = await NX.game.make({ mode: 'daily', key: 'daily:' + day, n, src: c.src, seed: NX.hash(day) % 1e6, title: c.title, card: c.id, mods, daily: day, back: 'chal', id: 'daily:' + day });
     const saved = NX.LS.get('nexo.mr.save.' + cfg.id, null);
     NX.game.start(cfg, saved && saved.cfg ? saved : null);
@@ -131,35 +130,69 @@
       const nx = el.querySelector('#psNext'), tr = el.querySelector('#psTrack'); if (nx && tr) tr.scrollLeft = Math.max(0, nx.offsetLeft - tr.clientWidth / 2 + nx.clientWidth / 2);
     },
   });
+  // reglas del desafío del día: tamaño y piezas giradas salen de la fecha (iguales para todos)
+  S.dailyParams = (day = NX.dayKey()) => { const r = NX.rng(NX.hash('dmods' + day)); return { n: [100, 100, 200][NX.hash(day) % 3], mods: { rotate: r() < 0.35 } }; };
+  const untilMidnight = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return d - Date.now(); };
+  const untilMonday = () => { const d = new Date(); d.setHours(24, 0, 0, 0); while (d.getDay() !== 1) d.setDate(d.getDate() + 1); return d - Date.now(); };
+  const fmtLeft = (ms) => { let s = Math.max(0, Math.floor(ms / 1000)); const d = Math.floor(s / 86400); s %= 86400; const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return (d ? d + ' d ' : '') + `${h} h ${String(m).padStart(2, '0')} min`; };
+  S.chalHelp = function () {
+    const sec = (ic, h, p) => `<div class="chh"><span class="chh-i">${ic}</span><div><b>${h}</b><p>${p}</p></div></div>`;
+    const b = ui.modal(`<h2>${L({ es: 'Cómo funcionan los desafíos', en: 'How challenges work' })}</h2>
+      ${sec('☀', L({ es: 'Desafío diario', en: 'Daily challenge' }), L({ es: 'Un puzle igual para todos que cambia a medianoche. La primera vez que lo superas cada día ganas un Sobre Misterioso, 20 fragmentos y su ilustración exclusiva, que no sale en sobres. La clasificación solo cuenta partidas comprobadas por el servidor.', en: 'One puzzle, the same for everyone, that changes at midnight. The first time you beat it each day you win a Mystery Pack, 20 shards and its exclusive illustration, which never appears in packs. The leaderboard only counts games verified by the server.' }))}
+      ${sec('🔥', L({ es: 'Racha', en: 'Streak' }), L({ es: 'Sube cada día que terminas al menos un puzle, del modo que sea. A partir de 2 días da monedas extra en cada puzle.', en: 'It grows every day you finish at least one puzzle, in any mode. From 2 days on it gives extra coins on every puzzle.' }))}
+      ${sec('◆', L({ es: 'Misiones', en: 'Missions' }), L({ es: 'Tres diarias (se renuevan a medianoche) y tres semanales (los lunes). Se cumplen jugando normalmente; cuando estén completas, pulsa Cobrar.', en: 'Three daily ones (renewed at midnight) and three weekly ones (on Mondays). You complete them by playing normally; when done, press Claim.' }))}
+      ${sec('☠', L({ es: 'Supervivencia', en: 'Survival' }), L({ es: 'Puzles cada vez más grandes mientras las sombras atacan tu marco. Tócalas para destruirlas y une piezas para lanzar ondas de luz. Solo o con amigos.', en: 'Ever bigger puzzles while shadows attack your frame. Tap them to destroy them and join pieces to send out waves of light. Solo or with friends.' }))}
+      ${sec('❖', L({ es: 'Eventos y logros', en: 'Events and achievements' }), L({ es: 'Los eventos de temporada abren un mundo con ilustraciones propias durante unas semanas. Los logros dan premios una sola vez.', en: 'Seasonal events open a world with its own illustrations for a few weeks. Achievements give one-off rewards.' }))}
+      <div class="acts"><button class="btn pri" id="chhOk">${L({ es: 'Entendido', en: 'Got it' })}</button></div>`, { wide: true });
+    b.querySelector('#chhOk').onclick = ui.closeModal;
+    const P = NX.profile.get(); P.tutorial.seen = P.tutorial.seen || {}; if (!P.tutorial.seen.chal) { P.tutorial.seen.chal = 1; NX.profile.save(); }
+  };
   ui.register('chal', {
     music: () => menuMusic(), amb: 'santuario',
     async show(el) {
-      const P = NX.profile.get(), day = NX.dayKey(), dc = S.dailyCard(day), my = P.daily[day], ms = NX.profile.missions(), ev = NX.catalog.activeEvent();
-      const mrow = (m) => { const d = m.def; return `<div class="qrow ${m.claimed ? 'ok' : ''}"><i></i><div class="sp">${esc(L(d[1]))}<div class="bar" style="margin-top:5px"><i style="width:${(m.prog / d[3]) * 100}%"></i></div><small class="muted">${NX.fmtNum(m.prog)}/${NX.fmtNum(d[3])} · ${esc(ui.gotText(Object.entries(d[4]).flatMap(([k, v]) => (k === 'packs' ? Object.entries(v).map(([a, b]) => ['pack', a, b]) : [[k, v]]))))}</small></div>${m.claimed ? `<span class="muted">${t('chal.claimed')}</span>` : m.prog >= d[3] ? `<button class="btn sm pri" data-claim="${m.id}">${t('chal.claim')}</button>` : ''}</div>`; };
-      el.innerHTML = `<div class="wrap">${ui.top(t('chal.title'), '')}
-        <div class="chal">
-          <div class="scroll"><h3>${t('chal.daily')} · ${new Date().toLocaleDateString(NX.i18n.lang)}</h3><p class="muted">${t('chal.dailySub')}</p>
-            <div style="aspect-ratio:16/9;border-radius:2px;overflow:hidden;background:#000" data-thumb="${esc(dc.id)}"></div>
-            <p style="margin:10px 0 4px"><b>${esc(L(dc.title))}</b>${dc.daily ? '' : ' · ' + esc(dc.artist || '')}</p>${dc.daily ? `<p class="dly-ex ${P.cards[dc.id] ? 'ok' : ''}">${P.cards[dc.id] ? L({ es: '✓ Ya tienes esta ilustración en tu álbum', en: '✓ This illustration is already in your album' }) : L({ es: '✦ Ilustración exclusiva: solo se gana superando el desafío de hoy', en: '✦ Exclusive illustration: only earned by beating today’s challenge' })}</p>` : ''}
-            <p class="muted" style="margin:0">${my ? L({ es: 'Tu mejor tiempo hoy: ', en: 'Your best today: ' }) + NX.fmtTime(my.ms) : L({ es: 'Recompensa del primer intento del día: Sobre Misterioso + 20 fragmentos.', en: 'First completion of the day: Mystery Pack + 20 shards.' })}</p>
-            <div class="row" style="margin-top:12px"><button class="btn pri" id="dGo">${t('play')}</button><span class="sp"></span><span class="muted">${L({ es: 'Racha', en: 'Streak' })}: ${P.streak.count} · ${L({ es: 'mejor', en: 'best' })} ${P.streak.best}</span></div>
-            <div id="dBoard" style="margin-top:12px"></div></div>
-          <div class="orn box"><h3>${t('chal.missions')} · ${t('chal.dailyM')}</h3>${ms.daily.map(mrow).join('')}<h3 style="margin-top:18px">${t('chal.missions')} · ${t('chal.weekly')}</h3>${ms.weekly.map(mrow).join('')}</div>
+      const P = NX.profile.get(), day = NX.dayKey(), dc = S.dailyCard(day), my = P.daily[day], ms = NX.profile.missions(), ev = NX.catalog.activeEvent(), dp = S.dailyParams(day);
+      const mrow = (m) => { const d = m.def, done = m.prog >= d[3]; return `<div class="qrow ${m.claimed ? 'ok' : ''} ${done && !m.claimed ? 'ready' : ''}"><i></i><div class="sp">${esc(L(d[1]))}<div class="bar" style="margin-top:5px"><i style="width:${(m.prog / d[3]) * 100}%"></i></div><small class="muted">${NX.fmtNum(m.prog)}/${NX.fmtNum(d[3])} · ${esc(ui.gotText(Object.entries(d[4]).flatMap(([k, v]) => (k === 'packs' ? Object.entries(v).map(([a, b]) => ['pack', a, b]) : [[k, v]]))))}</small></div>${m.claimed ? `<span class="muted">${t('chal.claimed')}</span>` : done ? `<button class="btn sm pri" data-claim="${m.id}">${t('chal.claim')}</button>` : ''}</div>`; };
+      const art = dc.src && dc.src.t === 'art' ? `background-image:url('assets/art/${esc(dc.src.id)}')` : '';
+      const SV = P.surv || { best: 0, runs: 0, bestKills: 0 }, achN = Object.keys(P.ach).length, achT = NX.profile.ACH.length;
+      const ready = [...ms.daily, ...ms.weekly].filter((m) => !m.claimed && m.prog >= m.def[3]).length;
+      el.innerHTML = `<div class="wrap">${ui.top(t('chal.title'), '', `<button class="btn sm" id="chHelp">? ${L({ es: 'Cómo funciona', en: 'How it works' })}</button>`)}
+        <div class="ch-hero">
+          <article class="ch-daily ${my ? 'done' : ''}" style="${art}">${art ? '' : `<div class="ch-dbg" data-thumb="${esc(dc.id)}"></div>`}
+            <div class="ch-dtx"><small class="ch-k">${t('chal.daily')} · ${new Date().toLocaleDateString(NX.i18n.lang, { weekday: 'long', day: 'numeric', month: 'long' })}</small>
+              <h2>${esc(L(dc.title))}</h2>
+              <div class="ch-chips"><span>${dp.n} ${t('pieces')}</span>${dp.mods.rotate ? `<span>${t('mod.rotate')}</span>` : ''}<span>${L({ es: 'Nuevo en', en: 'New in' })} <b id="chMid">${fmtLeft(untilMidnight())}</b></span></div>
+              ${dc.daily ? `<p class="dly-ex ${P.cards[dc.id] ? 'ok' : ''}">${P.cards[dc.id] ? L({ es: '✓ Ya tienes esta ilustración en tu álbum', en: '✓ This illustration is already in your album' }) : L({ es: '✦ Ilustración exclusiva: solo se gana superando el desafío de hoy', en: '✦ Exclusive illustration: only earned by beating today’s challenge' })}</p>` : ''}
+              <p class="ch-rw">${my ? `${L({ es: 'Superado hoy · tu mejor tiempo', en: 'Beaten today · your best time' })} <b>${NX.fmtTime(my.ms)}</b>` : L({ es: 'Primera vez hoy: Sobre Misterioso + 20 fragmentos', en: 'First time today: Mystery Pack + 20 shards' })}</p>
+              <div class="row ch-act"><button class="btn pri" id="dGo">${my ? L({ es: 'Mejorar mi tiempo', en: 'Beat my time' }) : t('play')}</button><span class="ch-streak ${P.streak.count ? 'on' : ''}" title="${esc(L({ es: 'Días seguidos terminando al menos un puzle', en: 'Days in a row finishing at least one puzzle' }))}">🔥 <b>${P.streak.count}</b> ${L({ es: P.streak.count === 1 ? 'día' : 'días', en: P.streak.count === 1 ? 'day' : 'days' })}<small>${L({ es: 'mejor', en: 'best' })} ${P.streak.best}</small></span></div></div>
+            <div class="ch-board"><h4>${L({ es: 'Clasificación de hoy', en: 'Today’s leaderboard' })}</h4><div id="dBoard"></div></div></article>
+          <article class="svcard ch-surv"><div class="svc-art" aria-hidden="true"><i></i><i></i><i></i></div><div class="svc-tx"><small>${L({ es: 'Modo de juego', en: 'Game mode' })}</small><h2>${L({ es: 'Supervivencia', en: 'Survival' })}</h2>
+            <p>${L({ es: 'Puzles cada vez más grandes mientras las sombras de la Fractura atacan tu marco. ¿Cuántas oleadas aguantas?', en: 'Ever bigger puzzles while the Fracture’s shadows attack your frame. How many waves can you last?' })}</p>
+            <div class="sv-recs"><div><b>${SV.best}</b><small>${L({ es: 'récord de oleadas', en: 'best wave count' })}</small></div><div><b>${SV.bestKills || 0}</b><small>${L({ es: 'más enemigos en una partida', en: 'most enemies in a run' })}</small></div><div><b>${SV.runs || 0}</b><small>${L({ es: 'partidas', en: 'runs' })}</small></div></div>
+            <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" id="svSolo">${L({ es: 'Jugar solo', en: 'Play solo' })}</button><button class="btn" id="svRoom">${L({ es: 'Con amigos', en: 'With friends' })}</button><button class="btn" id="svTut">${L({ es: 'Tutorial', en: 'Tutorial' })}</button></div></div></article>
         </div>
         ${S.eventSection(ev, P)}
-        <section class="svcard"><div class="svc-art" aria-hidden="true"><i></i><i></i><i></i></div><div class="svc-tx"><small>${L({ es: 'Modo de juego', en: 'Game mode' })}</small><h2>${L({ es: 'Supervivencia', en: 'Survival' })}</h2>
-          <p>${L({ es: 'Puzles cada vez más grandes mientras las sombras de la Fractura atacan tu marco. ¿Cuántas oleadas aguantas?', en: 'Ever bigger puzzles while the Fracture’s shadows attack your frame. How many waves can you last?' })}</p>
-          <p class="muted">${L({ es: 'Tu récord', en: 'Your record' })}: <b class="gold">${(P.surv && P.surv.best) || 0}</b> ${L({ es: 'oleadas', en: 'waves' })}${P.surv && P.surv.runs ? ' · ' + P.surv.runs + ' ' + L({ es: 'partidas', en: 'runs' }) : ''}</p>
-          <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" id="svSolo">${L({ es: 'Jugar solo', en: 'Play solo' })}</button><button class="btn" id="svRoom">${L({ es: 'Con amigos', en: 'With friends' })}</button></div></div></section>
-        <h2 style="margin:30px 0 12px">${t('chal.ach')} · ${Object.keys(P.ach).length}/${NX.profile.ACH.length}</h2>
-        <div class="orn box" style="columns:2 320px;column-gap:28px">${NX.profile.ACH.map((a) => `<div class="ach ${P.ach[a.id] ? 'ok' : 'lock'}" style="break-inside:avoid"><span class="ic">${I(P.ach[a.id] ? 'star' : 'lock')}</span><div><b>${esc(L(a.name))}</b><br><small>${esc(L(a.desc))} · ${esc(ui.gotText(Object.entries(a.reward).flatMap(([k, v]) => (k === 'packs' ? Object.entries(v).map(([x, y]) => ['pack', x, y]) : k === 'title' ? [['title', v]] : v ? [[k, v]] : []))))}</small></div></div>`).join('')}</div></div>`;
+        <div class="ch-row2">
+          <section class="orn box"><div class="row"><h3 class="sp">${t('chal.missions')}${ready ? ` <span class="ch-dot">${ready}</span>` : ''}</h3></div>
+            <h4 class="ch-mh">${t('chal.dailyM')}<small>${L({ es: 'se renuevan en', en: 'renew in' })} <b id="chMid2">${fmtLeft(untilMidnight())}</b></small></h4>${ms.daily.map(mrow).join('')}
+            <h4 class="ch-mh">${t('chal.weekly')}<small>${L({ es: 'se renuevan en', en: 'renew in' })} ${fmtLeft(untilMonday())}</small></h4>${ms.weekly.map(mrow).join('')}</section>
+          <section class="orn box"><div class="row"><h3 class="sp">${t('chal.ach')}</h3><span class="chip">${achN}/${achT}</span></div>
+            <div class="bar" style="margin:8px 0 14px"><i style="width:${(achN / achT) * 100}%"></i></div>
+            <div class="pills" style="margin-bottom:8px"><button class="pill sm ${S.achF !== 'done' ? 'on' : ''}" data-af="todo">${L({ es: 'Por conseguir', en: 'To unlock' })} · ${achT - achN}</button><button class="pill sm ${S.achF === 'done' ? 'on' : ''}" data-af="done">${L({ es: 'Conseguidos', en: 'Unlocked' })} · ${achN}</button></div>
+            <div class="ch-ach">${NX.profile.ACH.filter((a) => (S.achF === 'done' ? P.ach[a.id] : !P.ach[a.id])).map((a) => `<div class="ach ${P.ach[a.id] ? 'ok' : 'lock'}"><span class="ic">${I(P.ach[a.id] ? 'star' : 'lock')}</span><div><b>${esc(L(a.name))}</b><br><small>${esc(L(a.desc))} · ${esc(ui.gotText(Object.entries(a.reward).flatMap(([k, v]) => (k === 'packs' ? Object.entries(v).map(([x, y]) => ['pack', x, y]) : k === 'title' ? [['title', v]] : v ? [[k, v]] : []))))}</small></div></div>`).join('') || `<p class="muted">${S.achF === 'done' ? L({ es: 'Aún no has conseguido ningún logro.', en: 'No achievements yet.' }) : L({ es: '¡Los tienes todos!', en: 'You have them all!' })}</p>`}</div></section>
+        </div></div>`;
       ui.thumbs(el);
       el.querySelector('#dGo').onclick = S.startDaily;
+      el.querySelector('#chHelp').onclick = S.chalHelp;
       el.querySelector('#svSolo').onclick = () => NX.surv.start({});
+      el.querySelector('#svTut').onclick = () => NX.surv.start({ tutorial: true });
       el.querySelector('#svRoom').onclick = () => { RC.kind = 'surv'; ui.go('multi', 'rooms'); };
+      el.querySelectorAll('[data-af]').forEach((b) => (b.onclick = () => { S.achF = b.dataset.af; ui.go('chal', null, { instant: true }); }));
       el.querySelectorAll('[data-claim]').forEach((b) => (b.onclick = () => { const got = NX.profile.claim(b.dataset.claim); if (got) { NX.audio.play('coin'); ui.toast(ui.gotText(got), 'gold'); NX.shell.flyGot(got, b); ui.go('chal', null, { instant: true }); } }));
       S.bindEvent(el);
       dailyBoard(el.querySelector('#dBoard'), day);
+      const mid = el.querySelector('#chMid'), mid2 = el.querySelector('#chMid2');
+      const tk = setInterval(() => { if (!document.body.contains(mid)) return clearInterval(tk); const v = fmtLeft(untilMidnight()); mid.textContent = v; mid2.textContent = v; if (NX.dayKey() !== day) { clearInterval(tk); if (ui.cur === 'chal') ui.go('chal', null, { instant: true }); } }, 20000);
+      if (!(P.tutorial.seen || {}).chal && (!navigator.webdriver || window.NX_SHOW_HELP)) setTimeout(() => { if (ui.cur === 'chal') S.chalHelp(); }, 400);
     },
   });
   /* ---------- evento de temporada: solo se muestra el activo ---------- */
@@ -246,7 +279,8 @@
   function rooms(box) {
     if (!NX.mp.available()) { box.innerHTML = unavailable(); return; }
     const P = NX.profile.get(), own = NX.catalog.cards.filter((c) => P.cards[c.id] && !NX.catalog.isCampaign(c));
-    if (!RC.card || !NX.catalog.byId.has(RC.card) || !NX.catalog.canPlay(NX.catalog.byId.get(RC.card))) RC.card = (own[0] || NX.catalog.cards.find((c) => !NX.catalog.isLocked(c))).id;
+    // el anfitrión elige entre sus ilustraciones; los invitados juegan la que él elija aunque no la tengan
+    if (!RC.card || !P.cards[RC.card] || !NX.catalog.byId.has(RC.card) || !NX.catalog.canPlay(NX.catalog.byId.get(RC.card))) RC.card = (own[0] || NX.catalog.cards.find((c) => !NX.catalog.isLocked(c))).id;
     const last = NX.LS.get('nexo.mr.lastRoom', '');
     box.innerHTML = `<div class="mgrid">
       <section class="orn box"><h3>${t('multi.create')}</h3><div class="pills">${['coop', 'race', 'surv'].map((k) => `<button class="pill ${RC.kind === k ? 'on' : ''}" data-rk="${k}">${t('multi.' + k)}</button>`).join('')}</div>

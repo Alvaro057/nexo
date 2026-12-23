@@ -296,12 +296,20 @@
         ladron: { hp: 1, sp: 0.9, dmg: 0, r: 0.3, col: '#c9a227', eye: '#fff3c4' },
       };
       const pick = () => { const w = P.types, tot = w.reduce((a, x) => a + x[1], 0); let r = Math.random() * tot; for (const [k, v] of w) { if ((r -= v) <= 0) return k; } return 'sombra'; };
-      function spawn() {
-        const type = pick(), T = TYPES[type], [x0, y0, x1, y1] = box(), side = Math.floor(Math.random() * 4), u = Math.random();
-        const x = side === 0 ? x0 + (x1 - x0) * u : side === 1 ? x1 : side === 2 ? x0 + (x1 - x0) * u : x0, y = side === 0 ? y0 : side === 1 ? y0 + (y1 - y0) * u : side === 2 ? y1 : y0 + (y1 - y0) * u;
-        const f = { id: ++uid, type, x, y, hp: T.hp + (type === 'bruto' ? P.bruteBonus : 0), max: T.hp + (type === 'bruto' ? P.bruteBonus : 0), sp: T.sp * P.speed * s, r: T.r * s, dmg: T.dmg * P.dmgMul, atk: 0, born: now(), hit: 0, carry: null, flee: false, seed: Math.random() * 10 };
+      const EMERGE = 650; // ms que tarda en salir del portal (no se mueve ni ataca)
+      function spawn(forceType, at, tut) {
+        const type = forceType || pick(), T = TYPES[type], [x0, y0, x1, y1] = box(), side = Math.floor(Math.random() * 4), u = Math.random();
+        let x = side === 0 ? x0 + (x1 - x0) * u : side === 1 ? x1 : side === 2 ? x0 + (x1 - x0) * u : x0, y = side === 0 ? y0 : side === 1 ? y0 + (y1 - y0) * u : side === 2 ? y1 : y0 + (y1 - y0) * u;
+        if (at) { x = at[0]; y = at[1]; }
+        else { // nunca sale pegado al marco: como mínimo a 3,5 piezas del borde, para que dé tiempo a reaccionar
+          const m = s * 3.5, cx = W / 2, cy = H / 2, dx = x - cx, dy = y - cy, hx = W / 2 + m, hy = H / 2 + m;
+          const k = Math.max(Math.abs(dx) / hx, Math.abs(dy) / hy); if (k < 1 && (dx || dy)) { x = cx + dx / k; y = cy + dy / k; }
+        }
+        NX.audio && NX.audio.play('portal');
+        const f = { id: ++uid, type, x, y, tut: !!tut, hp: T.hp + (type === 'bruto' ? P.bruteBonus : 0), max: T.hp + (type === 'bruto' ? P.bruteBonus : 0), sp: T.sp * P.speed * s, r: T.r * s, dmg: T.dmg * P.dmgMul, atk: 0, born: now(), hit: 0, carry: null, flee: false, seed: Math.random() * 10 };
         if (type === 'ladron') { const loose = [...e.groups.values()].filter((g) => g.ids.length === 1 && !g.locked && g.tray < 0 && !foes.some((o) => o.carry === g.ids[0])); if (!loose.length) f.type = 'sombra', Object.assign(f, { sp: TYPES.sombra.sp * P.speed * s, dmg: TYPES.sombra.dmg * P.dmgMul }); else f.want = loose[Math.floor(Math.random() * loose.length)].ids[0]; }
-        foes.push(f); SV.onSpawn && SV.onSpawn(f.type);
+        if (tut) { f.sp *= 0.45; f.dmg = 0; }
+        foes.push(f); SV.onSpawn && SV.onSpawn(f.type); e.dirty = true; return f;
       }
       const target = (f) => { // punto del marco más cercano
         if (f.type === 'ladron' && !f.carry && !f.flee) { const p = e.pieces[f.want]; const g = p && e.groups.get(p.g); if (!g || g.ids.length > 1 || g.locked) { f.flee = true; } else return e._pieceCenter(p); }
@@ -309,16 +317,20 @@
         return [NX.clamp(f.x, 0, W), NX.clamp(f.y, 0, H)];
       };
       function kill(f, by) {
-        f.dead = now(); SV.onKill && SV.onKill(f.type, by);
+        f.dead = now(); SV.onKill && SV.onKill(f.type, by); NX.audio && NX.audio.play('poof', f.type);
         if (f.carry != null) { f.carry = null; }
         const t = now(); for (let k = 0; k < 12; k++) { const ang = Math.random() * TAU, v = 0.5 + Math.random(); e.effects.push({ type: 'p', shape: 'star', x: f.x, y: f.y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, grav: 0.2, t0: t, dur: 600, size: 0.08, color: TYPES[f.type].eye }); }
         e.effects.push({ type: 'ring', x: f.x, y: f.y, t0: t, dur: 420, color: TYPES[f.type].col });
       }
-      function hurt(f, n, by) { if (f.dead) return; f.hp -= n; f.hit = now(); if (f.hp <= 0) kill(f, by); else NX.audio && NX.audio.play('rotate'); }
+      function hurt(f, n, by) { if (f.dead) return; f.hp -= n; f.hit = now(); if (f.hp <= 0) kill(f, by); else NX.audio && NX.audio.play('zap'); }
       const hitAt = (x, y) => { const tol = 18 / Math.max(0.05, e.cam.z); let best = null, bd = Infinity; for (const f of foes) { if (f.dead) continue; const d = Math.hypot(f.x - x, f.y - y); if (d < f.r + tol && d < bd) { bd = d; best = f; } } return best; };
       return {
         count: () => foes.filter((f) => !f.dead).length,
-        foes: () => foes.filter((f) => !f.dead).map((f) => ({ x: f.x, y: f.y, type: f.type, hp: f.hp })), // solo lectura (pruebas)
+        foes: () => foes.filter((f) => !f.dead).map((f) => ({ x: f.x, y: f.y, type: f.type, hp: f.hp, ready: now() - f.born > EMERGE })), // solo lectura (pruebas)
+        // tutorial: hace salir un enemigo (lento y sin daño) junto a la pieza indicada o en el borde
+        summon(type, nearPiece) { let at = null; if (nearPiece != null && e.pieces[nearPiece]) { const [px, py] = e._pieceCenter(e.pieces[nearPiece]), a = Math.random() * TAU; at = [px + Math.cos(a) * s * 1.1, py + Math.sin(a) * s * 1.1]; } return !!spawn(type, at, true); },
+        // durante el primer paso del tutorial no se pueden coger piezas
+        canPick: () => !(SV.blockPick && SV.blockPick()),
         // tocar un enemigo tiene prioridad sobre las piezas que haya debajo
         tapFirst(x, y) { const f = hitAt(x, y); if (!f) return false; hurt(f, 1, 'tap'); e.dirty = true; return true; },
         power() { for (const f of foes) if (!f.dead) kill(f, 'power'); return true; },
@@ -333,10 +345,12 @@
         tick(t) {
           const dt = Math.min(0.05, (t - last) / 1000); last = t;
           if (!SV.running() || e.completedLock) return foes.length > 0;
+          // en pausa (solo: menú, otra ventana, pestaña oculta) todo se congela, también los relojes
+          if (SV.paused && SV.paused()) { const ms = dt * 1000; next += ms; for (const f of foes) { f.born += ms; if (f.atk) f.atk += ms; } return true; }
           const alive = foes.filter((f) => !f.dead);
-          if (t >= next && alive.length < P.cap) { spawn(); next = t + P.every * (0.7 + Math.random() * 0.6); }
+          if (!SV.scripted() && t >= next && alive.length < P.cap) { spawn(); next = t + P.every * (0.7 + Math.random() * 0.6); }
           for (const f of foes) {
-            if (f.dead) continue;
+            if (f.dead || t - f.born < EMERGE) continue;
             const [tx, ty] = target(f), dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy);
             if (f.type === 'ladron') {
               if (!f.carry && !f.flee && d < s * 0.45) { f.carry = f.want; NX.audio && NX.audio.play('whoosh'); SV.onSteal && SV.onSteal(); }
@@ -346,15 +360,33 @@
               continue;
             }
             if (d > s * 0.3) { const v = f.sp * dt, wob = Math.sin(t / 300 + f.seed) * 0.35; f.x += (dx / d) * Math.min(v, d) + (-dy / d) * wob * v * 0.4; f.y += (dy / d) * Math.min(v, d) + (dx / d) * wob * v * 0.4; f.atk = 0; }
-            else if (t - f.atk > 1000) { f.atk = t; SV.hit(f.dmg, f.type); e.effects.push({ type: 'ring', x: f.x, y: f.y, t0: t, dur: 300, color: '#ff4d4d' }); }
+            else if (t - f.atk > 1000 && !f.tut) { f.atk = t; SV.hit(f.dmg, f.type); e.effects.push({ type: 'ring', x: f.x, y: f.y, t0: t, dur: 300, color: '#ff4d4d' }); }
           }
           for (let i = foes.length - 1; i >= 0; i--) if (foes[i].dead && t - foes[i].dead > 400) foes.splice(i, 1);
           return true;
         },
         overlay(ctx) {
-          const z = e.cam.z, t = now();
+          const z = e.cam.z, t = now(), W2 = e.w, H2 = e.h, M = 26;
           for (const f of foes) {
-            const T = TYPES[f.type], [x, y] = toScreen(e, f.x, f.y), R = Math.max(7, f.r * z), fade = f.dead ? Math.max(0, 1 - (t - f.dead) / 400) : Math.min(1, (t - f.born) / 300);
+            const T = TYPES[f.type], [x, y] = toScreen(e, f.x, f.y), R = Math.max(7, f.r * z), age = t - f.born;
+            // fuera de la vista: una flecha en el borde de la pantalla, más grande cuanto más cerca está
+            if (!f.dead && (x < -R || y < -R || x > W2 + R || y > H2 + R)) {
+              const cx = W2 / 2, cy = H2 / 2, a = Math.atan2(y - cy, x - cx), k = Math.min((cx - M) / Math.abs(Math.cos(a) || 1e-6), (cy - M) / Math.abs(Math.sin(a) || 1e-6));
+              const ax = cx + Math.cos(a) * k, ay = cy + Math.sin(a) * k, dist = Math.hypot(x - ax, y - ay), sz = NX.clamp(16 - dist / 60, 8, 16) * (1 + 0.12 * Math.sin(t / 160 + f.seed));
+              ctx.save(); ctx.translate(ax, ay); ctx.rotate(a); ctx.globalAlpha = 0.9; ctx.fillStyle = T.col; ctx.shadowColor = T.col; ctx.shadowBlur = 10;
+              ctx.beginPath(); ctx.moveTo(sz, 0); ctx.lineTo(-sz * 0.7, -sz * 0.75); ctx.lineTo(-sz * 0.35, 0); ctx.lineTo(-sz * 0.7, sz * 0.75); ctx.closePath(); ctx.fill(); ctx.restore();
+              continue;
+            }
+            // portal del que sale
+            if (!f.dead && age < EMERGE + 250) {
+              const k = Math.min(1, age / EMERGE), pr = R * (0.4 + 1.3 * k) * (age > EMERGE ? 1 - (age - EMERGE) / 250 : 1);
+              ctx.save(); ctx.translate(x, y + R * 0.6); ctx.scale(1, 0.38); ctx.rotate(t / 180);
+              ctx.strokeStyle = T.col; ctx.lineWidth = Math.max(1.5, R * 0.14); ctx.shadowColor = T.col; ctx.shadowBlur = R;
+              for (let q = 0; q < 3; q++) { ctx.beginPath(); ctx.arc(0, 0, Math.max(1, pr * (1 - q * 0.22)), q * 2.1, q * 2.1 + 4.2); ctx.stroke(); }
+              ctx.restore();
+              if (age < EMERGE * 0.35) continue;
+            }
+            const fade = f.dead ? Math.max(0, 1 - (t - f.dead) / 400) : Math.min(1, Math.max(0, (age - EMERGE * 0.35) / (EMERGE * 0.65)));
             if (fade <= 0) continue;
             const flash = t - f.hit < 140, bob = Math.sin(t / 220 + f.seed) * R * 0.12, atk = f.atk && t - f.atk < 250;
             ctx.save(); ctx.globalAlpha = fade; ctx.translate(x, y + bob);

@@ -7,8 +7,9 @@ Juego web de puzles con fotografías y obras maestras **reales** de dominio púb
 - **Pase de temporada** gratuito: 30 niveles al mes con título, marco y aura exclusivos.
 - **Avisos** al móvil u ordenador: invitaciones, desafío diario y fin de evento.
 - **Colecciones y tienda**: 298 cartas con 6 rarezas (las de cada mundo solo se ganan en la campaña y 27 solo en el desafío diario), 15 estilos, álbum con siluetas; una tienda con 8 tipos de sobre, aspectos, auras, mesas, efectos y sonidos, todo pagado con monedas del juego; con probabilidades publicadas, garantías, polvo de duplicados y fabricación. Todo se gana jugando; no hay dinero real.
-- **Museo**: 65 obras maestras famosas en 17 salas, con ficha (autor, fecha, movimiento, contexto, curiosidades, fuente y licencia).
-- **Modos**: campaña, libre, zen, contrarreloj, desafío diario, museo, imagen propia, eventos (Navidad, Halloween, verano).
+- **Tu galería**: salas propias donde cuelgas los puzles que has montado, eliges marco y ves su ficha (autor, fecha, mejores tiempos, estrellas de dominio y, en las 65 obras maestras, movimiento, contexto y curiosidades). Se abre una sala nueva cada 5 puzles; tus amigos la ven tal como la colocas.
+- **Tus cartas importan**: libre, zen y contrarreloj solo se juegan con ilustraciones que tienes (mazo inicial de 8). Cada carta tiene 3 estrellas de dominio (100, 500 y 1000 piezas) y las más raras dan más recompensa.
+- **Modos**: campaña, libre, zen, contrarreloj, desafío diario, supervivencia, imagen propia, eventos (Navidad, Halloween, verano).
 - **Progresión**: XP y 8 rangos, monedas, fragmentos, polvo, títulos, cosméticos (aspectos, accesorios, auras, marcos, mesas, efectos, sonidos, música), logros, misiones diarias y semanales, rachas.
 - **Supervivencia** (solo o en sala): oleadas de puzles que crecen desde 2 piezas mientras las sombras atacan el marco; se tocan para destruirlas y cada unión lanza una onda de luz. En sala, mismas oleadas para todos y gana el último en pie.
 - **Multijugador real**: cooperativo con cursores y piezas ajenas en vivo, competitivo con salida simultánea, espectador, chat moderado, reconexión, amigos, invitaciones, clasificación semanal y general, historial y perfil.
