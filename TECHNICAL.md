@@ -216,3 +216,12 @@ A la mecánica de las enredaderas se le suma una dificultad: cada cierto tiempo 
 - **Cuántas.** Cada rebrote ata de 2 a 5 pares de piezas.
 - **Límite.** Nunca hay más de 3 a 7 lianas a la vez, y nunca si quedan menos de 6 piezas sueltas.
 - **La Hoz.** Además de cortarlas todas, frena el rebrote 90 s.
+
+## Supervivencia
+
+- `js/game/survival.js` (`NX.surv`) lleva la partida: oleada, vida (100), bajas, tiempo. Cada oleada es un puzle (`mode: 'survival'`) con la mecánica `oleada`; al completarlo cura 15 y carga el siguiente. Tamaños 2, 4, 6, 9, 12, 16, 20, 25, 30, 36, 42, 49 y después +8; la rejilla se adapta a la forma de la imagen y se fuerza a que cada oleada tenga más piezas que la anterior.
+- La imagen y la semilla de cada oleada salen de `hash('surv' + semilla + ':' + oleada)`, así que en una sala todos juegan las mismas oleadas.
+- Enemigos (`oleada` en `js/engine/mechanics.js`): sombra, veloz (oleada 4+), bruto (7+, más vida cada 8 oleadas) y ladrón (10+, se lleva una pieza suelta). Nacen en el borde de la mesa, van al marco y pegan cada segundo. Tocar un enemigo lo daña (gancho `tapFirst`, que el motor consulta antes de coger piezas); unir piezas lanza una onda que daña a los cercanos. El ritmo y el tope crecen con la oleada (`NX.surv.params()`).
+- Al morir, `NX.profile.survival()` guarda récord y da XP, monedas, PT del pase, fragmentos (10+) y un sobre (15+). No se guarda partida ni se envía a la clasificación de tiempos.
+- Salas: `kind: 'surv'` (migración `20261223000001_rooms_kind_surv.sql`). Cada jugador publica en presencia `sv: [oleada, vida, muerto, bajas]`; el marcador de la sala y la tabla final se construyen con eso. Salida simultánea como la carrera; el anfitrión puede pedir revancha (nueva semilla).
+- Pruebas: grupo `surv` (solo y sala con dos jugadores) y un caso táctil en `ipad`.

@@ -113,7 +113,7 @@
           if (b == null) continue; used.add(a); used.add(b); ties.push([a, b]); made.push([a, b]);
           const ga = e.groups.get(e.pieces[a].g), gb = e.groups.get(e.pieces[b].g), [cx, cy] = e._center(ga);
           e._placeCenter(gb, cx + e.s * 1.02, cy); gb.rot = ga.rot;
-          if (fx) { const t = now(); for (let k = 0; k < 10; k++) { const ang = Math.random() * TAU, v = 0.4 + Math.random() * 0.8; e.effects.push({ type: 'p', shape: 'petal', x: cx + e.s * 0.5, y: cy, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v - 0.4, grav: 0.8, t0: t, dur: 900, size: e.s * 0.07, color: k % 2 ? '#7cc243' : '#b6e86f' }); } }
+          if (fx) { const t = now(); for (let k = 0; k < 10; k++) { const ang = Math.random() * TAU, v = 0.4 + Math.random() * 0.8; e.effects.push({ type: 'p', shape: 'petal', x: cx + e.s * 0.5, y: cy, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v - 0.4, grav: 0.8, t0: t, dur: 900, color: k % 2 ? '#7cc243' : '#b6e86f' }); } }
         }
         return made.length;
       };
@@ -281,6 +281,102 @@
           ctx.restore();
         },
         save: () => ({ lan: [...lan] }),
+      };
+    },
+    /* ---------- Supervivencia: enemigos que atacan el marco mientras montas (lo controla NX.surv) ---------- */
+    oleada(e) {
+      const SV = NX.surv, W = e.W, H = e.H, s = e.s, foes = [];
+      const P = SV.params(); // ritmo, tope, tipos y velocidad de esta oleada
+      let next = now() + P.first, last = now(), uid = 0;
+      const box = () => { let x0 = 0, y0 = 0, x1 = W, y1 = H; for (const g of e.groups.values()) if (g.tray < 0) { const [cx, cy] = e._center(g); x0 = Math.min(x0, cx); y0 = Math.min(y0, cy); x1 = Math.max(x1, cx); y1 = Math.max(y1, cy); } return [x0 - s * 1.6, y0 - s * 1.6, x1 + s * 1.6, y1 + s * 1.6]; };
+      const TYPES = {
+        sombra: { hp: 1, sp: 0.55, dmg: 5, r: 0.34, col: '#7a4cff', eye: '#d8c6ff' },
+        veloz: { hp: 1, sp: 1.25, dmg: 3, r: 0.27, col: '#2fd3c9', eye: '#e6fffd' },
+        bruto: { hp: 3, sp: 0.32, dmg: 11, r: 0.5, col: '#b3261e', eye: '#ffd166' },
+        ladron: { hp: 1, sp: 0.9, dmg: 0, r: 0.3, col: '#c9a227', eye: '#fff3c4' },
+      };
+      const pick = () => { const w = P.types, tot = w.reduce((a, x) => a + x[1], 0); let r = Math.random() * tot; for (const [k, v] of w) { if ((r -= v) <= 0) return k; } return 'sombra'; };
+      function spawn() {
+        const type = pick(), T = TYPES[type], [x0, y0, x1, y1] = box(), side = Math.floor(Math.random() * 4), u = Math.random();
+        const x = side === 0 ? x0 + (x1 - x0) * u : side === 1 ? x1 : side === 2 ? x0 + (x1 - x0) * u : x0, y = side === 0 ? y0 : side === 1 ? y0 + (y1 - y0) * u : side === 2 ? y1 : y0 + (y1 - y0) * u;
+        const f = { id: ++uid, type, x, y, hp: T.hp + (type === 'bruto' ? P.bruteBonus : 0), max: T.hp + (type === 'bruto' ? P.bruteBonus : 0), sp: T.sp * P.speed * s, r: T.r * s, dmg: T.dmg * P.dmgMul, atk: 0, born: now(), hit: 0, carry: null, flee: false, seed: Math.random() * 10 };
+        if (type === 'ladron') { const loose = [...e.groups.values()].filter((g) => g.ids.length === 1 && !g.locked && g.tray < 0 && !foes.some((o) => o.carry === g.ids[0])); if (!loose.length) f.type = 'sombra', Object.assign(f, { sp: TYPES.sombra.sp * P.speed * s, dmg: TYPES.sombra.dmg * P.dmgMul }); else f.want = loose[Math.floor(Math.random() * loose.length)].ids[0]; }
+        foes.push(f); SV.onSpawn && SV.onSpawn(f.type);
+      }
+      const target = (f) => { // punto del marco más cercano
+        if (f.type === 'ladron' && !f.carry && !f.flee) { const p = e.pieces[f.want]; const g = p && e.groups.get(p.g); if (!g || g.ids.length > 1 || g.locked) { f.flee = true; } else return e._pieceCenter(p); }
+        if (f.type === 'ladron' && (f.carry != null || f.flee)) { const [x0, y0, x1, y1] = box(), cx = W / 2, cy = H / 2, a = Math.atan2(f.y - cy, f.x - cx); return [cx + Math.cos(a) * (x1 - x0), cy + Math.sin(a) * (y1 - y0)]; }
+        return [NX.clamp(f.x, 0, W), NX.clamp(f.y, 0, H)];
+      };
+      function kill(f, by) {
+        f.dead = now(); SV.onKill && SV.onKill(f.type, by);
+        if (f.carry != null) { f.carry = null; }
+        const t = now(); for (let k = 0; k < 12; k++) { const ang = Math.random() * TAU, v = 0.5 + Math.random(); e.effects.push({ type: 'p', shape: 'star', x: f.x, y: f.y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, grav: 0.2, t0: t, dur: 600, size: 0.08, color: TYPES[f.type].eye }); }
+        e.effects.push({ type: 'ring', x: f.x, y: f.y, t0: t, dur: 420, color: TYPES[f.type].col });
+      }
+      function hurt(f, n, by) { if (f.dead) return; f.hp -= n; f.hit = now(); if (f.hp <= 0) kill(f, by); else NX.audio && NX.audio.play('rotate'); }
+      const hitAt = (x, y) => { const tol = 18 / Math.max(0.05, e.cam.z); let best = null, bd = Infinity; for (const f of foes) { if (f.dead) continue; const d = Math.hypot(f.x - x, f.y - y); if (d < f.r + tol && d < bd) { bd = d; best = f; } } return best; };
+      return {
+        count: () => foes.filter((f) => !f.dead).length,
+        foes: () => foes.filter((f) => !f.dead).map((f) => ({ x: f.x, y: f.y, type: f.type, hp: f.hp })), // solo lectura (pruebas)
+        // tocar un enemigo tiene prioridad sobre las piezas que haya debajo
+        tapFirst(x, y) { const f = hitAt(x, y); if (!f) return false; hurt(f, 1, 'tap'); e.dirty = true; return true; },
+        power() { for (const f of foes) if (!f.dead) kill(f, 'power'); return true; },
+        clear() { for (const f of foes) if (!f.dead) { f.dead = now(); } },
+        onDrop(groups, joined) {
+          if (!joined || !SV.running()) return;
+          // cada unión lanza una onda de luz que daña a los enemigos cercanos
+          const g = e.groups.get(e.pieces[groups[0].ids[0]].g); if (!g) return; const [cx, cy] = e._center(g), R = s * (2.4 + Math.min(1.6, joined * 0.4));
+          e.effects.push({ type: 'ring', x: cx, y: cy, t0: now(), dur: 520, color: '#f2c45a', r: R });
+          for (const f of foes) if (!f.dead && Math.hypot(f.x - cx, f.y - cy) < R + f.r) hurt(f, 1, 'wave');
+        },
+        tick(t) {
+          const dt = Math.min(0.05, (t - last) / 1000); last = t;
+          if (!SV.running() || e.completedLock) return foes.length > 0;
+          const alive = foes.filter((f) => !f.dead);
+          if (t >= next && alive.length < P.cap) { spawn(); next = t + P.every * (0.7 + Math.random() * 0.6); }
+          for (const f of foes) {
+            if (f.dead) continue;
+            const [tx, ty] = target(f), dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy);
+            if (f.type === 'ladron') {
+              if (!f.carry && !f.flee && d < s * 0.45) { f.carry = f.want; NX.audio && NX.audio.play('whoosh'); SV.onSteal && SV.onSteal(); }
+              if ((f.carry != null || f.flee) && d < s * 0.4) { f.dead = t; f.escaped = true; continue; } // se escapa: la pieza se queda allí lejos
+              const v = f.sp * (f.carry != null ? 0.8 : 1) * dt; if (d > 0) { f.x += (dx / d) * Math.min(v, d); f.y += (dy / d) * Math.min(v, d); }
+              if (f.carry != null) { const p = e.pieces[f.carry], g = p && e.groups.get(p.g); if (!g || g.ids.length > 1 || g.locked || (e.drag && e.drag.items && e.drag.items.some((it) => it.g === g))) f.carry = null, f.flee = true; else e._placeCenter(g, f.x, f.y + f.r * 0.6); }
+              continue;
+            }
+            if (d > s * 0.3) { const v = f.sp * dt, wob = Math.sin(t / 300 + f.seed) * 0.35; f.x += (dx / d) * Math.min(v, d) + (-dy / d) * wob * v * 0.4; f.y += (dy / d) * Math.min(v, d) + (dx / d) * wob * v * 0.4; f.atk = 0; }
+            else if (t - f.atk > 1000) { f.atk = t; SV.hit(f.dmg, f.type); e.effects.push({ type: 'ring', x: f.x, y: f.y, t0: t, dur: 300, color: '#ff4d4d' }); }
+          }
+          for (let i = foes.length - 1; i >= 0; i--) if (foes[i].dead && t - foes[i].dead > 400) foes.splice(i, 1);
+          return true;
+        },
+        overlay(ctx) {
+          const z = e.cam.z, t = now();
+          for (const f of foes) {
+            const T = TYPES[f.type], [x, y] = toScreen(e, f.x, f.y), R = Math.max(7, f.r * z), fade = f.dead ? Math.max(0, 1 - (t - f.dead) / 400) : Math.min(1, (t - f.born) / 300);
+            if (fade <= 0) continue;
+            const flash = t - f.hit < 140, bob = Math.sin(t / 220 + f.seed) * R * 0.12, atk = f.atk && t - f.atk < 250;
+            ctx.save(); ctx.globalAlpha = fade; ctx.translate(x, y + bob);
+            // sombra en el suelo
+            ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(0, R * 0.95, R * 0.8, R * 0.22, 0, 0, TAU); ctx.fill();
+            // cuerpo: una llama de sombra con aura del color del tipo
+            const gr = ctx.createRadialGradient(0, 0, R * 0.1, 0, 0, R * 1.5); gr.addColorStop(0, flash ? '#ffffff' : T.col); gr.addColorStop(0.55, flash ? '#ffd0d0' : T.col + 'aa'); gr.addColorStop(1, T.col + '00');
+            ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, R * 1.5, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#120b1c'; ctx.beginPath(); ctx.moveTo(-R * 0.8, R * 0.7);
+            for (let k = 0; k <= 6; k++) { const a = Math.PI + (k / 6) * Math.PI, rr = R * (0.85 + 0.15 * Math.sin(t / 120 + k + f.seed)); ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr * 1.15); }
+            for (let k = 0; k <= 4; k++) { const xx = R * 0.8 - (k / 4) * R * 1.6; ctx.lineTo(xx, R * (0.7 + (k % 2 ? 0.25 : 0) + 0.08 * Math.sin(t / 90 + k))); }
+            ctx.closePath(); ctx.fill(); ctx.strokeStyle = T.col; ctx.lineWidth = Math.max(1, R * 0.08); ctx.stroke();
+            // ojos
+            ctx.fillStyle = atk ? '#ff4d4d' : T.eye; ctx.shadowColor = T.eye; ctx.shadowBlur = R * 0.6;
+            ctx.beginPath(); ctx.ellipse(-R * 0.3, -R * 0.15, R * 0.13, R * (atk ? 0.07 : 0.17), 0, 0, TAU); ctx.ellipse(R * 0.3, -R * 0.15, R * 0.13, R * (atk ? 0.07 : 0.17), 0, 0, TAU); ctx.fill(); ctx.shadowBlur = 0;
+            if (f.type === 'ladron') { ctx.fillStyle = '#c9a227'; ctx.beginPath(); ctx.arc(R * 0.75, R * 0.35, R * 0.32, 0, TAU); ctx.fill(); ctx.fillStyle = '#6b4e0f'; ctx.fillRect(R * 0.6, R * 0.02, R * 0.3, R * 0.1); }
+            if (f.type === 'bruto') { ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.moveTo(-R * 0.55, -R * 0.75); ctx.lineTo(-R * 0.35, -R * 1.15); ctx.lineTo(-R * 0.2, -R * 0.8); ctx.moveTo(R * 0.55, -R * 0.75); ctx.lineTo(R * 0.35, -R * 1.15); ctx.lineTo(R * 0.2, -R * 0.8); ctx.fill(); }
+            if (f.max > 1 && !f.dead) for (let k = 0; k < f.max; k++) { ctx.fillStyle = k < f.hp ? '#ff6b6b' : 'rgba(255,255,255,.25)'; ctx.fillRect(-f.max * R * 0.16 + k * R * 0.32, -R * 1.45, R * 0.24, R * 0.12); }
+            ctx.restore();
+          }
+        },
+        save: () => null,
       };
     },
     espejos(e, st) {
@@ -597,6 +693,7 @@
       canPick: any('canPick') ? (g) => list.every((m) => !m.canPick || m.canPick(g)) : null,
       tap: (g, p) => { const m = list.find((x) => x.canPick && !x.canPick(g)); if (m && m.tap) m.tap(g, p); },
       tapEmpty: any('tapEmpty') ? (x, y) => list.some((m) => m.tapEmpty && m.tapEmpty(x, y)) : null,
+      tapFirst: any('tapFirst') ? (x, y) => list.some((m) => m.tapFirst && m.tapFirst(x, y)) : null,
       spriteFor: any('spriteFor') ? (p, g) => { for (const m of list) { const s = m.spriteFor && m.spriteFor(p, g); if (s) return s; } return null; } : null,
       decorate: any('decorate') ? (...a) => list.forEach((m) => m.decorate && m.decorate(...a)) : null,
       under: any('under') ? (...a) => list.forEach((m) => m.under && m.under(...a)) : null,

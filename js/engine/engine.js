@@ -429,7 +429,7 @@
         if (t < 0) return true;
         if (f.type === 'ring') {
           ctx.strokeStyle = f.color; ctx.globalAlpha = (1 - t) * 0.9; ctx.lineWidth = s * 0.05 * (1 - t);
-          ctx.beginPath(); ctx.arc(f.x, f.y, s * (0.1 + t * 0.55), 0, TAU); ctx.stroke();
+          ctx.beginPath(); ctx.arc(f.x, f.y, f.r ? f.r * (0.15 + 0.85 * t) : s * (0.1 + t * 0.55), 0, TAU); ctx.stroke();
         } else if (f.type === 'p') {
           const e = 1 - Math.pow(1 - t, 2);
           const x = f.x + f.vx * e * s, y = f.y + f.vy * e * s + (f.grav || 0) * t * t * s;
@@ -631,6 +631,7 @@
       // con el dedo no hay «pasar por encima»: la luz de la niebla (Nocturnia, visibilidad reducida) va a donde se toca
       if (e.pointerType !== 'mouse') { this.hover = { x: wx, y: wy, sx, sy }; if (this.fog) this.dirty = true; }
       if (e.button === 1) { this.pan = { id: e.pointerId, sx, sy, cx: this.cam.x, cy: this.cam.y }; return; }
+      if (e.button !== 2 && this.mech && this.mech.tapFirst && this.mech.tapFirst(wx, wy)) return; // un enemigo bajo el dedo gana a las piezas
       let hit = this.pickAt(wx, wy);
       // un holograma (u otro objeto de la peculiaridad) que está justo bajo el dedo gana a la pieza «de al lado»
       if (!hit && e.button !== 2 && this.mech && this.mech.tapEmpty && this.mech.tapEmpty(wx, wy)) return;

@@ -10,6 +10,7 @@ Juego web de puzles con fotografías y obras maestras **reales** de dominio púb
 - **Museo**: 65 obras maestras famosas en 17 salas, con ficha (autor, fecha, movimiento, contexto, curiosidades, fuente y licencia).
 - **Modos**: campaña, libre, zen, contrarreloj, desafío diario, museo, imagen propia, eventos (Navidad, Halloween, verano).
 - **Progresión**: XP y 8 rangos, monedas, fragmentos, polvo, títulos, cosméticos (aspectos, accesorios, auras, marcos, mesas, efectos, sonidos, música), logros, misiones diarias y semanales, rachas.
+- **Supervivencia** (solo o en sala): oleadas de puzles que crecen desde 2 piezas mientras las sombras atacan el marco; se tocan para destruirlas y cada unión lanza una onda de luz. En sala, mismas oleadas para todos y gana el último en pie.
 - **Multijugador real**: cooperativo con cursores y piezas ajenas en vivo, competitivo con salida simultánea, espectador, chat moderado, reconexión, amigos, invitaciones, clasificación semanal y general, historial y perfil.
 - Español/inglés, tres volúmenes independientes, alto contraste, movimiento reducido, tamaño de texto, tema claro.
 

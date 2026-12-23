@@ -11,8 +11,8 @@
   G.grid = function (n, aspect) {
     const a = NX.clamp(aspect || 4 / 3, 0.55, 2);
     let best = null;
-    for (let rows = 2; rows <= 130; rows++) for (const cols of [Math.floor(rows * a), Math.ceil(rows * a)]) {
-      if (cols < 2) continue;
+    for (let rows = n < 4 ? 1 : 2; rows <= 130; rows++) for (const cols of [Math.floor(rows * a), Math.ceil(rows * a), n < 4 ? n : 0]) {
+      if (cols < 1 || cols * rows < 2 || (rows === 1 && n >= 4)) continue; // 2 piezas (primera oleada de Supervivencia): 2×1
       const err = (Math.abs(cols * rows - n) / n) * 4 + (Math.abs(cols / rows - a) / a) * 0.5;
       if (!best || err < best.err) best = { cols, rows, err };
     }
@@ -36,7 +36,7 @@
   G.listSaves = () => NX.LS.get(SAVES, []).sort((a, b) => b.updated - a.updated);
   G.deleteSave = (id) => { NX.LS.set(SAVES, NX.LS.get(SAVES, []).filter((s) => s.id !== id)); NX.LS.del('nexo.mr.save.' + id); };
   function writeSave() {
-    if (!G.cfg || !G.eng || G.room || !G.active) return;
+    if (!G.cfg || !G.eng || G.room || !G.active || G.cfg.mode === 'survival') return;
     const cfg = G.cfg, st = G.st;
     if (st.done) { G.deleteSave(cfg.id); return; }
     const data = { v: 2, cfg, state: G.eng.serialize(), elapsed: st.elapsed, moves: st.moves, hints: st.hints, jt: st.jt, ghost: G.eng.ghost, run: G.run || null };
@@ -165,10 +165,11 @@
     }
     if (!room) writeSave();
     // inicio de partida en el servidor (para resultados verificables)
-    if (!G.run && !room && cfg.mode !== 'zen') NX.backend.startRun({ key: cfg.key || cfg.id, n: cfg.n, mode: cfg.mode, daily: cfg.daily }).then((r) => { if (G.cfg === cfg) { G.run = r; writeSave(); } });
+    if (!G.run && !room && cfg.mode !== 'zen' && cfg.mode !== 'survival') NX.backend.startRun({ key: cfg.key || cfg.id, n: cfg.n, mode: cfg.mode, daily: cfg.daily }).then((r) => { if (G.cfg === cfg) { G.run = r; writeSave(); } });
     if (room && room.kind === 'race') NX.backend.startRun({ key: cfg.id, n: cfg.n, mode: 'race', room: room.code }).then((r) => { if (G.cfg === cfg) G.run = r; });
     const P = NX.profile.get();
-    if (!P.tutorial.done && !room && cfg.mode !== 'spectate') tutorial();
+    if (cfg.mode === 'survival') { /* sus propias indicaciones */ }
+    else if (!P.tutorial.done && !room && cfg.mode !== 'spectate') tutorial();
     else if (!saved && !room) NX.ui.toast(NX.L({ es: 'Arrastra piezas, júntalas y llévalas al marco. Se quedan donde las sueltes.', en: 'Drag pieces, join them and take them to the frame. They stay where you drop them.' }));
   };
   /* la bandeja de piezas (General, Cálidos, Verdes…) empieza cerrada del todo; se abre desde «Ordenar» */
@@ -178,6 +179,7 @@
     if (instant) G.eng.resize(); else { setTimeout(() => G.active && G.eng.resize(), 280); setTimeout(() => G.active && G.eng.resize(), 650); } // Safari termina la animación más tarde
   };
   G.exit = function (silent, to) {
+    if (NX.surv && G.cfg && G.cfg.mode === 'survival') NX.surv.abort();
     if (G.cfg && G.st && !G.st.done && G.active && G.eng) NX.log && NX.log.event('puzzle_quit', { mode: G.cfg.mode, w: G.cfg.world || null, k: G.cfg.k ?? null, n: G.cfg.n, pct: Math.round((G.pct || 0) * 100), s: Math.round(G.st.elapsed / 1000) });
     if (G.cfg && G.cfg.world && NX.screens && NX.screens.markGreeted) NX.screens.markGreeted(G.cfg.world);
     if (G.active && !silent) G.saveNow();
@@ -202,9 +204,10 @@
     el: null, t0: 0, skip: false, url: '',
     open(cfg, saved, tips) {
       this.abort();
+      if (cfg.quick) return null; // oleadas seguidas de Supervivencia: sin cortinilla
       const L = NX.L, w = cfg.world && NX.world(cfg.world), P = NX.profile.get();
       const reduced = P.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const MODE = { campaign: { es: 'Campaña', en: 'Campaign' }, free: { es: 'Modo libre', en: 'Free play' }, zen: { es: 'Zen', en: 'Zen' }, timed: { es: 'Contrarreloj', en: 'Time attack' }, museum: { es: 'Museo del Multiverso', en: 'Museum of the Multiverse' }, daily: { es: 'Desafío diario', en: 'Daily challenge' }, coop: { es: 'Cooperativo', en: 'Co-op' }, race: { es: 'Carrera', en: 'Race' }, event: { es: 'Evento de temporada', en: 'Seasonal event' } };
+      const MODE = { survival: { es: 'Supervivencia', en: 'Survival' }, campaign: { es: 'Campaña', en: 'Campaign' }, free: { es: 'Modo libre', en: 'Free play' }, zen: { es: 'Zen', en: 'Zen' }, timed: { es: 'Contrarreloj', en: 'Time attack' }, museum: { es: 'Museo del Multiverso', en: 'Museum of the Multiverse' }, daily: { es: 'Desafío diario', en: 'Daily challenge' }, coop: { es: 'Cooperativo', en: 'Co-op' }, race: { es: 'Carrera', en: 'Race' }, event: { es: 'Evento de temporada', en: 'Seasonal event' } };
       const kick = w ? (w.event ? `${L(w.tag)} · ${L(w.name)}` : `${L({ es: 'Mundo', en: 'World' })} ${ROMAN[w.index + 1]} · ${L(w.name)}`) : L(MODE[cfg.daily ? 'daily' : cfg.event ? 'event' : cfg.mode] || MODE.free);
       const title = typeof cfg.title === 'object' && cfg.title ? L(cfg.title) : cfg.title || '';
       const diff = cfg.mode === 'campaign' ? ' · ' + t('campaign.' + (P.settings.campaignDiff || 'normal')) : '';
@@ -365,6 +368,7 @@
     tutEnd();
     const cfg = G.cfg, ms = Math.round(G.st.elapsed);
     if (cfg.mode === 'spectate') { NX.ui.toast(NX.L({ es: 'El puzle se ha completado.', en: 'The puzzle has been completed.' })); return; }
+    if (cfg.mode === 'survival') { NX.surv.cleared(ms); return; } // la recompensa llega al caer
     let race = null;
     if (G.room && G.room.kind === 'race') race = NX.mp.finish(ms);
     const res = NX.profile.complete({

@@ -303,7 +303,7 @@
       show: (P.showcase || []).filter((id) => P.cards[id]).slice(0, 3),
       // galería pública: los 60 últimos puzles montados [carta, piezas máx., mejor tiempo, día]
       gal: NX.catalog.cards.filter((c) => P.cards[c.id] && P.cards[c.id].restored).sort((a, b) => P.cards[b.id].restored - P.cards[a.id].restored).slice(0, 60).map((c) => { const r = P.cards[c.id], best = Math.min(...Object.values(r.best || {}), Infinity); return [c.id, Math.max(0, ...(r.diffs || [])), best < Infinity ? best : 0, new Date(r.restored).toISOString().slice(0, 10)]; }),
-      galN: NX.catalog.cards.filter((c) => P.cards[c.id] && P.cards[c.id].restored).length, dailyBest: dly.length ? Math.min(...dly) : 0, streak: (P.streak && P.streak.best) || 0, pass: pass.lv, season: pass.s, museum: Object.keys(P.museum || {}).length, links: P.stats.links || 0 };
+      galN: NX.catalog.cards.filter((c) => P.cards[c.id] && P.cards[c.id].restored).length, survBest: (P.surv && P.surv.best) || 0, dailyBest: dly.length ? Math.min(...dly) : 0, streak: (P.streak && P.streak.best) || 0, pass: pass.lv, season: pass.s, museum: Object.keys(P.museum || {}).length, links: P.stats.links || 0 };
     try { await A.setCard(card); } catch (e) {}
   }
   B.pushCard = NX.debounce(pushCard, 4000);

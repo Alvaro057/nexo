@@ -147,10 +147,16 @@
           <div class="orn box"><h3>${t('chal.missions')} · ${t('chal.dailyM')}</h3>${ms.daily.map(mrow).join('')}<h3 style="margin-top:18px">${t('chal.missions')} · ${t('chal.weekly')}</h3>${ms.weekly.map(mrow).join('')}</div>
         </div>
         ${S.eventSection(ev, P)}
+        <section class="svcard"><div class="svc-art" aria-hidden="true"><i></i><i></i><i></i></div><div class="svc-tx"><small>${L({ es: 'Modo de juego', en: 'Game mode' })}</small><h2>${L({ es: 'Supervivencia', en: 'Survival' })}</h2>
+          <p>${L({ es: 'Puzles cada vez más grandes mientras las sombras de la Fractura atacan tu marco. ¿Cuántas oleadas aguantas?', en: 'Ever bigger puzzles while the Fracture’s shadows attack your frame. How many waves can you last?' })}</p>
+          <p class="muted">${L({ es: 'Tu récord', en: 'Your record' })}: <b class="gold">${(P.surv && P.surv.best) || 0}</b> ${L({ es: 'oleadas', en: 'waves' })}${P.surv && P.surv.runs ? ' · ' + P.surv.runs + ' ' + L({ es: 'partidas', en: 'runs' }) : ''}</p>
+          <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" id="svSolo">${L({ es: 'Jugar solo', en: 'Play solo' })}</button><button class="btn" id="svRoom">${L({ es: 'Con amigos', en: 'With friends' })}</button></div></div></section>
         <h2 style="margin:30px 0 12px">${t('chal.ach')} · ${Object.keys(P.ach).length}/${NX.profile.ACH.length}</h2>
         <div class="orn box" style="columns:2 320px;column-gap:28px">${NX.profile.ACH.map((a) => `<div class="ach ${P.ach[a.id] ? 'ok' : 'lock'}" style="break-inside:avoid"><span class="ic">${I(P.ach[a.id] ? 'star' : 'lock')}</span><div><b>${esc(L(a.name))}</b><br><small>${esc(L(a.desc))} · ${esc(ui.gotText(Object.entries(a.reward).flatMap(([k, v]) => (k === 'packs' ? Object.entries(v).map(([x, y]) => ['pack', x, y]) : k === 'title' ? [['title', v]] : v ? [[k, v]] : []))))}</small></div></div>`).join('')}</div></div>`;
       ui.thumbs(el);
       el.querySelector('#dGo').onclick = S.startDaily;
+      el.querySelector('#svSolo').onclick = () => NX.surv.start({});
+      el.querySelector('#svRoom').onclick = () => { RC.kind = 'surv'; ui.go('multi', 'rooms'); };
       el.querySelectorAll('[data-claim]').forEach((b) => (b.onclick = () => { const got = NX.profile.claim(b.dataset.claim); if (got) { NX.audio.play('coin'); ui.toast(ui.gotText(got), 'gold'); NX.shell.flyGot(got, b); ui.go('chal', null, { instant: true }); } }));
       S.bindEvent(el);
       dailyBoard(el.querySelector('#dBoard'), day);
@@ -243,21 +249,24 @@
     if (!RC.card || !NX.catalog.byId.has(RC.card) || !NX.catalog.canPlay(NX.catalog.byId.get(RC.card))) RC.card = (own[0] || NX.catalog.cards.find((c) => !NX.catalog.isLocked(c))).id;
     const last = NX.LS.get('nexo.mr.lastRoom', '');
     box.innerHTML = `<div class="mgrid">
-      <section class="orn box"><h3>${t('multi.create')}</h3><div class="pills">${['coop', 'race'].map((k) => `<button class="pill ${RC.kind === k ? 'on' : ''}" data-rk="${k}">${t('multi.' + k)}</button>`).join('')}</div>
-        <p class="muted" style="font-size:14px">${RC.kind === 'coop' ? L({ es: 'Un solo tablero para todos. Recompensa compartida.', en: 'One board for everyone. Shared reward.' }) : L({ es: 'Mismo puzle, cada uno en su mesa. Gana el más rápido.', en: 'Same puzzle, separate tables. Fastest wins.' })}</p>
+      <section class="orn box"><h3>${t('multi.create')}</h3><div class="pills">${['coop', 'race', 'surv'].map((k) => `<button class="pill ${RC.kind === k ? 'on' : ''}" data-rk="${k}">${t('multi.' + k)}</button>`).join('')}</div>
+        <p class="muted" style="font-size:14px">${RC.kind === 'coop' ? L({ es: 'Un solo tablero para todos. Recompensa compartida.', en: 'One board for everyone. Shared reward.' }) : RC.kind === 'surv' ? L({ es: 'Oleadas de puzles cada vez más grandes (2, 4, 6, 9… piezas) mientras las sombras de la Fractura atacan tu marco. Tócalas para destruirlas y une piezas para lanzar ondas de luz. Cada uno defiende su puzle con las mismas oleadas: gana el último en pie.', en: 'Waves of ever bigger puzzles (2, 4, 6, 9… pieces) while the Fracture’s shadows attack your frame. Tap them to destroy them and join pieces to send out waves of light. Everyone defends their own puzzle with the same waves: last one standing wins.' }) : L({ es: 'Mismo puzle, cada uno en su mesa. Gana el más rápido.', en: 'Same puzzle, separate tables. Fastest wins.' })}</p>
+        ${RC.kind === 'surv' ? `<p class="sv-rec">${L({ es: 'Tu récord', en: 'Your record' })}: <b>${(P.surv && P.surv.best) || 0}</b> ${L({ es: 'oleadas', en: 'waves' })}</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" id="rGo">${L({ es: 'Crear sala', en: 'Create room' })}</button><button class="btn" id="rSolo">${L({ es: 'Jugar solo', en: 'Play solo' })}</button></div>` : `
         <div class="field"><label>${t('free.size')}</label><select id="rN" class="inp">${[25, 50, 100, 200, 500].map((n) => `<option ${RC.n === n ? 'selected' : ''} value="${n}">${n} · ${t('diff.' + n)}</option>`).join('')}</select></div>
         <div class="field"><label>${t('free.image')}</label>${(() => { const c = NX.catalog.byId.get(RC.card); return `<button class="rpick" id="rC" type="button"><span class="rp-th" data-thumb="${esc(c.id)}"></span><span class="rp-tx"><b>${esc(L(c.title))}</b><small><i style="color:var(--r-${RAR[c.rar]})">${t('r' + c.rar)}</i> · ${esc(collName(c))}</small><em>${L({ es: 'Cambiar imagen', en: 'Change image' })} · ${own.length} ${L({ es: 'en tu álbum', en: 'in your album' })}</em></span></button>`; })()}</div>
         <label class="row" style="margin-bottom:12px"><input type="checkbox" id="rRot" ${RC.mods.rotate ? 'checked' : ''}> ${t('mod.rotate')}</label>
-        <button class="btn pri" id="rGo">${t('multi.create')}</button></section>
+        <button class="btn pri" id="rGo">${t('multi.create')}</button>`}</section>
       <section class="orn box"><h3>${t('multi.join')}</h3><div class="field"><label for="rCode">${t('multi.code')}</label><input id="rCode" class="inp code" maxlength="8" value="${esc(last)}" autocomplete="off"></div>
         <div class="row"><button class="btn pri" id="rJoin">${t('multi.join')}</button><button class="btn" id="rSpec">${t('multi.spectate')}</button></div>
         <h3 style="margin-top:20px">${t('multi.invites')}</h3><div id="rInv"><span class="loader"></span></div></section>
       <section class="orn box"><h3>${L({ es: 'Salas abiertas', en: 'Open rooms' })}</h3><div id="rList"><span class="loader"></span></div></section></div>`;
     box.querySelectorAll('[data-rk]').forEach((b) => (b.onclick = () => { RC.kind = b.dataset.rk; rooms(box); }));
-    box.querySelector('#rN').onchange = (e) => (RC.n = +e.target.value);
-    box.querySelector('#rC').onclick = () => pickImage(own, (id) => { RC.card = id; rooms(box); });
-    ui.thumbs(box.querySelector('#rC'));
-    box.querySelector('#rRot').onchange = (e) => (RC.mods.rotate = e.target.checked);
+    if (RC.kind !== 'surv') {
+      box.querySelector('#rN').onchange = (e) => (RC.n = +e.target.value);
+      box.querySelector('#rC').onclick = () => pickImage(own, (id) => { RC.card = id; rooms(box); });
+      ui.thumbs(box.querySelector('#rC'));
+      box.querySelector('#rRot').onchange = (e) => (RC.mods.rotate = e.target.checked);
+    } else box.querySelector('#rSolo').onclick = () => NX.surv.start({});
     box.querySelector('#rGo').onclick = () => NX.mp.create(RC.kind, RC.card, RC.n, RC.mods);
     box.querySelector('#rJoin').onclick = () => NX.mp.join(box.querySelector('#rCode').value);
     box.querySelector('#rSpec').onclick = () => NX.mp.join(box.querySelector('#rCode').value, { spectate: true });
@@ -298,7 +307,7 @@
     let c = {};
     try { c = me ? null : ((await NX.backend.getCards([id])) || {})[id] || {}; } catch (e) { c = {}; }
     if (me) { const P = NX.profile.get(), li = NX.profile.levelInfo(), dly = Object.values(P.daily || {}).map((d) => d && d.ms).filter((x) => x > 0), ps = NX.profile.pass();
-      c = { name: P.name, lvl: li.L, title: P.equip.title, skin: P.equip.skin, frame: P.equip.frame, done: P.stats.completed, cards: Object.keys(P.cards).length, worlds: NX.WORLDS.filter((w) => (P.campaign[w.id] || {}).restored).length, show: (P.showcase || []).filter((x) => P.cards[x]).slice(0, 3), dailyBest: dly.length ? Math.min(...dly) : 0, streak: (P.streak && P.streak.best) || 0, pass: ps.lv, season: ps.s, museum: Object.keys(P.museum || {}).length }; }
+      c = { name: P.name, lvl: li.L, title: P.equip.title, skin: P.equip.skin, frame: P.equip.frame, done: P.stats.completed, cards: Object.keys(P.cards).length, worlds: NX.WORLDS.filter((w) => (P.campaign[w.id] || {}).restored).length, show: (P.showcase || []).filter((x) => P.cards[x]).slice(0, 3), survBest: (P.surv && P.surv.best) || 0, dailyBest: dly.length ? Math.min(...dly) : 0, streak: (P.streak && P.streak.best) || 0, pass: ps.lv, season: ps.s, museum: Object.keys(P.museum || {}).length }; }
     const nm = c.name || fallbackName || L({ es: 'Jugador', en: 'Player' }), lv = c.lvl || 1;
     const show = (Array.isArray(c.show) ? c.show : []).filter((x) => typeof x === 'string' && NX.catalog.byId.has(x)).slice(0, 3);
     const skinImg = (NX.brand.SKIN_IMG || {})[/^[a-z]{2,12}$/.test(c.skin || '') ? c.skin : 'indigo'] || NX.brand.SKIN_IMG.indigo, fc = ui.FRAME_COL[c.frame] || ui.FRAME_COL.bronce;
@@ -310,7 +319,7 @@
       <div class="pc-fig" style="--fc:${fc.startsWith('conic') ? '#b88cff' : fc}"><img src="${skinImg}" alt=""></div>
       <div class="pc-main"><h2>${esc(nm)}</h2>${c.title && NX.profile.TITLES[c.title] ? `<p class="gold pc-title">${esc(L(NX.profile.TITLES[c.title]))}</p>` : ''}
         <p class="muted rkline">${NX.brand.rankImg(lv, 'rankimg sm')}<span>${t('level')} ${lv} · ${esc(L(NX.profile.rank(lv)))}</span></p>
-        <div class="pc-stats">${stat(c.done || 0, L({ es: 'puzles', en: 'puzzles' }))}${stat((c.worlds || 0) + '/12', L({ es: 'mundos', en: 'worlds' }))}${stat(c.cards || 0, L({ es: 'cartas', en: 'cards' }))}${stat(c.dailyBest ? NX.fmtTime(c.dailyBest) : '—', L({ es: 'récord del diario', en: 'daily record' }))}${stat(c.streak || 0, L({ es: 'mejor racha', en: 'best streak' }))}${stat(thisSeason ? c.pass || 0 : 0, L({ es: 'nivel de temporada', en: 'season level' }))}</div>
+        <div class="pc-stats">${stat(c.done || 0, L({ es: 'puzles', en: 'puzzles' }))}${stat((c.worlds || 0) + '/12', L({ es: 'mundos', en: 'worlds' }))}${stat(c.cards || 0, L({ es: 'cartas', en: 'cards' }))}${stat(c.dailyBest ? NX.fmtTime(c.dailyBest) : '—', L({ es: 'récord del diario', en: 'daily record' }))}${stat(c.survBest || 0, L({ es: 'récord de supervivencia (oleadas)', en: 'survival record (waves)' }))}${stat(thisSeason ? c.pass || 0 : 0, L({ es: 'nivel de temporada', en: 'season level' }))}</div>
         <h3>${L({ es: 'Escaparate', en: 'Showcase' })}</h3>
         <div class="pc-show">${show.length ? show.map((x) => { const cc = NX.catalog.byId.get(x); return `<div class="pc-card" style="--rc:var(--r-${['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'][cc.rar]})"><span data-thumb="${esc(x)}"></span><b>${esc(L(cc.title))}</b><small>${t('r' + cc.rar)}</small></div>`; }).join('') : `<p class="muted" style="font-size:14px">${me ? L({ es: 'Aún no has elegido tus cartas. Hazlo en Multijugador → Perfil.', en: 'You have not picked your cards yet. Do it in Multiplayer → Profile.' }) : L({ es: 'Aún no ha elegido sus cartas favoritas.', en: 'No favourite cards picked yet.' })}</p>`}</div>
       </div></div><div class="acts"><button class="btn" id="pcGal" ${galN ? '' : 'disabled'}>${me ? L({ es: 'Ver mi galería', en: 'See my gallery' }) : L({ es: 'Ver su galería', en: 'See their gallery' })} · ${galN}</button><button class="btn pri" id="pcX">${t('close')}</button></div>`, { wide: true, cls: 'pcbox' });

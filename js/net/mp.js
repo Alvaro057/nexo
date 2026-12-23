@@ -34,7 +34,7 @@
     { const c0 = NX.catalog.byId.get(cardId); if (!c0 || !NX.catalog.canPlay(c0)) cardId = (NX.catalog.cards.find((c) => NX.profile.get().cards[c.id] && !NX.catalog.isCampaign(c)) || NX.catalog.cards.find((c) => !NX.catalog.isLocked(c))).id; }
     if (!mp.available()) return NX.ui.toast(t('multi.unavailable'));
     const code = makeCode();
-    const cfg = { kind, card: cardId, n, seed: Math.floor(Math.random() * 1e6), mods: mods || {} };
+    const cfg = kind === 'surv' ? { kind, seed: Math.floor(Math.random() * 1e6), card: cardId, n: 25 } : { kind, card: cardId, n, seed: Math.floor(Math.random() * 1e6), mods: mods || {} };
     try { await NX.backend.createRoom(code, { kind, cfg, rev: 0, state: null, startAt: 0, results: {}, host: NX.backend.uid }); }
     catch (e) { return NX.ui.toast(L({ es: 'No se pudo crear la sala. ', en: 'Could not create the room. ' }) + (e && e.code === 'invalid_argument' ? L({ es: 'Tu acceso es de solo lectura: pide permiso de Colaborador.', en: 'Your access is read-only: ask for Contributor permission.' }) : '')); }
     mp.join(code, { created: true });
@@ -65,7 +65,16 @@
     const d = await first; clearTimeout(timer);
     if (mp.s !== s) return;
     if (!d || !d.exists) { await mp.leave(); return NX.ui.toast(d ? L({ es: 'No existe ninguna sala con ese código.', en: 'No room with that code.' }) : L({ es: 'La sala no responde.', en: 'The room is not responding.' })); }
-    s.doc = d.data; s.kind = d.data.kind === 'race' ? 'race' : 'coop'; s.rev = d.data.rev | 0;
+    s.doc = d.data; s.kind = d.data.kind === 'race' || d.data.kind === 'surv' ? d.data.kind : 'coop'; s.rev = d.data.rev | 0;
+    if (s.kind === 'surv') { // supervivencia: cada uno defiende su puzle con las mismas oleadas (semilla de la sala)
+      s.spect = false; s.cfgKey = JSON.stringify(d.data.cfg); NX.LS.set('nexo.mr.lastRoom', code); s.me = { col: colorFor(NX.backend.uid || code) };
+      await NX.surv.start({ seed: Math.abs((d.data.cfg && d.data.cfg.seed) | 0) % 1e7, room: { code, kind: 'surv', spect: false }, wait: true });
+      if (mp.s !== s) return;
+      setPresence(s, { nm: myName(), sk: NX.profile.get().equip.skin, fr: NX.profile.get().equip.frame, col: s.me.col, pct: 0, done: false, cur: null, dr: null, spec: false, uid: NX.backend.uid || null, sv: [1, 100, 0, 0] });
+      renderChat(s); raceLobby(s); renderPlayers(s);
+      if (opts.created) setTimeout(() => { if (mp.s === s) NX.ui.toast(L({ es: 'Sala lista. Pulsa «Invitar» y, cuando estéis todos, «Empezar».', en: 'Room ready. Tap “Invite” and, when everyone is in, “Start”.' }), 'gold', 5000); }, 900);
+      return;
+    }
     const cfg = await cfgFrom({ ...d.data.cfg, kind: s.kind }, code, spect);
     if (!cfg) { await mp.leave(); return NX.ui.toast(L({ es: 'La sala tiene una configuración no válida.', en: 'The room has an invalid setup.' })); }
     s.cfgKey = JSON.stringify(d.data.cfg);
@@ -114,6 +123,10 @@
       if (d.pending) return;
       const rev = d.data.rev | 0;
       if (rev > s.rev) { s.rev = rev; const E = NX.game.eng; if (!s.dirty && !(E && E.drag) && d.data.state && d.data.state.groups) { E.applyState(d.data.state); E._progress(); } }
+    } else if (s.kind === 'surv') {
+      const key = JSON.stringify(d.data.cfg);
+      if (key !== s.cfgKey) { s.cfgKey = key; s.started = false; s.fallen = {}; NX.ui.closeModal(); await NX.surv.start({ seed: Math.abs((d.data.cfg && d.data.cfg.seed) | 0) % 1e7, room: { code: s.code, kind: 'surv', spect: false }, wait: true }); setTimeout(() => raceLobby(s), 300); return; }
+      raceLobby(s); renderPlayers(s);
     } else {
       const key = JSON.stringify(d.data.cfg);
       if (key !== s.cfgKey) { s.cfgKey = key; const cfg = await cfgFrom({ ...d.data.cfg, kind: 'race' }, s.code, s.spect); if (cfg) { s.started = false; NX.game.restartWith(cfg); setTimeout(() => raceLobby(s), 500); } return; }
@@ -127,7 +140,7 @@
     if (d.t === 'emo') { const p = s.peers.find((x) => x.peer === m.peer || x.by === m.by); showEmo(s, d.e, p && p.presence && p.presence.nm); return; }
     if (d.t === 'mv' && s.kind === 'coop') { const ok = NX.game.eng.applyRemote({ g: Array.isArray(d.g) ? d.g : [], m: Array.isArray(d.m) ? d.m : [] }); if (!ok) requestSync(s); }
     else if (d.t === 'req' && s.kind === 'coop' && !s.spect) { clearTimeout(s.writeT); s.writeT = 0; writeState(s); }
-    else if (d.t === 'start' && s.kind === 'race' && +d.at > 0 && !(s.doc && s.doc.startAt)) { s.doc = { ...(s.doc || {}), startAt: +d.at }; raceLobby(s); }
+    else if (d.t === 'start' && (s.kind === 'race' || s.kind === 'surv') && +d.at > 0 && !(s.doc && s.doc.startAt)) { s.doc = { ...(s.doc || {}), startAt: +d.at }; raceLobby(s); }
     else if (d.t === 'fin' && s.kind === 'race') {
       const p = s.peers.find((x) => x.peer === m.peer), k = m.by || m.peer, ms = +d.ms;
       if (k && ms > 0) { s.doc = s.doc || {}; s.doc.results = { ...(s.doc.results || {}) }; if (!s.doc.results[k]) s.doc.results[k] = { ms, nm: String((p && p.presence.nm) || 'Jugador').slice(0, 24), v: !!d.v, at: Date.now() }; else if (d.v) s.doc.results[k].v = true; renderPlayers(s); }
@@ -176,7 +189,12 @@
     for (const p of s.peers) if (!before.has(p.peer) && !p.me && s.loaded) sys(s, L({ es: `${p.presence.nm || 'Alguien'} ha entrado${p.presence.spec ? ' como espectador' : ''}.`, en: `${p.presence.nm || 'Someone'} joined${p.presence.spec ? ' as a spectator' : ''}.` }));
     drawRemote(s);
     renderPlayers(s);
-    if (s.kind === 'race' && !(s.doc && s.doc.startAt)) raceLobby(s);
+    if ((s.kind === 'race' || s.kind === 'surv') && !(s.doc && s.doc.startAt)) raceLobby(s);
+    if (s.kind === 'surv') { // avisa cuando alguien cae
+      s.fallen = s.fallen || {};
+      for (const p of s.peers) { const sv = Array.isArray(p.presence.sv) ? p.presence.sv : null; if (!sv || p.me) continue; const k = p.by || p.peer; if (sv[2] && !s.fallen[k]) { s.fallen[k] = 1; NX.ui.toast(L({ es: `${p.presence.nm || 'Un jugador'} ha caído en la oleada ${sv[0] | 0}.`, en: `${p.presence.nm || 'A player'} fell on wave ${sv[0] | 0}.` })); } }
+      NX.surv.refreshStandings();
+    }
   }
   /* ---------- invitar con un enlace y reacciones rápidas ---------- */
   const EMO = ['👏', '🔥', '😂', '😮', '❤️', '🎉'];
@@ -194,7 +212,7 @@
   };
   mp.link = (code) => (location.protocol === 'https:' && !window.claude ? location.origin + location.pathname : NX.PUBLIC_URL || 'https://alvaro057.github.io/nexo/') + '#sala=' + code;
   mp.invite = async function (code, kind) {
-    const url = mp.link(code), text = L(kind === 'race' ? { es: `¡Te reto a una carrera de puzles en NEXO! Sala ${code}: `, en: `I challenge you to a puzzle race in NEXO! Room ${code}: ` } : { es: `¡Ven a montar un puzle conmigo en NEXO! Sala ${code}: `, en: `Come build a puzzle with me in NEXO! Room ${code}: ` }) + url;
+    const url = mp.link(code), text = L(kind === 'surv' ? { es: `¿Aguantas más oleadas que yo? Supervivencia en NEXO, sala ${code}: `, en: `Can you survive more waves than me? NEXO Survival, room ${code}: ` } : kind === 'race' ? { es: `¡Te reto a una carrera de puzles en NEXO! Sala ${code}: `, en: `I challenge you to a puzzle race in NEXO! Room ${code}: ` } : { es: `¡Ven a montar un puzle conmigo en NEXO! Sala ${code}: `, en: `Come build a puzzle with me in NEXO! Room ${code}: ` }) + url;
     if (navigator.share) { try { await navigator.share({ text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(text); NX.ui.toast(L({ es: 'Enlace copiado: pégalo en tu grupo y entrarán directos a la sala.', en: 'Link copied: paste it in your group and they will join the room directly.' }), 'gold'); }
     catch (e) { NX.ui.modal(`<h2>${L({ es: 'Invitar a la sala', en: 'Invite to the room' })}</h2><p>${L({ es: 'Copia este enlace y mándalo:', en: 'Copy this link and send it:' })}</p><input class="inp" readonly value="${esc(url)}" onclick="this.select()"><div class="acts"><button class="btn pri" id="ivOk">OK</button></div>`).querySelector('#ivOk').onclick = () => NX.ui.closeModal(); }
@@ -213,11 +231,12 @@
     const rows = players.map((p) => {
       const pr = p.presence, col = /^#[0-9a-f]{6}$/i.test(pr.col) ? pr.col : colorFor(p.peer);
       const nm = (typeof pr.nm === 'string' && pr.nm) || 'Jugador', r = res[p.by || p.peer];
-      const right = s.kind === 'race' ? (r ? NX.fmtTime(r.ms) + (r.v ? ' ✓' : '') : Math.round((+pr.pct || 0) * 100) + '%') : '';
+      const sv = Array.isArray(pr.sv) ? pr.sv : null;
+      const right = s.kind === 'surv' ? (sv ? (sv[2] ? '☠ ' + L({ es: 'oleada ', en: 'wave ' }) + (sv[0] | 0) : L({ es: 'Oleada ', en: 'Wave ' }) + (sv[0] | 0) + ' · ♥' + (sv[1] | 0)) : '') : s.kind === 'race' ? (r ? NX.fmtTime(r.ms) + (r.v ? ' ✓' : '') : Math.round((+pr.pct || 0) * 100) + '%') : '';
       const sk = typeof pr.sk === 'string' && /^[a-z]{2,12}$/.test(pr.sk) ? pr.sk : 'indigo', fr = typeof pr.fr === 'string' && /^[a-z]{2,12}$/.test(pr.fr) ? pr.fr : 'bronce';
       return `<div class="pl glass"><span class="pl-av" style="--pc:${col}">${NX.ui.avatar({ skin: sk, frame: fr })}</span>${!p.me && /^[0-9a-f-]{36}$/i.test(p.by || '') ? `<button class="link pc-name" data-pcn="${esc(p.by)}">${esc(nm)}</button>` : `<span>${esc(nm)}${p.me ? ' (tú)' : ''}</span>`}<small>${esc(right)}</small></div>`;
     });
-    box.innerHTML = `<div class="pl glass rm-head"><span>${s.kind === 'race' ? t('multi.race') : t('multi.coop')} · <b>${esc(s.code)}</b>${specs ? ` · ${specs} 👁` : ''}</span><button class="btn sm pri" id="mpInvite">${L({ es: 'Invitar', en: 'Invite' })}</button>${s.doc && s.doc.host && s.doc.host === NX.backend.uid ? `<button class="ibtn" id="mpClose" title="${L({ es: 'Eliminar la sala', en: 'Delete the room' })}" aria-label="${L({ es: 'Eliminar la sala', en: 'Delete the room' })}">${NX.brand.icon('trash')}</button>` : ''}</div>` + rows.join('') +
+    box.innerHTML = `<div class="pl glass rm-head"><span>${s.kind === 'surv' ? t('multi.surv') : s.kind === 'race' ? t('multi.race') : t('multi.coop')} · <b>${esc(s.code)}</b>${specs ? ` · ${specs} 👁` : ''}</span><button class="btn sm pri" id="mpInvite">${L({ es: 'Invitar', en: 'Invite' })}</button>${s.doc && s.doc.host && s.doc.host === NX.backend.uid ? `<button class="ibtn" id="mpClose" title="${L({ es: 'Eliminar la sala', en: 'Delete the room' })}" aria-label="${L({ es: 'Eliminar la sala', en: 'Delete the room' })}">${NX.brand.icon('trash')}</button>` : ''}</div>` + rows.join('') +
       (s.spect ? '' : `<div class="emo-bar glass">${EMO.map((e) => `<button data-emo="${e}" aria-label="${e}">${e}</button>`).join('')}</div>`);
     box.querySelector('#mpInvite').onclick = () => mp.invite(s.code, s.kind);
     const cl = box.querySelector('#mpClose'); if (cl) cl.onclick = () => mp.remove(s.code, () => { if (NX.game.cfg) NX.game.exit(true, 'multi:rooms'); });
@@ -253,9 +272,10 @@
 
   /* ---------- competitivo ---------- */
   function raceLobby(s) {
-    if (s.kind !== 'race' || !NX.game.active) return;
+    if ((s.kind !== 'race' && s.kind !== 'surv') || !NX.game.active) return;
     const d = s.doc || {}, at = +d.startAt || 0, ov = $('#overlay'), box = $('#ovBox');
     if (at && Date.now() >= at) {
+      if (!s.started && s.kind === 'surv') { s.started = true; ov.classList.add('hide'); NX.surv.begin(); return; }
       if (!s.started) { s.started = true; ov.classList.add('hide'); NX.game.lockBoard(s.spect); if (NX.game.st) NX.game.st.elapsed = Math.max(0, Date.now() - at); if (Date.now() - at > 4000 && !s.spect) NX.ui.toast(L({ es: 'La carrera ya había empezado: tu reloj cuenta desde la salida.', en: 'The race had already started: your clock counts from the start.' })); }
       return;
     }
@@ -268,7 +288,7 @@
       return;
     }
     const n = s.peers.filter((p) => !p.presence.spec).length || 1;
-    box.innerHTML = `<h2>${t('multi.code')} <span class="code">${esc(s.code)}</span></h2><p class="muted">${L({ es: 'Comparte el código. Cuando estéis todos, pulsad Empezar: el puzle aparece a la vez para todos y gana quien lo termine antes.', en: 'Share the code. When everyone is in, press Start: the puzzle appears for all at once and whoever finishes first wins.' })}</p><p style="font-weight:700">${n} ${L({ es: n === 1 ? 'jugador' : 'jugadores', en: n === 1 ? 'player' : 'players' })}</p><div class="acts" style="justify-content:center"><button class="btn" id="rcCopy">${t('multi.copy')}</button>${s.spect ? '' : `<button class="btn pri" id="rcGo">${t('multi.start')}</button>`}</div>`;
+    box.innerHTML = `<h2>${t('multi.code')} <span class="code">${esc(s.code)}</span></h2><p class="muted">${s.kind === 'surv' ? L({ es: 'Supervivencia: cada uno defiende su puzle de las sombras, con las mismas oleadas. Cada oleada es un puzle más grande. Gana el último en pie.', en: 'Survival: everyone defends their own puzzle from the shadows, with the same waves. Each wave is a bigger puzzle. Last one standing wins.' }) : L({ es: 'Comparte el código. Cuando estéis todos, pulsad Empezar: el puzle aparece a la vez para todos y gana quien lo termine antes.', en: 'Share the code. When everyone is in, press Start: the puzzle appears for all at once and whoever finishes first wins.' })}</p><p style="font-weight:700">${n} ${L({ es: n === 1 ? 'jugador' : 'jugadores', en: n === 1 ? 'player' : 'players' })}</p><div class="acts" style="justify-content:center"><button class="btn" id="rcCopy">${t('multi.copy')}</button>${s.spect ? '' : `<button class="btn pri" id="rcGo">${t('multi.start')}</button>`}</div>`;
     $('#rcCopy').onclick = () => NX.game.copy(s.code);
     const go = $('#rcGo'); if (go) go.onclick = async () => {
       const at2 = Date.now() + 3500;
@@ -290,6 +310,23 @@
     const list = Object.entries(res).sort((a, b) => a[1].ms - b[1].ms);
     const html = `<table class="tbl" style="margin-top:12px"><thead><tr><th>#</th><th>${L({ es: 'Jugador', en: 'Player' })}</th><th>${t('done.time')}</th></tr></thead><tbody>${list.map(([k, v], i) => `<tr class="${k === key ? 'me' : ''}"><td class="n">${i + 1}</td><td>${esc(v.nm || 'Jugador')}</td><td class="n">${NX.fmtTime(v.ms)} ${v.v ? '<span class="vbadge">✓</span>' : ''}</td></tr>`).join('')}</tbody></table><p class="muted" style="font-size:14px">${win ? L({ es: '¡Has sido el primero en terminar!', en: 'You finished first!' }) : L({ es: 'Alguien terminó antes que tú.', en: 'Someone finished before you.' })} ${NX.backend.verifies() ? L({ es: 'Los tiempos con ✓ los ha validado el servidor.', en: 'Times with ✓ were validated by the server.' }) : L({ es: 'En esta versión los tiempos los informa cada jugador; la versión con Supabase los valida en el servidor.', en: 'In this version each player reports their time; the Supabase version validates them on the server.' })}</p>`;
     return { win, html };
+  };
+  /* ---------- supervivencia ---------- */
+  mp.survState = (v) => { const s = mp.s; if (s && s.kind === 'surv') setPresence(s, { sv: [v.w | 0, v.hp | 0, v.dead ? 1 : 0, v.k | 0] }); };
+  mp.isHost = () => !!(mp.s && mp.s.doc && mp.s.doc.host && mp.s.doc.host === NX.backend.uid);
+  mp.survStandings = function () {
+    const s = mp.s; if (!s) return '';
+    const rows = s.peers.filter((p) => !p.presence.spec).map((p) => { const sv = Array.isArray(p.presence.sv) ? p.presence.sv : [1, 100, 0, 0]; return { nm: String(p.presence.nm || 'Jugador').slice(0, 24), me: p.me, w: sv[0] | 0, hp: sv[1] | 0, dead: !!sv[2], k: sv[3] | 0 }; })
+      .sort((a, b) => (a.dead - b.dead) || (b.w - a.w) || (b.hp - a.hp) || (b.k - a.k));
+    const alive = rows.filter((r) => !r.dead).length;
+    const head = rows.length > 1 && alive === 0 ? `<p class="gold" style="font-weight:700">${L({ es: '🏆 Gana ', en: '🏆 Winner: ' })}${esc(rows[0].nm)}</p>` : rows.length > 1 && alive === 1 && !rows[0].me ? `<p class="muted">${L({ es: 'Queda uno en pie: ', en: 'One left standing: ' })}${esc(rows[0].nm)}</p>` : '';
+    return head + `<table class="tbl"><thead><tr><th>#</th><th>${L({ es: 'Jugador', en: 'Player' })}</th><th>${L({ es: 'Oleada', en: 'Wave' })}</th><th>☠</th></tr></thead><tbody>${rows.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td class="n">${i + 1}</td><td>${esc(r.nm)}${r.dead ? '' : ' · ♥' + r.hp}</td><td class="n">${r.dead ? r.w + ' ☠' : r.w}</td><td class="n">${r.k}</td></tr>`).join('')}</tbody></table>`;
+  };
+  mp.survRematch = async function () {
+    const s = mp.s; if (!s || s.kind !== 'surv' || !mp.isHost()) return;
+    const cfg = { ...(s.doc.cfg || {}), kind: 'surv', seed: Math.floor(Math.random() * 1e6) };
+    try { await s.conn.update({ cfg, startAt: 0, results: {} }); } catch (e) { return NX.ui.toast(L({ es: 'No se pudo preparar la revancha.', en: 'Could not set up the rematch.' })); }
+    s.doc = { ...s.doc, cfg, startAt: 0 }; onDoc(s, { exists: true, data: s.doc });
   };
   mp.verified = function (ver) { const s = mp.s; if (s) emit(s, { t: 'fin', ms: ver.ms, v: true }); };
   mp.rematch = async function () {

@@ -1494,3 +1494,34 @@ img{-webkit-user-drag:none}
 #play{padding:var(--sat) var(--sar) var(--sab) var(--sal);box-sizing:border-box}
 #modal{padding-top:max(16px,var(--sat));padding-bottom:max(16px,var(--sab))}
 #toasts,#toast{bottom:calc(20px + var(--sab))}
+/* ---------- Supervivencia ---------- */
+#survHud{position:absolute;left:50%;top:calc(112px + var(--sat,0px));transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:14px;padding:8px 16px;border-radius:999px;background:rgba(14,10,20,.78);border:1px solid rgba(212,176,114,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 8px 24px rgba(0,0,0,.45);pointer-events:none;font-weight:700;white-space:nowrap}
+#survHud .sv-hp{position:relative;width:min(220px,34vw);height:18px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}
+#survHud .sv-hp u{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#c2364a,#ff6b6b);border-radius:9px;transition:width .25s}
+#survHud .sv-hp.low u{animation:svLow .8s infinite alternate}
+@keyframes svLow{to{filter:brightness(1.5)}}
+#survHud .sv-hp b{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:#fff;text-shadow:0 1px 2px #000}
+#survHud .sv-w{color:var(--goldhi);font:700 16px var(--hd)}#survHud .sv-k{color:#d8c6ff;font-size:14px}
+#survHurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 30px rgba(220,30,50,.0);opacity:0}
+#survHurt.on{animation:svHurt .45s ease-out}
+@keyframes svHurt{0%{opacity:1;box-shadow:inset 0 0 140px 40px rgba(220,30,50,.55)}100%{opacity:0;box-shadow:inset 0 0 140px 40px rgba(220,30,50,0)}}
+.surv-wave{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:40;text-align:center;pointer-events:none;animation:svWave 1.9s ease forwards}
+.surv-wave small{display:block;font:700 14px var(--bd);letter-spacing:.2em;text-transform:uppercase;color:#d8c6ff}
+.surv-wave b{display:block;font:700 96px/1 var(--hd);color:var(--goldhi);text-shadow:0 0 40px rgba(242,196,90,.6),0 4px 0 #000}
+.surv-wave span{font-weight:700;color:#fff;text-shadow:0 2px 6px #000}
+@keyframes svWave{0%{opacity:0;transform:translate(-50%,-40%) scale(.85)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%)}}
+#modal .box.svbox{width:min(620px,96vw)}
+.sv-end .kick{color:#d8c6ff;letter-spacing:.18em;text-transform:uppercase;font-weight:700}.sv-end h2{margin:4px 0 14px}
+.sv-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.sv-stats>div{padding:10px;border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center}
+.sv-stats b{font:700 24px var(--hd);color:var(--goldhi)}.sv-stats small{font-size:12px;color:var(--mute);text-align:center}
+.svcard{position:relative;display:flex;gap:24px;align-items:center;margin:26px 0 0;padding:22px 26px;border-radius:14px;border:1px solid rgba(122,76,255,.45);background:radial-gradient(circle at 12% 50%,rgba(122,76,255,.35),transparent 55%),linear-gradient(120deg,#170f26,#0d0a14);overflow:hidden}
+.svcard h2{margin:2px 0 6px}.svcard small{color:#d8c6ff;letter-spacing:.16em;text-transform:uppercase;font-weight:700;font-size:12px}.svcard p{margin:0 0 10px;max-width:640px}
+.svc-art{flex:0 0 120px;height:120px;position:relative}
+.svc-art i{position:absolute;width:46px;height:56px;border-radius:50% 50% 40% 40%;background:radial-gradient(circle at 50% 40%,#7a4cff,#120b1c 70%);box-shadow:0 0 30px #7a4cff;animation:svBob 2.4s ease-in-out infinite}
+.svc-art i::before,.svc-art i::after{content:'';position:absolute;top:20px;width:8px;height:11px;border-radius:50%;background:#e8dcff;box-shadow:0 0 8px #d8c6ff}
+.svc-art i::before{left:12px}.svc-art i::after{right:12px}
+.svc-art i:nth-child(1){left:6px;top:40px}.svc-art i:nth-child(2){left:62px;top:6px;animation-delay:-.8s;background:radial-gradient(circle at 50% 40%,#b3261e,#120b1c 70%);box-shadow:0 0 30px #b3261e}.svc-art i:nth-child(3){left:66px;top:62px;animation-delay:-1.6s;background:radial-gradient(circle at 50% 40%,#2fd3c9,#120b1c 70%);box-shadow:0 0 30px #2fd3c9}
+@keyframes svBob{50%{transform:translateY(-8px)}}
+.sv-rec{margin:0 0 12px}
+@media(max-width:640px){.svcard{flex-direction:column;align-items:flex-start}.svc-art{display:none}.sv-stats{grid-template-columns:repeat(2,1fr)}#survHud{gap:8px;padding:6px 10px;top:calc(104px + var(--sat,0px))}}

@@ -278,6 +278,19 @@
   const api = (NX.profile = {
     SIZES, SIZES_STD, RANKS, MODS, COSMETICS, TITLES, ACH, MISSIONS,
     get: () => P, save, on: (f) => (subs.add(f), () => subs.delete(f)),
+    /* Supervivencia: premio según las oleadas superadas, récord y estadísticas */
+    survival({ waves, kills, ms }) {
+      P.surv = P.surv || { best: 0, kills: 0, runs: 0, bestKills: 0 };
+      const S = P.surv, record = waves > S.best;
+      S.runs++; S.kills += kills; if (record) S.best = waves; if (kills > S.bestKills) S.bestKills = kills;
+      const rw = { xp: Math.round(20 + Math.pow(waves, 1.5) * 14), coins: Math.round(10 + waves * 9) };
+      if (waves >= 10) rw.shards = waves * 2;
+      if (waves >= 15) rw.packs = { restaurador: 1 };
+      const got = grant(rw); const ups = passAdd(Math.round(8 + waves * 4));
+      for (const u of ups) got.push(...u.got);
+      const ach = checkAch(); save();
+      return { got, record, ach };
+    },
     pass: () => passState(), passAdd: (n) => { const u = passAdd(n); save(); return u; },
     level, rank: (l) => rankOf(l)[1], rankIdx: (l = level()) => RANKS.indexOf(rankOf(l)), xpFor, grant, addCard, checkAch, unlockCheck,
     levelInfo() { const l = level(), a = xpFor(l), b = xpFor(l + 1); return { L: l, rank: rankOf(l)[1], cur: P.xp - a, need: b - a, pct: (P.xp - a) / (b - a) }; },

@@ -640,10 +640,100 @@ async def t_ipad(_b):
     holo = await pg.evaluate(open(os.path.join(os.path.dirname(__file__), 'ipad_touch.js')).read())
     check('iPad: un holograma se deshace con un toque aunque haya piezas al lado', holo['popped'], holo)
     check('iPad: con el dedo, la luz de la niebla va a donde se toca', holo['fog'], holo)
+    # Supervivencia con el dedo: tocar una sombra la destruye
+    await pg.evaluate("NX.game.active && NX.game.exit(true)"); await pg.wait_for_timeout(500)
+    await pg.evaluate("NX.surv.start({})"); await surv_ready(pg, 1); await pg.evaluate("T.solve()"); await surv_ready(pg, 2); await pg.evaluate("T.solve()"); await surv_ready(pg, 3)
+    VISI = "(()=>{const E=NX.game.eng; const r=E.cv.getBoundingClientRect(); for(const f of E.mech.foes()){const x=r.left+E.w/2+(f.x-E.cam.x)*E.cam.z, y=r.top+E.h/2+(f.y-E.cam.y)*E.cam.z; if(x>80&&x<r.right-340&&y>150&&y<r.bottom-60) return {sx:x,sy:y}} return null})()"
+    await pg.wait_for_function(VISI, timeout=30000); f = await pg.evaluate(VISI); k = await pg.evaluate("NX.surv.state().kills")
+    await pg.touchscreen.tap(f['sx'], f['sy']); await pg.wait_for_timeout(400)
+    check('iPad: en Supervivencia, un toque destruye la sombra', await pg.evaluate("NX.surv.state().kills") == k + 1, f)
+    await pg.screenshot(path=f'{OUT}/ipad_surv.png')
+    await pg.evaluate("NX.game.exit(true)")
     check('iPad: sin errores', not pg.errs, pg.errs[:3])
     await ctx.close(); await wk.close()
 
-GROUPS = dict(ipad=t_ipad, season=t_season, polish=t_polish, boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills, shop=t_shop, event=t_event)
+SVW = """(()=>{const E=NX.game.eng; const r=E.cv.getBoundingClientRect(); return E.mech.foes().map(f=>({type:f.type,hp:f.hp,sx:r.left+E.w/2+(f.x-E.cam.x)*E.cam.z,sy:r.top+E.h/2+(f.y-E.cam.y)*E.cam.z}))})()"""
+async def surv_ready(pg, wave):
+    try: await surv_ready0(pg, wave)
+    except Exception as e:
+        print('DBG', wave, await pg.evaluate("[NX.game.active, NX.surv.state()&&NX.surv.state().wave, NX.game.cfg&&NX.game.cfg.wave, NX.game.eng&&NX.game.eng.pieces.length, !!document.querySelector('#survHud'), document.querySelector('#loading').className, NX.game.st&&NX.game.st.done, NX.ui.cur]"), pg.errs[:3]); raise
+async def surv_ready0(pg, wave):
+    await pg.wait_for_function(f"NX.game.active && NX.surv.state() && NX.surv.state().wave==={wave} && NX.game.cfg.wave==={wave} && NX.game.eng && NX.game.eng.cfg===NX.game.cfg && !!document.querySelector('#survHud') && document.querySelector('#loading').classList.contains('hide')", timeout=60000)
+    await pg.evaluate(HELP); await pg.wait_for_timeout(400)
+async def t_surv(b):
+    A = await page(b)
+    await skip_intros(A)
+    await A.evaluate("NX.ui.go('chal',null,{instant:true})"); await A.wait_for_timeout(600)
+    check('Supervivencia: tarjeta en Desafíos con récord y «Jugar solo»', await A.evaluate("!!document.querySelector('.svcard #svSolo') && !!document.querySelector('.svcard #svRoom')"))
+    await A.click('#svSolo'); await surv_ready(A, 1)
+    check('Supervivencia: la primera oleada es un puzle de 2 piezas', await A.evaluate("NX.game.cfg.n===2 && NX.game.eng.pieces.length===2"), await A.evaluate("NX.game.eng.pieces.length"))
+    check('Supervivencia: marcador con vida, oleada y bajas', await A.evaluate("!!document.querySelector('#survHud .sv-hp') && /1/.test(document.querySelector('#survHud .sv-w').textContent)"))
+    sizes = []
+    for w in range(1, 5):
+        await surv_ready(A, w); sizes.append(await A.evaluate("NX.game.eng.pieces.length"))
+        if w < 4: await A.evaluate("T.solve()")
+    check('Supervivencia: las oleadas crecen desde 2 piezas', sizes[0] == 2 and all(a < b for a, b in zip(sizes, sizes[1:])), sizes)
+    VIS = "(()=>{const E=NX.game.eng; const r=E.cv.getBoundingClientRect(); return E.mech.foes().some(f=>{const x=r.left+E.w/2+(f.x-E.cam.x)*E.cam.z, y=r.top+E.h/2+(f.y-E.cam.y)*E.cam.z; return x>80&&x<r.right-340&&y>150&&y<r.bottom-60})})()"
+    await A.wait_for_function(VIS, timeout=20000)
+    f = await A.evaluate("(()=>{const E=NX.game.eng; const r=E.cv.getBoundingClientRect(); for(const f of E.mech.foes()){const x=r.left+E.w/2+(f.x-E.cam.x)*E.cam.z, y=r.top+E.h/2+(f.y-E.cam.y)*E.cam.z; if(x>80&&x<r.right-340&&y>150&&y<r.bottom-60) return {sx:x,sy:y,type:f.type}} return null})()")
+    if not f: await A.wait_for_function(VIS, timeout=20000); f = (await A.evaluate(SVW))[0]
+    k0 = await A.evaluate("NX.surv.state().kills")
+    await A.mouse.click(f['sx'], f['sy']); await A.wait_for_timeout(300)
+    check('Supervivencia: tocar un enemigo lo destruye', await A.evaluate("NX.surv.state().kills") == k0 + 1, f)
+    # onda de luz al unir piezas
+    k1 = await A.evaluate("NX.surv.state().kills")
+    await A.wait_for_function(VIS, timeout=20000)
+    plan = await A.evaluate("""(()=>{const E=NX.game.eng; const R=E.cv.getBoundingClientRect(); const f=E.mech.foes().find(f=>{const x=R.left+E.w/2+(f.x-E.cam.x)*E.cam.z, y=R.top+E.h/2+(f.y-E.cam.y)*E.cam.z; return x>80&&x<R.right-340&&y>150&&y<R.bottom-60})||E.mech.foes()[0]; const gs=[...E.groups.values()].filter(g=>g.tray<0&&!g.locked&&g.ids.length===1);
+      let a=null, nb=null; for(const g of gs){const p=E.pieces[g.ids[0]]; for(const h of gs){ if(h===g) continue; const q=E.pieces[h.ids[0]]; if(Math.abs(p.c-q.c)+Math.abs(p.r-q.r)===1){a=g;nb=h;break;}} if(a) break;}
+      if(!a) return null; a.rot=0; a.ra=0; nb.rot=0; nb.ra=0;
+      const r=E.cv.getBoundingClientRect(), sc=(x,y)=>[r.left+E.w/2+(x-E.cam.x)*E.cam.z, r.top+E.h/2+(y-E.cam.y)*E.cam.z];
+      let out=null; for(const [p,q] of [[a,nb],[nb,a]]){ const pa=E.pieces[p.ids[0]], pb=E.pieces[q.ids[0]]; E._placeCenter(p, f.x, f.y); const [ax,ay]=E._center(p);
+        const to=sc(ax+(pb.c-pa.c)*E.s, ay+(pb.r-pa.r)*E.s); out={from:T.screenOf(q), to}; if(to[0]>40&&to[0]<r.right-40&&to[1]>120&&to[1]<r.bottom-40) break; }
+      E.dirty=true; return out})()""")
+    if plan: await drag(A, plan['from'], plan['to']); await A.wait_for_timeout(400)
+    check('Supervivencia: unir piezas lanza una onda que daña a los enemigos cercanos', plan and await A.evaluate("NX.surv.state().kills") > k1, (plan, k1, await A.evaluate("NX.surv.state().kills")))
+    hp0 = await A.evaluate("NX.surv.state().hp")
+    await A.wait_for_function(f"NX.surv.state().hp < {hp0}", timeout=40000)
+    check('Supervivencia: los enemigos que llegan al marco quitan vida', True)
+    await A.screenshot(path=f'{OUT}/surv_play.png')
+    best0 = await A.evaluate("(NX.profile.get().surv||{}).best||0")
+    await A.evaluate("NX.surv.hit(999)"); await A.wait_for_selector('.sv-end', timeout=5000)
+    check('Supervivencia: al caer, resumen con oleadas y recompensas', await A.evaluate("/3/.test(document.querySelector('.sv-stats').textContent) && NX.profile.get().surv.best===3 && NX.profile.get().surv.runs===1"), best0)
+    check('Supervivencia: el tablero queda bloqueado al morir', await A.evaluate("NX.game.eng.readOnly || NX.game.eng.locked || !NX.surv.running()"))
+    await A.screenshot(path=f'{OUT}/surv_end.png')
+    await A.click('#svRe'); await surv_ready(A, 1)
+    check('Supervivencia: «Otra vez» empieza desde la oleada 1 con vida llena', await A.evaluate("NX.surv.state().hp===100 && NX.game.eng.pieces.length===2"))
+    await A.evaluate("NX.game.exit(true)"); await A.wait_for_timeout(600)
+    check('Supervivencia: al salir se retira el marcador', await A.evaluate("!document.querySelector('#survHud') && !NX.surv.state()"))
+    check('Supervivencia (solo): sin errores', not A.errs, A.errs[:3])
+    await A.context.close()
+    # en una sala
+    ctx = await b.new_context(viewport={'width': 1280, 'height': 820}, locale='es-ES')
+    H = await page(b, mock=True, ctx=ctx); G = await page(b, mock=True, ctx=ctx)
+    for p in (H, G): await skip_intros(p)
+    await H.evaluate("NX.profile.get().name='Ana'; NX.ui.go('multi','rooms',{instant:true})"); await G.evaluate("NX.profile.get().name='Carlos'"); await H.wait_for_timeout(500)
+    await H.click('[data-rk="surv"]'); await H.wait_for_timeout(300)
+    check('Salas: Supervivencia oculta tamaño e imagen y ofrece «Jugar solo»', await H.evaluate("!document.querySelector('#rN') && !!document.querySelector('#rSolo') && !!document.querySelector('#rGo')"))
+    await H.click('#rGo'); await H.wait_for_function("NX.game.active && NX.surv.state()", timeout=60000)
+    code = await H.evaluate('NX.mp.s.code')
+    await G.evaluate(f"NX.mp.join('{code}')"); await G.wait_for_function("NX.game.active && NX.surv.state()", timeout=60000); await G.wait_for_timeout(1500)
+    check('Salas: los dos esperan en la sala con el tablero bloqueado', await H.evaluate("!NX.surv.running() && !document.querySelector('#overlay').classList.contains('hide')") and await G.evaluate("!NX.surv.running()"))
+    check('Salas: misma imagen para los dos', await H.evaluate("NX.game.cfg.card") == await G.evaluate("NX.game.cfg.card"))
+    await H.click('#rcGo'); await H.wait_for_function("NX.surv.running()", timeout=15000); await G.wait_for_function("NX.surv.running()", timeout=15000)
+    check('Salas: salida simultánea', True)
+    await G.wait_for_timeout(2500)
+    txt = await H.inner_text('#players')
+    check('Salas: se ve la oleada y la vida del rival', 'Carlos' in txt and 'Oleada 1' in txt, txt[:160])
+    await H.evaluate("T.solve()"); await surv_ready(H, 2); await H.wait_for_timeout(2500)
+    await G.evaluate("NX.surv.hit(999)"); await G.wait_for_selector('.sv-end', timeout=5000); await H.wait_for_timeout(2500)
+    st = await G.evaluate("document.querySelector('#svStand') && document.querySelector('#svStand').innerText")
+    check('Salas: al caer, clasificación de la sala (Ana por delante)', st and st.index('Ana') < st.index('Carlos'), st)
+    check('Salas: el anfitrión sigue jugando', await H.evaluate("NX.surv.running()"))
+    await H.screenshot(path=f'{OUT}/surv_room.png')
+    check('Supervivencia (sala): sin errores', not H.errs and not G.errs, (H.errs + G.errs)[:3])
+    await ctx.close()
+
+GROUPS = dict(surv=t_surv, ipad=t_ipad, season=t_season, polish=t_polish, boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills, shop=t_shop, event=t_event)
 async def main():
     sel = sys.argv[1:] or list(GROUPS)
     global PW
