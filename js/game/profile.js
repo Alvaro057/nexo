@@ -144,6 +144,7 @@
     'title:relojero': L('Relojero', 'Clockmaker'), 'title:curador': L('Curador honorario', 'Honorary Curator'), 'title:navegante': L('Navegante de estrellas', 'Star Navigator'), 'title:legendario': L('El que eligió las grietas', 'The One Who Chose the Cracks'),
     'title:coleccionista': L('Coleccionista', 'Collector'), 'title:mecenas': L('Mecenas del Museo', 'Museum Patron'), 'title:mitico': L('Tocado por el mito', 'Touched by Myth'),
   };
+  if (NX.catalog && NX.catalog.COLL_PRIZE) for (const [k, v] of Object.entries(NX.catalog.COLL_PRIZE)) TITLES['title:col-' + k] = v.title;
   // títulos que da el camino del restaurador
   const LEVEL_TITLES = { 7: 'title:aprendiz', 20: 'title:oficial', 30: 'title:maestro', 40: 'title:gran', 50: 'title:custodio', 60: 'title:restaurador' };
   Object.assign(TITLES, {
@@ -334,6 +335,10 @@
   /* ---------- tu galería: salas con 4 ganchos donde cuelgas los puzles que has montado ---------- */
   const HOOKS = 4, ROOMS_MAX = 15;
   const FRAMES = ['auto', 'oro', 'nogal', 'ebano', 'plata', 'marfil', 'cobre'];
+  /* marcos y ambientes que se ganan al completar una colección NEXO (y reclamar su premio en el álbum) */
+  const collsDone = () => Object.keys(P.collRew || {}).filter((id) => id.startsWith('n:') && NX.catalog.COLL_PRIZE[id.slice(2)]).map((id) => id.slice(2));
+  const framesFor = () => FRAMES.concat(collsDone().map((k) => 'col-' + k));
+  const themesFor = () => [''].concat(collsDone().map((k) => 'col-' + k));
   const restoredIds = () => Object.keys(P.cards).filter((id) => P.cards[id].restored && NX.catalog.byId.has(id));
   // empiezas con 2 salas y se abre otra cada 5 puzles distintos montados
   const roomsOpen = () => Math.min(ROOMS_MAX, 2 + Math.floor(restoredIds().length / 5));
@@ -380,7 +385,9 @@
     unhang(id) { const w = (space(), where(id)); if (!w) return false; P.space.rooms[w[0]].s[w[1]] = null; save(); return true; },
     autoHang() { space(); const n = autoHang(); save(); return n; },
     frameOf: (id) => (P.space && P.space.fr && P.space.fr[id]) || 'auto',
-    setFrame(id, f) { if (!FRAMES.includes(f)) return; space().fr[id] = f; if (f === 'auto') delete P.space.fr[id]; save(); },
+    collsDone, framesFor, themesFor,
+    setRoomTheme(r, th) { const sp = space(); if (!sp.rooms[r] || !themesFor().includes(th)) return false; sp.rooms[r].t = th || undefined; if (!th) delete sp.rooms[r].t; save(); return true; },
+    setFrame(id, f) { if (!framesFor().includes(f)) return; space().fr[id] = f; if (f === 'auto') delete P.space.fr[id]; save(); },
     renameRoom(r, name) { const sp = space(); if (!sp.rooms[r]) return; sp.rooms[r].n = String(name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 28); save(); },
     SIZES, SIZES_STD, RANKS, MODS, COSMETICS, TITLES, ACH, MISSIONS, LEVEL_TITLES, PATH_MAX, path, levelReward,
     get: () => P, save, on: (f) => (subs.add(f), () => subs.delete(f)),

@@ -286,3 +286,9 @@ A la mecánica de las enredaderas se le suma una dificultad: cada cierto tiempo 
 - `unlockCheck()` concede objetos y títulos ya alcanzados, así que quien ya tenía nivel los recibe al abrir el juego.
 - `NX.shell.pathView()` (botón del nivel en la cabecera y «Camino del restaurador» en el perfil). La pantalla de subida de nivel enseña los objetos que trae ese nivel (`sh.prizeHtml`).
 - Pruebas: grupo `path`.
+
+## Fase 3: premios por colección completa
+- `NX.catalog.COLL_PRIZE[k]`: título, colores del marco y del ambiente de cada una de las 13 colecciones NEXO.
+- Al reclamar el premio en el álbum (`P.collRew['n:k']`) se gana además el título `title:col-k`, el marco de galería `col-k` (`NX.profile.framesFor()`) y el ambiente de sala `col-k` (`themesFor()`, `setRoomTheme()`; se guarda en `room.t`).
+- El CSS de marcos y ambientes se genera al cargar (`#collStyles`). El álbum enseña el premio y cuántas cartas faltan; la galería tiene el botón «Ambiente».
+- Pruebas: grupo `coll`.

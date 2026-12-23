@@ -872,7 +872,24 @@ async def t_path(b):
     check('Camino sin errores', not pg.errs, pg.errs[:3])
     await pg.context.close()
 
-GROUPS = dict(path=t_path, cards=t_cards, chal=t_chal, surv=t_surv, ipad=t_ipad, season=t_season, polish=t_polish, boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills, shop=t_shop, event=t_event)
+async def t_coll(b):
+    pg = await page(b)
+    await pg.evaluate("(()=>{const P=NX.profile.get(); for(const c of NX.catalog.cards.filter(c=>c.nexo==='agua')) NX.profile.addCard(c.id); for(const c of NX.catalog.cards.filter(c=>c.nexo==='cosmos').slice(0,7)) NX.profile.addCard(c.id); for(const id of Object.keys(P.cards).slice(0,4)) P.cards[id].restored=Date.now(); NX.profile.save()})()")
+    await pg.evaluate("NX.ui.go('album','n:cosmos',{instant:true})"); await pg.wait_for_selector('.collprize')
+    check('Colección a medias: enseña el premio y cuántas cartas faltan', await pg.evaluate("document.querySelectorAll('.collprize .cpz-t').length===3 && /3/.test(document.querySelector('.cp-h span').textContent) && !document.querySelector('#colClaim')"))
+    check('Sin completar no se puede poner su ambiente', not await pg.evaluate("NX.profile.setRoomTheme(0,'col-cosmos')"))
+    await pg.evaluate("NX.ui.go('album','n:agua',{instant:true})"); await pg.wait_for_selector('#colClaim'); await pg.click('#colClaim'); await pg.wait_for_selector('.ccel')
+    r = await pg.evaluate("[NX.profile.get().titles.includes('title:col-agua'), NX.profile.framesFor().includes('col-agua'), NX.profile.themesFor().includes('col-agua')]")
+    check('Reclamar una colección completa da título, marco y ambiente', all(r), r)
+    await pg.click('#ccGo'); await pg.wait_for_selector('#gTheme'); await pg.click('#gTheme'); await pg.wait_for_selector('.thgrid')
+    check('Selector de ambientes: 14 opciones, solo 2 disponibles', await pg.evaluate("document.querySelectorAll('.thc').length===14 && document.querySelectorAll('.thc:not(.locked)').length===2"))
+    await pg.click('[data-th="col-agua"]'); await pg.wait_for_timeout(600)
+    check('La sala cambia de ambiente', await pg.evaluate("document.querySelector('#mStage').classList.contains('th-col-agua')"))
+    await pg.screenshot(path=f'{OUT}/coll.png')
+    check('Colecciones sin errores', not pg.errs, pg.errs[:3])
+    await pg.context.close()
+
+GROUPS = dict(coll=t_coll, path=t_path, cards=t_cards, chal=t_chal, surv=t_surv, ipad=t_ipad, season=t_season, polish=t_polish, boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills, shop=t_shop, event=t_event)
 async def main():
     sel = sys.argv[1:] or list(GROUPS)
     global PW

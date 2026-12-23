@@ -143,10 +143,36 @@
     box.innerHTML = `<div class="row"><h2 style="font-size:32px">${col.group === 'inspo' ? `<small class="muted" style="display:block;font:600 14px var(--bd);letter-spacing:.06em">${L({ es: 'INSPIRACIONES REALES DE', en: 'REAL-WORLD INSPIRATIONS OF' })}</small>` : ''}${esc(L(col.name))}</h2><span class="sp"></span><span class="chip">${have}/${col.cards.length}</span></div>${col.group === 'inspo' ? `<p class="muted" style="margin:6px 0 0">${L({ es: 'Obras y fotografías reales de dominio público que inspiraron este mundo. Se consiguen en la campaña.', en: 'Real public-domain works and photographs that inspired this world. Found in packs.' })}</p>` : ''}
       <div class="bar" style="margin:10px 0"><i style="width:${(have / col.cards.length) * 100}%"></i></div>
       <p class="muted" style="margin:0">${t('album.reward')}: ${esc(ui.gotText([['coins', rw.coins], ['shards', rw.shards], ...Object.entries(rw.packs).filter(([, n]) => n).map(([k, n]) => ['pack', k, n])]))} ${claimed ? `· <span class="gold">${t('chal.claimed')}</span>` : done ? `<button class="btn sm pri" id="colClaim">${t('chal.claim')}</button>` : ''}</p>
+      ${col.group === 'nexo' ? collPrizeHTML(col, have, claimed) : ''}
       <div class="cards">${col.cards.slice().sort((a, b) => a.rar - b.rar).map((c) => ui.cardHTML(c, { button: true })).join('')}</div>`;
     ui.thumbs(box);
     box.querySelectorAll('[data-card]').forEach((b) => (b.onclick = () => cardDetail(b.dataset.card)));
-    const cl = box.querySelector('#colClaim'); if (cl) cl.onclick = () => { P.collRew = P.collRew || {}; P.collRew[col.id] = Date.now(); const got = NX.profile.grant(rw); NX.profile.save(); NX.audio.play('coin'); ui.toast(ui.gotText(got), 'gold'); NX.shell.flyGot(got, cl); renderPage(el, col); };
+    const cl = box.querySelector('#colClaim'); if (cl) cl.onclick = () => {
+      P.collRew = P.collRew || {}; P.collRew[col.id] = Date.now();
+      const nk = col.group === 'nexo' && NX.catalog.COLL_PRIZE[col.id.slice(2)] ? col.id.slice(2) : null;
+      const got = NX.profile.grant(nk ? { ...rw, title: 'title:col-' + nk } : rw); NX.profile.save(); NX.audio.play('coin'); NX.shell.flyGot(got, cl); NX.backend.pushCard && NX.backend.pushCard();
+      if (nk) collCelebrate(nk, got); else ui.toast(ui.gotText(got), 'gold');
+      renderPage(el, col);
+    };
+  }
+  /* premio de una colección NEXO: título, marco y ambiente, con su vista previa */
+  function collPrizeTiles(k) {
+    const v = NX.catalog.COLL_PRIZE[k];
+    return `<div class="cpz"><span class="cpz-t"><span class="pzs"><img src="assets/art/emblema-logro.webp" alt=""></span><b>${esc(L(v.title))}</b><small>${L({ es: 'Título', en: 'Title' })}</small></span>
+      <span class="cpz-t"><span class="pzs"><span class="mframe fr-col-${k} cpz-fr"><i></i></span></span><b>${esc(L(NX.catalog.NEXO_COLLS[k].name))}</b><small>${L({ es: 'Marco de galería', en: 'Gallery frame' })}</small></span>
+      <span class="cpz-t"><span class="pzs"><span class="thw th-col-${k}"></span></span><b>${esc(S.themeName('col-' + k))}</b><small>${L({ es: 'Ambiente de sala', en: 'Room theme' })}</small></span></div>`;
+  }
+  function collPrizeHTML(col, have, claimed) {
+    const k = col.id.slice(2); if (!NX.catalog.COLL_PRIZE[k]) return '';
+    const left = col.cards.length - have;
+    return `<div class="collprize ${claimed ? 'got' : left ? '' : 'ready'}"><div class="cp-h"><b>${L({ es: 'Premio de colección completa', en: 'Full collection prize' })}</b><span class="muted">${claimed ? L({ es: 'Conseguido · lo tienes en tu galería y en Personalizar', en: 'Earned · find it in your gallery and in Customize' }) : left ? L({ es: `Te faltan ${left} carta${left > 1 ? 's' : ''}. Salen en el Portal de Vesper.`, en: `${left} card${left > 1 ? 's' : ''} to go. They come from Vesper’s Portal.` }) : L({ es: '¡Completa! Reclama el premio.', en: 'Complete! Claim the prize.' })}</span></div>${collPrizeTiles(k)}</div>`;
+  }
+  function collCelebrate(k, got) {
+    const b = ui.modal(`<div class="ccel"><small class="eyebrow">${L({ es: 'Colección completa', en: 'Collection complete' })}</small><h2>${esc(L(NX.catalog.NEXO_COLLS[k].name))}</h2>${collPrizeTiles(k)}<p class="muted">${esc(ui.gotText(got.filter((g) => g[0] !== 'title')))}</p>
+      <div class="acts"><button class="btn" id="ccX">${t('close')}</button><button class="btn pri" id="ccGo">${L({ es: 'Ir a mi galería', en: 'Go to my gallery' })}</button></div></div>`, { wide: true, cls: 'ccel-box' });
+    NX.audio.play('restore');
+    b.querySelector('#ccX').onclick = ui.closeModal;
+    b.querySelector('#ccGo').onclick = () => { ui.closeModal(); ui.go('museum'); };
   }
   function cardDetail(id) {
     const c = NX.catalog.byId.get(id), P = NX.profile.get(), own = P.cards[id];
@@ -499,6 +525,18 @@
   let gRoom = 0, moving = null;
   const RN = ['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'];
   const FRAME_NAME = { auto: { es: 'Según rareza', en: 'By rarity' }, oro: { es: 'Oro', en: 'Gold' }, nogal: { es: 'Nogal', en: 'Walnut' }, ebano: { es: 'Ébano', en: 'Ebony' }, plata: { es: 'Plata', en: 'Silver' }, marfil: { es: 'Marfil', en: 'Ivory' }, cobre: { es: 'Cobre', en: 'Copper' } };
+  /* marcos y ambientes de las colecciones NEXO: el CSS se genera a partir de NX.catalog.COLL_PRIZE */
+  (function collStyles() {
+    const CP = NX.catalog.COLL_PRIZE; let css = '';
+    for (const [k, v] of Object.entries(CP)) {
+      const [a, b, c] = v.fr;
+      css += `.mframe.fr-col-${k}{background:linear-gradient(135deg,${a},${b} 22%,${c} 45%,${b} 62%,${a} 82%,${b})}.sw.fr-col-${k}{background:linear-gradient(135deg,${a},${b},${c})}`;
+      css += `.mstage.th-col-${k}::before{background:radial-gradient(ellipse at 50% 18%,${v.glow}55,transparent 55%),linear-gradient(180deg,${v.tint}88,${v.tint}33 60%,${a}cc)}.thw.th-col-${k}{background:linear-gradient(135deg,${a},${v.tint} 55%,${v.glow})}`;
+      FRAME_NAME['col-' + k] = NX.catalog.NEXO_COLLS[k].name;
+    }
+    const st = document.createElement('style'); st.id = 'collStyles'; st.textContent = css; document.head.appendChild(st);
+  })();
+  S.themeName = (th) => (th ? L(NX.catalog.NEXO_COLLS[th.slice(4)].name) : L({ es: 'Clásica', en: 'Classic' }));
   S.roomName = (r) => { const sp = NX.profile.space(), x = sp.rooms[r]; return x && x.n ? x.n : L({ es: 'Sala ', en: 'Room ' }) + (r + 1); };
   S.starsHTML = (id, big) => { const n = NX.profile.starsOf(id); return `<span class="stars ${big ? 'big' : ''}" aria-label="${n}/3">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`; };
   const frameCls = (id, c) => { const f = NX.profile.frameOf(id); return f === 'auto' ? 'r' + c.rar : 'fr-' + f; };
@@ -525,9 +563,9 @@
         return `<button class="mwork done ${moving === id ? 'lift' : ''} ${moving && moving !== id ? 'target' : ''}" data-hook="${k}" data-id="${esc(id)}" aria-label="${esc(L(c.title))}"><span class="mframe ${frameCls(id, c)}"><canvas data-cimg="${esc(id)}"></canvas></span>
           <span class="mplaque"><b>${esc(L(c.title))}</b>${S.starsHTML(id)}<small>${mx ? mx + ' ' + t('pieces') : ''}${b ? ' · ' + NX.fmtTime(b) : ''}</small></span></button>`;
       }).join('');
-      el.innerHTML = `<div class="mstage" id="mStage"><div class="mwall">${wall}</div></div>
+      el.innerHTML = `<div class="mstage ${room.t ? 'th-' + room.t : ''}" id="mStage"><div class="mwall">${wall}</div></div>
         <div class="mhead glass"><h1>${L({ es: 'Tu galería', en: 'Your gallery' })}</h1><p>${L({ es: `${hung} colgados · ${store.length} en el almacén`, en: `${hung} hung · ${store.length} in storage` })}</p>
-          <div class="mtabs"><button class="pill" id="gStore">${L({ es: 'Almacén', en: 'Storage' })} · ${store.length}</button>${store.length && sp.rooms.some((r) => r.s.includes(null)) ? `<button class="pill" id="gAuto">${L({ es: 'Colgar todo', en: 'Hang all' })}</button>` : ''}<button class="pill" id="gName">${L({ es: 'Renombrar sala', en: 'Rename room' })}</button></div>
+          <div class="mtabs"><button class="pill" id="gStore">${L({ es: 'Almacén', en: 'Storage' })} · ${store.length}</button>${store.length && sp.rooms.some((r) => r.s.includes(null)) ? `<button class="pill" id="gAuto">${L({ es: 'Colgar todo', en: 'Hang all' })}</button>` : ''}<button class="pill" id="gTheme">${L({ es: 'Ambiente', en: 'Theme' })}${NX.profile.collsDone().length ? '' : ''}</button><button class="pill" id="gName">${L({ es: 'Renombrar sala', en: 'Rename room' })}</button></div>
           <small>${I('info')} ${L({ es: 'Toca un gancho para colgar un puzle y un cuadro para ver su ficha, cambiar el marco o moverlo.', en: 'Tap a hook to hang a puzzle, and a painting to see its details, change the frame or move it.' })}</small></div>
         ${moving ? `<div class="mmove glass" role="status"><span>${L({ es: 'Elige dónde colgar', en: 'Choose where to hang' })} <b>«${esc(L(NX.catalog.byId.get(moving).title))}»</b> · ${L({ es: 'puedes cambiar de sala', en: 'you can switch rooms' })}</span><button class="btn sm" id="mvX">${t('cancel') || L({ es: 'Cancelar', en: 'Cancel' })}</button></div>` : ''}
         <div class="mnav"><button class="hbtn" id="mPrev" ${gRoom ? '' : 'disabled'} aria-label="${esc(L({ es: 'Sala anterior', en: 'Previous room' }))}">${I('back')}</button>
@@ -545,6 +583,7 @@
       el.querySelector('#mNext').onclick = () => go(1);
       el.querySelector('#gStore').onclick = () => pickFor(gRoom, room.s.indexOf(null), true);
       const au = el.querySelector('#gAuto'); if (au) au.onclick = () => { const n = NX.profile.autoHang(); NX.audio.play('place'); ui.toast(L({ es: `${n} puzles colgados`, en: `${n} puzzles hung` })); ui.go('museum', null, { instant: true }); };
+      el.querySelector('#gTheme').onclick = () => themePicker(gRoom);
       el.querySelector('#gName').onclick = () => {
         const b = ui.modal(`<h2>${L({ es: 'Nombre de la sala', en: 'Room name' })}</h2><input id="rnIn" maxlength="28" value="${esc(room.n || '')}" placeholder="${esc(L({ es: 'Sala ', en: 'Room ' }) + (gRoom + 1))}" style="width:100%"><div class="acts"><button class="btn" id="rnX">${t('close')}</button><button class="btn pri" id="rnOk">${L({ es: 'Guardar', en: 'Save' })}</button></div>`);
         const inp = b.querySelector('#rnIn'); inp.focus(); inp.select();
@@ -555,6 +594,21 @@
       const mx = el.querySelector('#mvX'); if (mx) mx.onclick = () => { moving = null; ui.go('museum', null, { instant: true }); };
     },
   });
+  /* ambiente de la sala: el clásico y uno por cada colección NEXO completada; las que faltan muestran cuánto queda */
+  function themePicker(r) {
+    const P = NX.profile.get(), sp = NX.profile.space(), cur = sp.rooms[r].t || '', open = NX.profile.themesFor();
+    const all = [''].concat(Object.keys(NX.catalog.COLL_PRIZE).map((k) => 'col-' + k));
+    const b = ui.modal(`<h2>${L({ es: 'Ambiente de la sala', en: 'Room theme' })}</h2><p class="muted" style="margin-top:0">${L({ es: 'Completa una colección NEXO y reclama su premio en el álbum para desbloquear su ambiente y su marco.', en: 'Complete a NEXO collection and claim its prize in the album to unlock its theme and frame.' })}</p>
+      <div class="thgrid">${all.map((th) => { const ok = open.includes(th), k = th.slice(4), col = k && NX.catalog.collections().find((c) => c.id === 'n:' + k), have = col ? col.cards.filter((x) => P.cards[x.id]).length : 0;
+        return `<button class="thc ${th === cur ? 'on' : ''} ${ok ? '' : 'locked'}" data-th="${th}" ${ok ? '' : 'aria-disabled="true"'}><span class="thw ${th ? 'th-' + th : 'th-base'}"></span><b>${esc(S.themeName(th))}</b><small>${ok ? (th === cur ? L({ es: 'En uso', en: 'In use' }) : L({ es: 'Disponible', en: 'Available' })) : L({ es: `${have}/10 · te faltan ${10 - have}`, en: `${have}/10 · ${10 - have} to go` })}</small></button>`; }).join('')}</div>
+      <div class="acts"><button class="btn" id="thX">${t('close')}</button></div>`, { wide: true });
+    b.querySelector('#thX').onclick = ui.closeModal;
+    b.querySelectorAll('[data-th]').forEach((x) => (x.onclick = () => {
+      const th = x.dataset.th;
+      if (!open.includes(th)) { ui.closeModal(); ui.go('album', 'n:' + th.slice(4)); return; }
+      NX.profile.setRoomTheme(r, th); NX.audio.play('place'); ui.closeModal(); ui.go('museum', null, { instant: true });
+    }));
+  }
   /* elegir qué cuelga en un gancho (o, desde el almacén, en el primer gancho libre de la sala) */
   function pickFor(r, k, fromStore) {
     const P = NX.profile.get(), store = NX.profile.unhung(), hung = NX.catalog.cards.filter((c) => P.cards[c.id] && P.cards[c.id].restored && !store.includes(c.id));
@@ -580,7 +634,7 @@
     const sizes = (r.diffs || []).slice().sort((x, y) => x - y), n = NX.profile.starsOf(id), nextN = NX.profile.starTargets(id)[n], page = safeUrl(c.page);
     const m = c.museum ? NX.MUSEUM.find((x) => 'm:' + x.id === id) : null, col = NX.catalog.collections().find((x) => x.cards.some((y) => y.id === id));
     const b = ui.modal(`<div class="gfi"><div class="gfi-img"><div class="mframe ${frameCls(id, c)}" id="gfFrame"><div id="gfImg"></div></div>
-        <div class="pills gfi-fr" role="group" aria-label="${esc(L({ es: 'Marco', en: 'Frame' }))}">${NX.profile.FRAMES.map((f) => `<button class="pill sm ${NX.profile.frameOf(id) === f ? 'on' : ''}" data-fr="${f}"><i class="sw fr-${f === 'auto' ? 'r' + c.rar : f}"></i>${esc(L(FRAME_NAME[f]))}</button>`).join('')}</div></div>
+        <div class="pills gfi-fr" role="group" aria-label="${esc(L({ es: 'Marco', en: 'Frame' }))}">${NX.profile.framesFor().map((f) => `<button class="pill sm ${NX.profile.frameOf(id) === f ? 'on' : ''}" data-fr="${f}"><i class="sw fr-${f === 'auto' ? 'r' + c.rar : f}"></i>${esc(L(FRAME_NAME[f]))}</button>`).join('')}</div></div>
       <div class="gfi-tx"><span class="tag" style="background:var(--r-${RN[c.rar]});color:#140f1c">${t('r' + c.rar)}</span><h2>${esc(L(c.title))}</h2>${c.fullTitle ? `<p class="muted" style="margin:0 0 4px;font-size:13.5px">${esc(c.fullTitle)}</p>` : ''}<p class="muted" style="margin:0 0 10px">${esc(c.artist || '')}${c.date ? ' · ' + esc(c.date) : ''}</p>
         <div class="gfi-st">${S.starsHTML(id, true)}<small>${nextN ? L({ es: `Siguiente estrella: móntalo a ${nextN} piezas o más`, en: `Next star: complete it at ${nextN} pieces or more` }) : L({ es: 'Dominio completo', en: 'Fully mastered' })}</small></div>
         <dl><dt>${L({ es: 'Montado por primera vez', en: 'First completed' })}</dt><dd>${esc(new Date(r.restored).toLocaleDateString(NX.i18n.lang))}</dd>

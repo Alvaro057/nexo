@@ -211,6 +211,23 @@
     ochenta: { name: L('Nostalgia de los 80', '80s nostalgia'), w: 768, h: 512, cards: [[L('Videoclub', 'Video rental shop'), 3], [L('Feria costera', 'Seaside fair'), 1], [L('Habitación ochentera', '80s bedroom'), 2], [L('Recreativos', 'Arcade'), 4], [L('Tienda de discos', 'Record store'), 1], [L('Calle de las afueras', 'Suburban street'), 0], [L('Cafetería vintage', 'Vintage diner'), 0], [L('Piscina de verano', 'Summer pool'), 1], [L('Taller de electrónica', 'Electronics workshop'), 2], [L('Centro comercial', 'Shopping mall'), 0]] },
     oceano: { name: L('Secretos del océano', 'Secrets of the ocean'), w: 768, h: 512, cards: [[L('Ruinas sumergidas', 'Sunken ruins'), 3], [L('Tortuga marina', 'Sea turtle'), 1], [L('Bosque de algas', 'Kelp forest'), 0], [L('Naufragio', 'Shipwreck'), 2], [L('Pulpo del arrecife', 'Reef octopus'), 1], [L('Ballena', 'Whale'), 4], [L('Caverna submarina', 'Underwater cavern'), 2], [L('Charcas de marea', 'Tide pools'), 0], [L('Abismo', 'The abyss'), 1], [L('Delfines', 'Dolphins'), 0]] },
   };
+  /* Premio por completar cada colección NEXO: un título, un marco para la galería (fr: colores del degradado)
+     y un ambiente de sala (tint: color que tiñe la sala; glow: luz de los focos) */
+  C.COLL_PRIZE = {
+    retro: { title: L('Peregrino del Japón eterno', 'Pilgrim of eternal Japan'), fr: ['#5a0e0a', '#d8453a', '#f2c45a'], tint: '#c23a30', glow: '#ffb38a' },
+    agua: { title: L('Amigo de las aguas', 'Friend of the waters'), fr: ['#0c3a44', '#3fb7c4', '#c8f4f0'], tint: '#2a9aa8', glow: '#bff7ff' },
+    moda: { title: L('Icono de todas las épocas', 'Icon of every era'), fr: ['#1a1216', '#e0a8a0', '#fff0e8'], tint: '#d88a9a', glow: '#ffd6e0' },
+    europa: { title: L('Cronista de Europa', 'Chronicler of Europe'), fr: ['#2a3a2c', '#7fa88a', '#e6d2a0'], tint: '#6a9a7a', glow: '#f0e0b0' },
+    pueblos: { title: L('Vecino de los pueblos encantados', 'Neighbour of the enchanted villages'), fr: ['#2a3a14', '#8aae4a', '#f0e6a0'], tint: '#7aa040', glow: '#fff0b0' },
+    sabores: { title: L('Gran gourmet', 'Grand gourmet'), fr: ['#4a1a08', '#d0702a', '#ffd08a'], tint: '#d06a2a', glow: '#ffcf8a' },
+    victoria: { title: L('Detective victoriano', 'Victorian detective'), fr: ['#1e0a0a', '#7a2a24', '#d8b070'], tint: '#6a2020', glow: '#ffd59a' },
+    civil: { title: L('Arqueólogo de lo perdido', 'Archaeologist of the lost'), fr: ['#1a2a5a', '#d6b070', '#3a5ab0'], tint: '#c8a060', glow: '#ffe6a8' },
+    cosmos: { title: L('Explorador estelar', 'Stellar explorer'), fr: ['#0a1030', '#4a6ad0', '#e8f0ff'], tint: '#3a52c0', glow: '#c0d4ff' },
+    ciudad: { title: L('Amigo de los animales', 'Friend of the animals'), fr: ['#4a2a0a', '#e0a050', '#fff0c8'], tint: '#d89a40', glow: '#ffe0a0' },
+    olvido: { title: L('Guardián de lo olvidado', 'Keeper of the forgotten'), fr: ['#2a1e14', '#8a6a3a', '#7aa07a'], tint: '#5a7a4a', glow: '#d8f0c0' },
+    ochenta: { title: L('Alma ochentera', '80s soul'), fr: ['#1a0a2a', '#ff4fb0', '#4fe8ff'], tint: '#c040c0', glow: '#ff9ef0' },
+    oceano: { title: L('Voz de las mareas', 'Voice of the tides'), fr: ['#061e30', '#2a7ab0', '#e8f4f8'], tint: '#2070a0', glow: '#b0e8ff' },
+  };
   /* Colecciones del álbum */
   C.collections = function () {
     const list = [];
