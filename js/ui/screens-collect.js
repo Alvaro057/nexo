@@ -355,7 +355,10 @@
   const RARN = ['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'];
   const GLOW = ['#cfc6b8', '#7fc98a', '#6fb3ff', '#b88cff', '#f2c45a', '#ff7fc8'];
   const left = (ms) => { let s = Math.max(0, Math.floor(ms / 1000)); const d = Math.floor(s / 86400); s %= 86400; const h = Math.floor(s / 3600); return d ? `${d} d ${h} h` : `${h} h ${Math.floor((s % 3600) / 60)} min`; };
-  const artUrl = (c) => (c && c.src && c.src.t === 'art' ? new URL(`assets/art/${c.src.id}`, location.href).href : ''); // absoluta: se usa en variables CSS
+  const artUrl = (c) => (c && c.src && c.src.t === 'art' && !c.src.crop ? new URL(`assets/art/${c.src.id}`, location.href).href : ''); // absoluta: se usa en variables CSS
+  // fondo de una carta recortada de una hoja de colección: se pinta a un lienzo y se usa como imagen
+  const BGU = new Map();
+  async function cardBg(el, c) { if (!el || !c || !c.src.crop) return; try { let u = BGU.get(c.id); if (!u) { const cv = await NX.catalog.render(c.src, 960, Math.round(960 * c.src.crop[3] / c.src.crop[2])); u = cv.toDataURL('image/jpeg', 0.82); BGU.set(c.id, u); } el.style.setProperty('--img', `url(${u})`); } catch (e) {} }
   const wishIc = '<i class="wish-ic" aria-hidden="true"></i>';
   function portal(box, el) {
     const G = NX.gacha, [F, S] = G.banners(), B = gBanner === 'dest' ? F : S, P = NX.profile.get(), w = G.wishes();
@@ -383,6 +386,7 @@
       <div class="gp-foot"><button class="link" id="gpRules">${L({ es: 'Probabilidades y reglas', en: 'Odds and rules' })}</button><span>·</span><button class="link" id="gpHist">${L({ es: 'Historial', en: 'History' })}</button><span>·</span><span class="muted">${L({ es: 'Los destellos se ganan jugando: niveles, misiones, logros, pase, diario y supervivencia. Nunca con dinero real.', en: 'Wishes are earned by playing: levels, missions, achievements, pass, daily and survival. Never with real money.' })}</span></div>
     </section>`;
     ui.thumbs(box);
+    cardBg(box.querySelector('.gp-ban.dest'), F.star); cardBg(box.querySelector('[data-gb="dest"]'), F.star);
     box.querySelectorAll('[data-gb]').forEach((b) => (b.onclick = () => { gBanner = b.dataset.gb; NX.audio.play('page'); portal(box, el); }));
     box.querySelectorAll('[data-pull]').forEach((b) => (b.onclick = () => { const n = +b.dataset.pull; if (NX.gacha.wishes() < n) return buyWishes(n, () => portal(box, el)); pullAnim(B.id, n); }));
     box.querySelector('#gpBuy').onclick = () => buyWishes(1, () => portal(box, el));

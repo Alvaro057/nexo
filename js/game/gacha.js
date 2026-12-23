@@ -21,7 +21,7 @@
   const WISH = { restaurador: 1, artistico: 1, mundos: 1, historico: 1, nexo: 1, temporada: 1, misterioso: 2, epico: 3, legendario: 5 };
   const PRICE = { coins: 160, coins10: 1440, shards: 40 };
   const EPOCH = Date.UTC(2026, 11, 21), PERIOD = 14 * 864e5; // lunes 21 de diciembre de 2026
-  const FEATURED = ['agua', 'retro', 'moda'];
+  const FEATURED = ['agua', 'europa', 'ciudad', 'retro', 'pueblos', 'cosmos', 'moda', 'oceano', 'sabores', 'victoria', 'olvido', 'civil', 'ochenta'];
 
   const P = () => NX.profile.get();
   function state() {

@@ -258,3 +258,9 @@ A la mecánica de las enredaderas se le suma una dificultad: cada cierto tiempo 
 - Repetidas → polvo (`DUST`). Destellos: 160 monedas, 10 por 1440 o 1 por 40 fragmentos.
 - Recompensas: `grant()` convierte `packs` en destellos (`WISH`: básicos 1, sorpresa 2, épico 3, legendario 5); Supervivencia da 1 por cada 5 oleadas. Los sobres que alguien tuviera sin abrir se siguen abriendo desde la tienda.
 - Pruebas (`packs`): simulación de 30 000 + 6 000 tiradas para el reparto, la épica de la tirada de 10, la seguridad y el 50/50.
+
+## Colecciones NEXO en hojas
+
+- 13 colecciones de 10 (`C.NEXO_COLLS`): Japón de otro tiempo, Animales en el agua, Moda de todas las épocas, Europa de otra época, Pueblos encantados, Sabores del mundo, Misterios victorianos, Civilizaciones perdidas, Exploradores del cosmos, Animales en la ciudad, Lugares olvidados, Nostalgia de los 80 y Secretos del océano.
+- Cada colección es un solo archivo `assets/art/col-<id>.jpg` (2 columnas × 5 filas, 8 px de margen con el borde repetido para que el recorte no tome píxeles vecinos). La carta guarda su id de siempre (`a:<id>-NN.jpg`) y su `src` es `{ t: 'art', id: 'col-<id>.jpg', crop: [x, y, w, h] }`. `C.aspect`, las miniaturas y la vista ampliada respetan el recorte. Así el artefacto de Claude (máximo 512 archivos) admite 100 imágenes más con 10 archivos.
+- El portal destacado rota por las 13 colecciones cada 14 días.

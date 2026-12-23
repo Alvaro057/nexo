@@ -279,7 +279,7 @@ async def t_cards(b):
     r2 = await pg.evaluate(f"(()=>{{const r=NX.profile.complete({{gameId:'t2',pieces:500,size:500,ms:900000,mode:'free',card:'{eid}',title:'x'}}); return {{stars:r.card.stars, first:r.card.first, bonus:r.bonus.map(b=>b.es)}}}})()")
     check('Segunda estrella a 500 piezas (sin repetir la primera vez)', r2['stars'] == [1, 2] and not r2['first'], r2)
     q = await pg.evaluate("({ret:Object.keys(NX.packs.TYPES).some(k=>NX.packs.poolOf(k).some(c=>c.retired)), nexo:NX.catalog.collections().filter(c=>c.group==='nexo').map(c=>c.cards.length), photo:NX.packs.price('historico'), shop:document.querySelectorAll('[data-buy=\"historico\"]').length})")
-    check('Sobres: sin imágenes retiradas; 3 colecciones NEXO de 10; Fotografía ya no se vende', not q['ret'] and q['nexo'] == [10, 10, 10] and q['photo'] is None, q)
+    check('Sobres: sin imágenes retiradas; 13 colecciones NEXO de 10; Fotografía ya no se vende', not q['ret'] and q['nexo'] == [10] * 13 and q['photo'] is None, q)
     check('Cartas sin errores', not pg.errs, pg.errs[:3])
     await pg.context.close()
 

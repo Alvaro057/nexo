@@ -77,7 +77,7 @@
       if (g[0] === 'shards') return `+${g[1]} ${NX.t('shards').toLowerCase()}`;
       if (g[0] === 'xp') return `+${g[1]} XP`;
       if (g[0] === 'dust') return `+${g[1]} ${NX.t('dust').toLowerCase()}`;
-      if (g[0] === 'pack') return `+${((NX.gacha && NX.gacha.WISH[g[1]]) || 1) * g[2]} ${NX.L({ es: 'destellos', en: 'wishes' })}`;
+      if (g[0] === 'pack') { const w = ((NX.gacha && NX.gacha.WISH[g[1]]) || 1) * g[2]; return `+${w} ${NX.L(w === 1 ? { es: 'destello', en: 'wish' } : { es: 'destellos', en: 'wishes' })}`; }
       if (g[0] === 'wish') return `+${g[1]} ${NX.L(g[1] === 1 ? { es: 'destello', en: 'wish' } : { es: 'destellos', en: 'wishes' })}`;
       if (g[0] === 'title') return `${NX.L({ es: 'Título', en: 'Title' })}: ${NX.L(NX.profile.TITLES[g[1]])}`;
       if (g[0] === 'card') return NX.L({ es: 'Nueva ilustración', en: 'New illustration' });
@@ -204,7 +204,7 @@
     d.querySelector('.x').onclick = close; d.onkeydown = (e) => { if (e.key === 'Escape') close(); };
     try {
       const img = await NX.catalog.image(src);
-      const W = Math.min(img.naturalWidth, 2000), H = Math.round(W / (img.naturalWidth / img.naturalHeight));
+      const iw = src.crop ? src.crop[2] : img.naturalWidth, ih = src.crop ? src.crop[3] : img.naturalHeight, W = Math.min(iw, 2000), H = Math.round(W / (iw / ih));
       const cv = await NX.catalog.render(src, W, H);
       d.querySelector('.loader').replaceWith(cv);
     } catch (e) { d.querySelector('.loader').replaceWith(Object.assign(document.createElement('p'), { textContent: e.message })); }
