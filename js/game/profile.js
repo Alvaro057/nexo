@@ -280,7 +280,9 @@
   /* ---------- dominio de cada carta: 1, 2 y 3 estrellas al montarla a 100, 500 y 1000 piezas ---------- */
   const STAR_AT = [100, 500, 1000];
   const RAR_MULT = [1, 1.1, 1.25, 1.45, 1.7, 2]; // las cartas raras dan más al montarlas
-  const starsOf = (id) => { const c = P.cards[id]; if (!c || !c.diffs || !c.diffs.length) return 0; const mx = Math.max(...c.diffs); return STAR_AT.filter((n) => mx >= n).length; };
+  // las estrellas se adaptan a lo que da la imagen: con 768×512 (500 piezas como mucho) son 100, 200 y 500
+  const starTargets = (id) => { const c = NX.catalog && NX.catalog.byId.get(id); let cap = 1000; if (c) { const w = c.src.crop ? c.src.crop[2] : c.w, h = c.src.crop ? c.src.crop[3] : c.h; if (w && h) cap = NX.catalog.capFor(w, h); } return cap >= 1000 ? STAR_AT : cap >= 500 ? [100, 200, cap] : [Math.min(50, cap), Math.min(100, cap), cap]; };
+  const starsOf = (id) => { const c = P.cards[id]; if (!c || !c.diffs || !c.diffs.length) return 0; const mx = Math.max(...c.diffs); return starTargets(id).filter((n) => mx >= n).length; };
   /* ---------- tu galería: salas con 4 ganchos donde cuelgas los puzles que has montado ---------- */
   const HOOKS = 4, ROOMS_MAX = 15;
   const FRAMES = ['auto', 'oro', 'nogal', 'ebano', 'plata', 'marfil', 'cobre'];
@@ -316,7 +318,7 @@
   }
 
   const api = (NX.profile = {
-    STAR_AT, RAR_MULT, HOOKS, ROOMS_MAX, FRAMES, starsOf, starter,
+    STAR_AT, RAR_MULT, HOOKS, ROOMS_MAX, FRAMES, starsOf, starTargets, starter,
     /* tu galería */
     space: () => space(), roomsOpen, where: (id) => (space(), where(id)),
     unhung() { const sp = space(), hung = new Set(sp.rooms.flatMap((r) => r.s).filter(Boolean)); return restoredIds().filter((id) => !hung.has(id)).sort((a, b) => P.cards[b].restored - P.cards[a].restored); },

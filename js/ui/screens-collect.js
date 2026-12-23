@@ -17,14 +17,14 @@
         <div class="grid2 g14">
           <section class="orn box"><div class="tabs" style="margin-bottom:12px">${['album', 'photos'].map((k) => `<button class="tab ${FS.tab === k ? 'on' : ''}" data-tab="${k}">${t(k === 'album' ? 'free.album' : k === 'infinite' ? 'free.infinite' : 'free.myphotos')}</button>`).join('')}</div><div id="fsPick"></div></section>
           <section class="orn box"><h3>${t('free.mode')}</h3><div class="pills">${['free', 'zen', 'timed'].map((m) => `<button class="pill ${FS.mode === m ? 'on' : ''}" data-mode="${m}">${t('mode.' + m)}</button>`).join('')}</div>
-            <h3 style="margin-top:18px">${t('free.size')}</h3><div class="pills">${NX.profile.SIZES.map((n) => `<button class="pill ${FS.n === n ? 'on' : ''}" data-n="${n}">${n}<small>${t('diff.' + n)}</small></button>`).join('')}</div><p class="muted" id="bigHint" style="font-size:13px;margin:6px 0 0;${FS.n >= 2000 ? '' : 'display:none'}">${t('free.bigHint')}</p>
+            <h3 style="margin-top:18px">${t('free.size')}</h3><div class="pills">${NX.profile.SIZES.map((n) => `<button class="pill ${FS.n === n ? 'on' : ''}" data-n="${n}">${n}<small>${t('diff.' + n)}</small></button>`).join('')}</div><p class="muted" id="bigHint" style="font-size:13px;margin:6px 0 0;${FS.n >= 2000 ? '' : 'display:none'}">${t('free.bigHint')}</p><p class="cap-note" id="capNote" hidden></p>
             <h3 style="margin-top:18px">${t('free.mods')}</h3><div class="mods">${Object.keys(NX.profile.MODS).map((k) => `<button class="mod ${FS.mods[k] ? 'on' : ''}" data-mod="${k}"><i></i><span><b>${t('mod.' + k)}</b><small>${t('mod.' + k + '.d')} · ×${NX.profile.MODS[k]} XP</small></span></button>`).join('')}</div>
             ${FS.world ? `<p class="muted" style="font-size:14px">${L({ es: 'Este puzle cuenta para las misiones secundarias de', en: 'This puzzle counts towards the side missions of' })} ${esc(L(NX.world(FS.world).name))}.</p>` : ''}
             <div class="acts"><button class="btn pri" id="fsGo">${t('free.start')}</button></div></section>
         </div></div>`;
       el.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { FS.tab = b.dataset.tab; el.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b)); renderPick(el); }));
       el.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { FS.mode = b.dataset.mode; el.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('on', x === b)); }));
-      el.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => { FS.n = +b.dataset.n; el.querySelectorAll('[data-n]').forEach((x) => x.classList.toggle('on', x === b)); const bh = el.querySelector('#bigHint'); if (bh) bh.style.display = FS.n >= 2000 ? '' : 'none'; }));
+      el.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => { if (b.classList.contains('off')) return; FS.n = +b.dataset.n; el.querySelectorAll('[data-n]').forEach((x) => x.classList.toggle('on', x === b)); const bh = el.querySelector('#bigHint'); if (bh) bh.style.display = FS.n >= 2000 ? '' : 'none'; }));
       el.querySelectorAll('[data-mod]').forEach((b) => (b.onclick = () => { FS.mods[b.dataset.mod] = !FS.mods[b.dataset.mod]; b.classList.toggle('on', FS.mods[b.dataset.mod]); }));
       el.querySelector('#fsGo').onclick = startFree;
       renderPick(el);
@@ -49,7 +49,7 @@
         <div class="pk-miss"><div class="row"><div class="sp"><b>${L({ es: `Te faltan ${missing.length} ilustraciones`, en: `${missing.length} illustrations missing` })}</b><small class="muted">${L({ es: 'Para jugar una ilustración tienes que tenerla. Toca una silueta para ver cómo conseguirla.', en: 'You need an illustration to play it. Tap a silhouette to see how to get it.' })}</small></div><button class="btn sm" id="pkMiss">${FS.miss ? L({ es: 'Ocultar', en: 'Hide' }) : L({ es: 'Ver cuáles', en: 'Show them' })}</button><button class="btn sm pri" data-go="packs">${L({ es: 'Portal', en: 'Portal' })} ›</button></div>
           ${FS.miss ? `<div class="picks pk-sil">${missing.slice(0, FS.missN || 48).map((c) => `<button class="pickc sil r${c.rar}" data-miss="${esc(c.id)}" aria-label="${esc(L(c.title))}"><div data-thumb="${esc(c.id)}" style="width:100%;height:100%"></div><span>${esc(L(c.title))}</span></button>`).join('')}</div>${missing.length > (FS.missN || 48) ? `<button class="btn sm" id="pkMore" style="margin-top:10px">${L({ es: 'Ver más', en: 'Show more' })}</button>` : ''}` : ''}</div>`;
       ui.thumbs(box);
-      box.querySelectorAll('[data-pc]').forEach((b) => (b.onclick = () => { FS.card = b.dataset.pc; box.querySelectorAll('[data-pc]').forEach((x) => x.classList.toggle('on', x === b)); NX.audio.play('ui'); }));
+      box.querySelectorAll('[data-pc]').forEach((b) => (b.onclick = () => { FS.card = b.dataset.pc; box.querySelectorAll('[data-pc]').forEach((x) => x.classList.toggle('on', x === b)); NX.audio.play('ui'); applyCap(el); }));
       box.querySelectorAll('[data-pf]').forEach((b) => (b.onclick = () => { FS.filter = b.dataset.pf; renderPick(el); }));
       box.querySelectorAll('[data-miss]').forEach((b) => (b.onclick = () => S.cardDetail(b.dataset.miss)));
       const qi = box.querySelector('#pkQ'); if (qi) { let tm = 0; qi.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { FS.q = qi.value; renderPick(el).then(() => { const n = el.querySelector('#pkQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); }, 220); }; }
@@ -80,8 +80,22 @@
           NX.LS.set('nexo.mr.uploads', list); FS.upload = key; renderPick(el);
         } catch (err) { ui.toast(L({ es: 'No se pudo leer esa imagen.', en: 'Could not read that image.' })); }
       };
-      box.querySelectorAll('[data-up]').forEach((b) => (b.onclick = () => { FS.upload = b.dataset.up; box.querySelectorAll('[data-up]').forEach((x) => x.classList.toggle('on', x === b)); }));
+      box.querySelectorAll('[data-up]').forEach((b) => (b.onclick = () => { FS.upload = b.dataset.up; box.querySelectorAll('[data-up]').forEach((x) => x.classList.toggle('on', x === b)); applyCap(el); }));
     }
+    applyCap(el);
+  }
+  /* tamaños disponibles según la resolución de la imagen elegida */
+  let capTok = 0;
+  async function applyCap(el) {
+    const tok = ++capTok, src = FS.tab === 'album' ? (NX.catalog.byId.get(FS.card) || {}).src : FS.tab === 'photos' && FS.upload ? { t: 'upload', key: FS.upload } : null;
+    let cap = Infinity, dims = null;
+    if (src) { try { dims = await NX.catalog.dims(src); cap = NX.catalog.capFor(dims[0], dims[1]); } catch (e) {} }
+    if (tok !== capTok || !document.body.contains(el)) return;
+    el.querySelectorAll('[data-n]').forEach((b) => { const off = +b.dataset.n > cap; b.classList.toggle('off', off); b.disabled = off; b.title = off ? L({ es: 'Esta imagen no tiene resolución suficiente para tantas piezas', en: 'This image is not sharp enough for that many pieces' }) : ''; });
+    if (FS.n > cap) { FS.n = cap; el.querySelectorAll('[data-n]').forEach((x) => x.classList.toggle('on', +x.dataset.n === FS.n)); }
+    const note = el.querySelector('#capNote'); if (!note) return;
+    note.hidden = !(cap < NX.profile.SIZES[NX.profile.SIZES.length - 1] && dims);
+    if (dims) note.innerHTML = L({ es: `Esta imagen mide ${dims[0]} × ${dims[1]} píxeles: da para puzles nítidos de hasta <b>${NX.fmtNum(cap)} piezas</b>.`, en: `This image is ${dims[0]} × ${dims[1]} pixels: it makes sharp puzzles of up to <b>${NX.fmtNum(cap)} pieces</b>.` });
   }
   function newGen() { const cats = NX.art.CATS; FS.gen = cats[Math.floor(Math.random() * cats.length)].id; FS.seed = Math.floor(Math.random() * 1e6); }
   async function startFree() {
@@ -561,7 +575,7 @@
   /* ficha de un cuadro de tu galería */
   function galleryFicha(id) {
     const c = NX.catalog.byId.get(id), P = NX.profile.get(), r = P.cards[id]; if (!c || !r) return;
-    const sizes = (r.diffs || []).slice().sort((x, y) => x - y), n = NX.profile.starsOf(id), nextN = NX.profile.STAR_AT[n], page = safeUrl(c.page);
+    const sizes = (r.diffs || []).slice().sort((x, y) => x - y), n = NX.profile.starsOf(id), nextN = NX.profile.starTargets(id)[n], page = safeUrl(c.page);
     const m = c.museum ? NX.MUSEUM.find((x) => 'm:' + x.id === id) : null, col = NX.catalog.collections().find((x) => x.cards.some((y) => y.id === id));
     const b = ui.modal(`<div class="gfi"><div class="gfi-img"><div class="mframe ${frameCls(id, c)}" id="gfFrame"><div id="gfImg"></div></div>
         <div class="pills gfi-fr" role="group" aria-label="${esc(L({ es: 'Marco', en: 'Frame' }))}">${NX.profile.FRAMES.map((f) => `<button class="pill sm ${NX.profile.frameOf(id) === f ? 'on' : ''}" data-fr="${f}"><i class="sw fr-${f === 'auto' ? 'r' + c.rar : f}"></i>${esc(L(FRAME_NAME[f]))}</button>`).join('')}</div></div>

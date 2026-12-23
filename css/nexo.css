@@ -1723,3 +1723,5 @@ body[data-playing="done"] #hud .hl{visibility:hidden}
 @media(max-width:520px){#opCards.ten .card .cn{font-size:10px}#opCards.ten .card .cm{display:none}#opCards.ten .tag{font-size:9px;padding:1px 5px}}
 #opening:has(#opCards.ten) #opHint{display:none}
 #opening:has(#opDone) .gp-skip{display:none}
+.pill.off{opacity:.35;cursor:not-allowed;text-decoration:line-through}
+.cap-note{margin:8px 0 0;font-size:13px;color:var(--bone2);padding:8px 10px;border-left:3px solid var(--gold);background:rgba(242,196,90,.06)}

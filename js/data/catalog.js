@@ -257,6 +257,12 @@
     if (src.t === 'fx') return NX.styles.apply(src.fx, cv, NX.hash(src.id));
     return cv;
   };
+  /* Tamaño máximo de puzle según la resolución de la imagen: cada pieza necesita unos 20×20 píxeles de imagen
+     original para verse nítida (768×512 → 500 piezas; 1024×768 → 1000; 1536×1024 → 3000; ~2,4 Mpx → 6000). */
+  C.MIN_PX = 20;
+  C.dims = async function (src) { if (src.crop) return [src.crop[2], src.crop[3]]; if (src.t === 'upload') { const f = await NX.IDB.get(src.key), b = await createImageBitmap(f); const d = [b.width, b.height]; b.close && b.close(); return d; } const img = await C.image(src); return [img.naturalWidth, img.naturalHeight]; };
+  C.capFor = (w, h) => { const m = Math.floor((w * h) / (C.MIN_PX * C.MIN_PX)), S = NX.profile.SIZES; return S.filter((n) => n <= m).pop() || S[0]; };
+  C.maxPieces = async function (src) { if (!src || src.t === 'proc') return Infinity; try { const [w, h] = await C.dims(src); return C.capFor(w, h); } catch (e) { return Infinity; } };
   C.aspect = async function (src) { if (src.crop) return src.crop[2] / src.crop[3]; const img = await C.image(src); return img.naturalWidth / img.naturalHeight; };
   /* Las miniaturas ya pintadas se guardan para volver a mostrarlas al instante (sin parpadeo al redibujar una pantalla). */
   const TC = new Map(), tkey = (src, w, h) => (src.id || JSON.stringify(src)) + (src.crop ? '#' + src.crop.join(',') : '') + '|' + w + '|' + h;

@@ -280,6 +280,8 @@ async def t_cards(b):
     check('Segunda estrella a 500 piezas (sin repetir la primera vez)', r2['stars'] == [1, 2] and not r2['first'], r2)
     q = await pg.evaluate("({ret:Object.keys(NX.packs.TYPES).some(k=>NX.packs.poolOf(k).some(c=>c.retired)), nexo:NX.catalog.collections().filter(c=>c.group==='nexo').map(c=>c.cards.length), photo:NX.packs.price('historico'), shop:document.querySelectorAll('[data-buy=\"historico\"]').length})")
     check('Sobres: sin imágenes retiradas; 13 colecciones NEXO de 10; Fotografía ya no se vende', not q['ret'] and q['nexo'] == [10] * 13 and q['photo'] is None, q)
+    cap = await pg.evaluate("(async()=>{const c=NX.catalog.byId.get('a:europa-06.jpg'); return [await NX.catalog.maxPieces(c.src), (await NX.game.make({n:6000,src:c.src})).n, NX.profile.starTargets(c.id)]})()")
+    check('Imágenes de 768×512: como mucho 500 piezas (también si se piden 6000) y estrellas a 100/200/500', cap[0] == 500 and cap[1] <= 520 and cap[2] == [100, 200, 500], cap)
     check('Cartas sin errores', not pg.errs, pg.errs[:3])
     await pg.context.close()
 

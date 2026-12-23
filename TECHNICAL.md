@@ -264,3 +264,8 @@ A la mecánica de las enredaderas se le suma una dificultad: cada cierto tiempo 
 - 13 colecciones de 10 (`C.NEXO_COLLS`): Japón de otro tiempo, Animales en el agua, Moda de todas las épocas, Europa de otra época, Pueblos encantados, Sabores del mundo, Misterios victorianos, Civilizaciones perdidas, Exploradores del cosmos, Animales en la ciudad, Lugares olvidados, Nostalgia de los 80 y Secretos del océano.
 - Cada colección es un solo archivo `assets/art/col-<id>.jpg` (2 columnas × 5 filas, 8 px de margen con el borde repetido para que el recorte no tome píxeles vecinos). La carta guarda su id de siempre (`a:<id>-NN.jpg`) y su `src` es `{ t: 'art', id: 'col-<id>.jpg', crop: [x, y, w, h] }`. `C.aspect`, las miniaturas y la vista ampliada respetan el recorte. Así el artefacto de Claude (máximo 512 archivos) admite 100 imágenes más con 10 archivos.
 - El portal destacado rota por las 13 colecciones cada 14 días.
+
+## Tamaño máximo según la resolución
+
+- `C.capFor(w, h)`: el tamaño de puzle más grande con al menos 20×20 píxeles de imagen original por pieza (768×512 → 500; 1024×768 → 1000; 1536×1024 → 3000; unos 2,4 Mpx → 6000). El modo libre tacha los tamaños que no caben y explica el tope; `G.make` lo aplica siempre (también a fotos propias).
+- Las estrellas de dominio se adaptan: con tope 500 son 100, 200 y 500 (`starTargets`).

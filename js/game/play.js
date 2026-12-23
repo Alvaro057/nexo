@@ -21,7 +21,8 @@
   G.sizeFor = (cols, rows) => { const n = cols * rows, min = n > 3500 ? 34 : n > 1500 ? 40 : 46; return NX.clamp(Math.floor(Math.min(2600 / cols, 1950 / rows)), min, 300); };
   /* Construye una configuración completa a partir de una petición sencilla */
   G.make = async function (req) {
-    const n = req.n || 50;
+    // nunca más piezas de las que la resolución de la imagen aguanta nítidas
+    let n = req.n || 50; if (req.src && req.src.t !== 'proc' && n > 12) { const cap = await NX.catalog.maxPieces(req.src); if (n > cap) n = cap; }
     let aspect = req.aspect;
     if (!aspect && req.src && req.src.t !== 'proc' && req.src.t !== 'upload') { try { aspect = await NX.catalog.aspect(req.src); } catch (e) { aspect = 4 / 3; } }
     if (!aspect) aspect = 4 / 3;
@@ -436,7 +437,7 @@
     let galRow = '';
     if (res && res.card && NX.profile.get().cards[res.card.id] && NX.profile.get().cards[res.card.id].restored) {
       const cid = res.card.id, st = res.card.stars || [0, 0], hungAt = res.card.first ? NX.profile.hangFree(cid) : NX.profile.where(cid);
-      galRow = `<div class="dn-gal" style="--i:${chips.length + 2}">${NX.screens.starsHTML(cid, true)}<div class="sp"><b>${st[1] > st[0] ? esc(L({ es: '¡Nueva estrella de dominio!', en: 'New mastery star!' })) : esc(L({ es: 'Dominio de esta carta', en: 'Mastery of this card' }))}</b><small>${hungAt ? esc(L({ es: 'Colgado en tu galería · ', en: 'Hanging in your gallery · ' }) + NX.screens.roomName(hungAt[0])) : esc(L({ es: 'Está en el almacén de tu galería', en: 'It is in your gallery storage' }))}${st[1] < 3 ? ' · ' + esc(L({ es: `siguiente ★ a ${NX.profile.STAR_AT[st[1]]} piezas`, en: `next ★ at ${NX.profile.STAR_AT[st[1]]} pieces` })) : ''}</small></div><button class="btn sm" id="dGal">${esc(L({ es: 'Ver en tu galería', en: 'See in your gallery' }))}</button></div>`;
+      galRow = `<div class="dn-gal" style="--i:${chips.length + 2}">${NX.screens.starsHTML(cid, true)}<div class="sp"><b>${st[1] > st[0] ? esc(L({ es: '¡Nueva estrella de dominio!', en: 'New mastery star!' })) : esc(L({ es: 'Dominio de esta carta', en: 'Mastery of this card' }))}</b><small>${hungAt ? esc(L({ es: 'Colgado en tu galería · ', en: 'Hanging in your gallery · ' }) + NX.screens.roomName(hungAt[0])) : esc(L({ es: 'Está en el almacén de tu galería', en: 'It is in your gallery storage' }))}${st[1] < 3 ? ' · ' + esc(L({ es: `siguiente ★ a ${NX.profile.starTargets(cid)[st[1]]} piezas`, en: `next ★ at ${NX.profile.starTargets(cid)[st[1]]} pieces` })) : ''}</small></div><button class="btn sm" id="dGal">${esc(L({ es: 'Ver en tu galería', en: 'See in your gallery' }))}</button></div>`;
     }
     const li = NX.profile.levelInfo(), gained = res ? res.xp : 0, from = Math.max(0, (li.cur - gained) / li.need), to = li.pct;
     const best = res && res.bonus.some((b) => /récord|record/i.test(L(b)));
