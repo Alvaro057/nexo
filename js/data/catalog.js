@@ -122,7 +122,19 @@
      mundo (insp). No salen en sobres ni se fabrican: se ganan restaurando fragmentos de su mundo. */
   C.isCampaign = (c) => !!(c && (c.story || c.insp));
   // fuera de sobres, fabricación y salas: campaña y desafío diario (la del diario, una vez ganada, sí se juega en libre y en salas)
-  C.isLocked = (c) => !!(c && (c.story || c.insp || c.daily));
+  /* títulos de catálogo de museo («Arai, from the series "Fifty-three Stations…," also known as…»): en el juego se muestra
+     el nombre de la obra; el título completo queda en la ficha (fullTitle) */
+  C.shortTitle = (t) => {
+    let x = String(t).trim();
+    x = x.replace(/,?\s+(from|part of) (the series |")[\s\S]*$/i, '').replace(/\.?\s+From '[^']*'.*$/, '').replace(/,\s+also known as[\s\S]*$/i, '');
+    x = x.replace(/\s*\((?:[^()]*)\)\s*$/, (m) => (x.length > 38 ? '' : m)).trim();
+    if (x.length > 58) { const cut = x.slice(0, 56); x = cut.slice(0, Math.max(cut.lastIndexOf(' '), 30)).replace(/[,;:.\s]+$/, '') + '…'; }
+    return x || String(t);
+  };
+  /* retiradas: imágenes que no dan buenos puzles (muy oscuras, casi en blanco, de poca resolución, con mucho papel
+     alrededor o muy alargadas). Ya no salen en sobres, diario ni supervivencia; quien las tenga las conserva. */
+  C.RETIRED = new Set(['acuarela-turner-2', 'renac-met-3', 'renac-met-4', 'surreal-grandville-1', 'surreal-grandville-3', 'grabado-dore-1', 'realista-church-1', 'realista-inness-1', 'realista-courbet-1', 'realista-courbet-2', 'cartel-mucha-2', 'navidad-currier-1', 'verano-playa-2', 'cuento-aic-2', 'cuento-hadas-3', 'cartel-cheret-1', 'minimal-nieve-1', 'grabado-aic-1', 'grabado-aic-2', 'grabado-durer3-1', 'surreal-bosch-1', 'p:naturaleza-2', 'p:naturaleza-3', 'p:naturaleza-4', 'p:naturaleza-5', 'p:monumento-5', 'p:monumento-7', 'p:monumento-8']);
+  C.isLocked = (c) => !!(c && (c.story || c.insp || c.daily || c.retired));
   C.canPlay = (c, own = (NX.profile && NX.profile.get().cards) || {}) => !!c && !C.isCampaign(c) && (!c.daily || !!own[c.id]);
   C.dailyFor = (day) => { const l = C.cards.filter((c) => c.daily); const i = Math.floor(Date.parse(day + 'T12:00:00Z') / 864e5) - 20809; return l.length ? l[((i % l.length) + l.length) % l.length] : null; };
   // fragmento (0–4) de su mundo que regala cada inspiración: se reparten por turnos, en orden de id
@@ -135,7 +147,7 @@
     const get = async (u) => { try { const r = await fetch(u); return r.ok ? await r.json() : {}; } catch (e) { return {}; } };
     const [lib, photos, msrc] = await Promise.all([get('assets/lib/library.json'), get('assets/photo/sources.json'), get('assets/museum/sources.json')]);
     const out = [];
-    const add = (c) => { if (C.byId.has(c.id)) return; out.push(c); C.byId.set(c.id, c); };
+    const add = (c) => { if (C.byId.has(c.id)) return; if (C.RETIRED.has(c.id)) c.retired = true; if (typeof c.title === 'string') { const sh = C.shortTitle(c.title); if (sh !== c.title) { c.fullTitle = c.title; c.title = sh; } } out.push(c); C.byId.set(c.id, c); };
     // campaña: la carta toma el nombre del puzle y su rareza
     const campaignOf = new Map();
     for (const w of NX.WORLDS) (C.CAMPAIGN[w.id] || []).forEach((ref, k) => campaignOf.set(ref, { w, p: w.puzzles[k] }));
@@ -149,6 +161,7 @@
     for (const [ev, list] of Object.entries(C.EVENT_ART)) if (EVENTS[ev] && EVENTS[ev].art !== false) for (const [file, title, rar] of list)
       add({ id: 'a:' + file, src: C.ref('a:' + file), title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar, event: ev, styles: ['fantastico'], coll: 'ev:' + ev, w: 1536, h: 1024 });
     // desafío diario
+    for (const [k, v] of Object.entries(C.NEXO_COLLS)) v.cards.forEach(([title, rar], i) => { const f = k + '-' + String(i + 1).padStart(2, '0') + '.jpg'; add({ id: 'a:' + f, src: C.ref('a:' + f), title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar, nexo: k, styles: [], coll: 'n:' + k, w: 1024, h: 768 }); });
     C.DAILY_ART.forEach(([title, rar], i) => { const f = 'diario-' + String(i + 1).padStart(2, '0') + '.jpg'; add({ id: 'a:' + f, src: C.ref('a:' + f), title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar, daily: true, styles: ['fantastico'], coll: 'daily', w: 1536, h: 1024 }); });
     // museo
     for (const m of NX.MUSEUM) {
@@ -180,18 +193,26 @@
     C.ready = true;
   };
 
+  /* Colecciones NEXO: ilustraciones originales por tema (assets/art/<id>-NN.jpg, 1024×768). Salen en los sobres. */
+  C.NEXO_COLLS = {
+    retro: { name: L('Japón de otro tiempo', 'Japan of another time'), cards: [[L('Kioto del mañana', 'Tomorrow’s Kyoto'), 3], [L('Estación del Fuji', 'Fuji Station'), 2], [L('Jardín en la azotea', 'Rooftop garden'), 1], [L('Puerto de otro tiempo', 'Harbour of another time'), 2], [L('Mercado de Osaka', 'Osaka market'), 4], [L('Monorraíl rural', 'Country monorail'), 1], [L('Tienda de vinilos', 'Record shop'), 0], [L('Observatorio del bosque', 'Forest observatory'), 2], [L('Cocina del futuro', 'Kitchen of the future'), 0], [L('Sapporo bajo la nieve', 'Sapporo under the snow'), 1]] },
+    agua: { name: L('Animales en el agua', 'Animals in the water'), cards: [[L('Macacos en aguas termales', 'Macaques in the hot springs'), 3], [L('Elefantes en el río', 'Elephants in the river'), 2], [L('Nutrias del bosque', 'Forest otters'), 1], [L('Capibaras en el estanque', 'Capybaras in the pond'), 4], [L('Flamencos en la laguna', 'Flamingos in the lagoon'), 0], [L('Oso en el arroyo', 'Bear in the stream'), 2], [L('Zorros en el bosque', 'Foxes in the forest'), 1], [L('Perros en la costa', 'Dogs on the shore'), 0], [L('Patos en el jardín', 'Ducks in the garden'), 0], [L('Pandas rojos en el bambú', 'Red pandas in the bamboo'), 1]] },
+    moda: { name: L('Moda de todas las épocas', 'Fashion through the ages'), cards: [[L('Atelier de los años 20', '1920s atelier'), 3], [L('París, años 60', 'Paris in the sixties'), 2], [L('Moda urbana japonesa', 'Japanese street fashion'), 1], [L('Taller renacentista', 'Renaissance workshop'), 4], [L('Colección de otoño', 'Autumn collection'), 1], [L('Verano bohemio', 'Bohemian summer'), 2], [L('Atelier sostenible', 'Sustainable atelier'), 0], [L('Accesorios vintage', 'Vintage accessories'), 0], [L('Moda de invierno', 'Winter fashion'), 1], [L('Tejidos del mundo', 'Textiles of the world'), 0]] },
+  };
   /* Colecciones del álbum */
   C.collections = function () {
     const list = [];
     // cada mundo: sus ilustraciones propias; aparte, las obras y fotos reales que lo inspiraron
     for (const w of NX.WORLDS) list.push({ id: 'w:' + w.id, group: 'world', name: w.name, cards: C.cards.filter((c) => c.world === w.id && c.id.startsWith('a:')) });
     for (const w of NX.WORLDS) list.push({ id: 'i:' + w.id, group: 'inspo', name: w.name, cards: C.cards.filter((c) => c.world === w.id && !c.id.startsWith('a:') && !c.museum) });
+    for (const [k, v] of Object.entries(C.NEXO_COLLS)) list.push({ id: 'n:' + k, group: 'nexo', name: v.name, cards: C.cards.filter((c) => c.nexo === k) });
     list.push({ id: 'diario', group: 'daily', name: L('Desafío diario', 'Daily challenge'), cards: C.cards.filter((c) => c.daily) });
     list.push({ id: 'museo', group: 'museum', name: L('Museo del Multiverso', 'Museum of the Multiverse'), cards: C.cards.filter((c) => c.museum) });
     for (const s of NX.styles.LIST) list.push({ id: 's:' + s.id, group: 'style', name: { es: s.es, en: s.en }, cards: C.cards.filter((c) => c.styles && c.styles.includes(s.id)) });
     // solo el evento de la temporada, o los pasados de los que ya tienes alguna carta
     const own = (NX.profile && NX.profile.get().cards) || {}, live = C.activeEvent();
     for (const [id, e] of Object.entries(EVENTS)) { const cards = C.cards.filter((c) => c.event === id); if (id === live || cards.some((c) => own[c.id])) list.push({ id: 'ev:' + id, group: 'event', name: e.name, cards }); }
+    for (const c of list) c.cards = c.cards.filter((x) => !x.retired || own[x.id]);
     return list.filter((c) => c.cards.length);
   };
   C.name = (c) => NX.L(c.title);

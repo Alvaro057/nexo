@@ -12,6 +12,7 @@
     const def = ui.screens[id]; if (!def) return;
     if (ui._going) { ui._next = [id, arg, { ...opts, instant: true }]; return; } ui._going = true;
     const swap = async () => {
+      if (ui.cur !== id && NX.story && NX.story.closeDialogue) NX.story.closeDialogue(); // una conversación no sigue en la pantalla siguiente
       if (ui.cur && ui.screens[ui.cur] && ui.screens[ui.cur].leave) try { ui.screens[ui.cur].leave(); } catch (e) { console.error(e); }
       const el = $('#v-' + id);
       const same = ui.cur === id && el.classList.contains('on') && opts.instant, keep = same ? el.scrollTop : 0;
@@ -163,10 +164,10 @@
   ui.cardHTML = function (c, opts = {}) {
     const P = NX.profile.get(), own = P.cards[c.id], sil = opts.sil != null ? opts.sil : !own;
     const tag = opts.button ? 'button' : 'div';
-    const coll = c.world ? NX.L(NX.world(c.world).name) : c.museum ? NX.L({ es: 'Museo', en: 'Museum' }) : c.styles && c.styles[0] ? NX.L(NX.styles.byId(c.styles[0]) || "") : '';
+    const coll = c.nexo && NX.catalog.NEXO_COLLS[c.nexo] ? NX.L(NX.catalog.NEXO_COLLS[c.nexo].name) : c.world ? NX.L(NX.world(c.world).name) : c.museum ? NX.L({ es: 'Museo', en: 'Museum' }) : c.styles && c.styles[0] ? NX.L(NX.styles.byId(c.styles[0]) || "") : '';
     return `<${tag} class="card r${c.rar} ${sil ? 'sil' : ''}" data-card="${esc(c.id)}" ${opts.button ? 'type="button"' : ''} aria-label="${esc(sil ? NX.t('album.unknown') : NX.L(c.title))}">
       <div class="art" data-thumb="${esc(c.id)}"></div>
-      <div class="cn">${sil ? '· · ·' : esc(NX.L(c.title))}</div>
+      <div class="cn">${sil ? esc(NX.t('r' + c.rar)) : esc(NX.L(c.title))}</div>
       <div class="cm"><span>${esc(coll)}</span><i class="gem" title="${esc(NX.t('r' + c.rar))}"></i></div>
       ${own && own.n > 1 && !opts.noCount ? `<span class="own">×${own.n}</span>` : ''}
     </${tag}>`;

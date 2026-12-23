@@ -344,9 +344,9 @@
         },
         tick(t) {
           const dt = Math.min(0.05, (t - last) / 1000); last = t;
+          // en pausa (solo: botón de pausa, menú, otra ventana, pestaña oculta) todo se congela, también los relojes
+          if (SV.running() && SV.paused && SV.paused()) { const ms = dt * 1000; next += ms; for (const f of foes) { f.born += ms; if (f.atk) f.atk += ms; } return true; }
           if (!SV.running() || e.completedLock) return foes.length > 0;
-          // en pausa (solo: menú, otra ventana, pestaña oculta) todo se congela, también los relojes
-          if (SV.paused && SV.paused()) { const ms = dt * 1000; next += ms; for (const f of foes) { f.born += ms; if (f.atk) f.atk += ms; } return true; }
           const alive = foes.filter((f) => !f.dead);
           if (!SV.scripted() && t >= next && alive.length < P.cap) { spawn(); next = t + P.every * (0.7 + Math.random() * 0.6); }
           for (const f of foes) {

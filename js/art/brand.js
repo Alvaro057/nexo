@@ -235,7 +235,7 @@
 
   /* ---------- sobres ---------- */
   /* sobres pintados (assets/art/sobre-<tipo>.webp); el dibujo vectorial queda como respaldo */
-  const PACK_IMG = ['restaurador', 'mundos', 'artistico', 'historico', 'epico', 'legendario', 'temporada', 'misterioso'];
+  const PACK_IMG = ['nexo', 'restaurador', 'mundos', 'artistico', 'historico', 'epico', 'legendario', 'temporada', 'misterioso'];
   B.envelope = function (type) {
     // Obras Maestras usa el sello del templo-museo y Fotografía el del globo (viajes y paisajes)
     const img = { mundos: 'historico', historico: 'mundos' }[type] || type;

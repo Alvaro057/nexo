@@ -11,7 +11,7 @@
   S.state = () => st;
   S.running = () => !!(st && st.live && !st.dead);
   // solo: se congela con el menú abierto, un diálogo o la pestaña oculta (en sala no: los demás siguen)
-  S.paused = () => { if (!st || st.room || st.dead) return false; const m = document.getElementById('modal'); return document.hidden || !!(m && !m.classList.contains('hide')) || !!document.querySelector('.menuPop'); };
+  S.paused = () => { if (!st || st.room || st.dead) return false; if (st.userPaused) return true; const m = document.getElementById('modal'); return document.hidden || !!(m && !m.classList.contains('hide')) || !!document.querySelector('.menuPop'); };
   // durante el tutorial los enemigos los pone el guion, no el ritmo normal
   S.scripted = () => !!(st && st.tut && st.tut.step < 9);
   S.blockPick = () => !!(st && st.tut && st.tut.step === 1);
@@ -146,7 +146,29 @@
     setTimeout(() => results(res), 700);
   }
   let hudT = 0;
-  S.abort = function () { st = null; clearInterval(hudT); clearInterval(beat); beat = 0; ['survHud', 'survCoach'].forEach((id) => { const h = document.getElementById(id); if (h) h.remove(); }); document.querySelectorAll('.surv-wave,.surv-intro').forEach((x) => x.remove()); };
+  /* pausa manual (solo en solitario): botón del marcador, tecla P o Esc */
+  S.pause = function (on = true) {
+    if (!st || st.room || st.dead || !st.live) return;
+    st.userPaused = !!on; NX.game.lockBoard(!!on || !!(st.tut && st.tut.step === 3));
+    let o = document.getElementById('survPause');
+    if (on) {
+      if (!o) { o = document.createElement('div'); o.id = 'survPause'; document.getElementById('play').appendChild(o); }
+      o.innerHTML = `<div class="sp-box glass" role="dialog" aria-modal="true" aria-labelledby="spT"><small>${L({ es: 'Supervivencia', en: 'Survival' })} · ${L({ es: 'Oleada ', en: 'Wave ' })}${st.wave}</small><h2 id="spT">${L({ es: 'En pausa', en: 'Paused' })}</h2>
+        <p class="muted">♥ ${Math.ceil(st.hp)} · ☠ ${st.kills}</p>
+        <div class="sp-acts"><button class="btn pri" id="spGo">${L({ es: 'Continuar', en: 'Resume' })}</button><button class="btn" id="spHelp">${L({ es: 'Cómo se juega', en: 'How to play' })}</button><button class="btn" id="spOut">${L({ es: 'Rendirse y salir', en: 'Give up and leave' })}</button></div>
+        <small class="muted">${L({ es: 'Tecla P o Esc para seguir', en: 'Press P or Esc to resume' })}</small></div>`;
+      o.querySelector('#spGo').onclick = () => S.pause(false);
+      o.querySelector('#spOut').onclick = () => { S.pause(false); die(); };
+      o.querySelector('#spHelp').onclick = () => { o.querySelector('.sp-box').innerHTML = `<h2>${L({ es: 'Cómo se juega', en: 'How to play' })}</h2><ul class="sp-help"><li>${L({ es: '<b>Toca</b> las sombras para destruirlas (los brutos aguantan 3 toques).', en: '<b>Tap</b> shadows to destroy them (brutes take 3 taps).' })}</li><li>${L({ es: 'Cada <b>unión de piezas</b> lanza una onda que daña a las cercanas.', en: 'Every <b>piece join</b> sends out a wave that hurts nearby shadows.' })}</li><li>${L({ es: 'Las <b>flechas</b> del borde señalan las que vienen de fuera de la vista.', en: '<b>Arrows</b> on the edge point to those coming from off-screen.' })}</li><li>${L({ es: 'Si un <b>ladrón</b> se lleva una pieza, tócalo para que la suelte.', en: 'If a <b>thief</b> takes a piece, tap it to make it drop it.' })}</li><li>${L({ es: 'Terminar el puzle te cura <b>+15 ♥</b>.', en: 'Finishing the puzzle heals <b>+15 ♥</b>.' })}</li></ul><div class="sp-acts"><button class="btn pri" id="spGo2">${L({ es: 'Continuar', en: 'Resume' })}</button></div>`; o.querySelector('#spGo2').onclick = () => S.pause(false); };
+      setTimeout(() => { const b = o.querySelector('#spGo'); if (b) b.focus(); }, 30);
+    } else if (o) o.remove();
+    hud();
+  };
+  document.addEventListener('keydown', (e) => {
+    if (!st || st.room || st.dead || !st.live || !NX.game.active || e.target.closest('input,textarea')) return;
+    if (e.key === 'p' || e.key === 'P' || (e.key === 'Escape' && st.userPaused)) { e.preventDefault(); e.stopPropagation(); S.pause(!st.userPaused); }
+  }, true);
+  S.abort = function () { const o = document.getElementById('survPause'); if (o) o.remove(); st = null; clearInterval(hudT); clearInterval(beat); beat = 0; ['survHud', 'survCoach'].forEach((id) => { const h = document.getElementById(id); if (h) h.remove(); }); document.querySelectorAll('.surv-wave,.surv-intro').forEach((x) => x.remove()); };
   // latido con poca vida
   let beat = 0;
   function heartbeat() {
@@ -158,8 +180,9 @@
   function hud() {
     const play = document.getElementById('play'); if (!play || !st) return;
     let h = document.getElementById('survHud');
-    if (!h) { h = document.createElement('div'); h.id = 'survHud'; h.innerHTML = '<div class="sv-hp"><i></i><u></u><b></b></div><span class="sv-w"></span><span class="sv-k"></span><span class="sv-c" aria-live="polite"></span><span class="sv-p"></span><div id="survHurt"></div>'; play.appendChild(h); }
-    h.querySelector('.sv-p').textContent = S.paused() && S.running() ? L({ es: 'En pausa', en: 'Paused' }) : '';
+    if (!h) { h = document.createElement('div'); h.id = 'survHud'; h.innerHTML = '<div class="sv-hp"><i></i><u></u><b></b></div><span class="sv-w"></span><span class="sv-k"></span><span class="sv-c" aria-live="polite"></span><span class="sv-p"></span><button class="sv-pause" type="button"></button><div id="survHurt"></div>'; play.appendChild(h); h.querySelector('.sv-pause').onclick = () => S.pause(!(st && st.userPaused)); }
+    h.querySelector('.sv-p').textContent = S.paused() && S.running() && !st.userPaused ? L({ es: 'En pausa', en: 'Paused' }) : '';
+    const pb = h.querySelector('.sv-pause'); pb.hidden = !!st.room || st.dead || !st.live; pb.innerHTML = st.userPaused ? '▶' : '❚❚'; pb.setAttribute('aria-label', st.userPaused ? L({ es: 'Continuar', en: 'Resume' }) : L({ es: 'Pausa (P)', en: 'Pause (P)' })); pb.title = pb.getAttribute('aria-label');
     heartbeat();
     h.querySelector('.sv-hp u').style.width = st.hp + '%'; h.querySelector('.sv-hp').classList.toggle('low', st.hp <= 30);
     h.querySelector('.sv-hp b').textContent = '♥ ' + Math.ceil(st.hp);

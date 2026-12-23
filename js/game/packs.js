@@ -13,7 +13,7 @@
   /* Cada sobre tiene UN propósito: o un tema (qué tipo de imagen da) o una rareza (qué calidad garantiza).
      Las claves internas se mantienen para no romper los sobres guardados de partidas anteriores. */
   const isPhoto = (c) => /^p:/.test(c.id);
-  const isStyle = (c) => !c.museum && !isPhoto(c) && !c.event;
+  const isStyle = (c) => !c.museum && !isPhoto(c) && !c.event && !c.nexo;
   const TYPES = {
     // --- por tema ---
     restaurador: { group: 'tema', name: L('Sobre Básico', 'Basic Pack'), tagline: L('Un poco de todo. El más barato para empezar el álbum.', 'A bit of everything. The cheapest way to start your album.'),
@@ -23,7 +23,9 @@
     artistico: { group: 'tema', name: L('Sobre de Estilos', 'Styles Pack'), tagline: L('Ilustraciones de las 18 colecciones de estilo: acuarela, ukiyo-e, art nouveau…', 'Illustrations from the 18 style collections: watercolour, ukiyo-e, art nouveau…'),
       theme: L('Ilustraciones por estilo', 'Illustrations by style'), guarantee: null, n: 4, odds: [45, 30, 17, 6, 1.6, 0.4], pool: isStyle, coins: 220 },
     historico: { group: 'tema', name: L('Sobre de Fotografía', 'Photography Pack'), tagline: L('Fotografías reales de otra época: ciudades, paisajes y viajes.', 'Real photographs from another era: cities, landscapes and travels.'),
-      theme: L('Fotografías históricas', 'Historic photographs'), guarantee: null, n: 3, odds: [40, 30, 18, 9, 2.4, 0.6], pool: isPhoto, coins: 200 },
+      theme: L('Fotografías históricas', 'Historic photographs'), guarantee: null, n: 3, odds: [40, 30, 18, 9, 2.4, 0.6], pool: (c) => isPhoto(c) || !!c.museum, coins: 200, hidden: true },
+    nexo: { group: 'tema', name: L('Sobre de Colecciones NEXO', 'NEXO Collections Pack'), tagline: L('Ilustraciones originales: Japón de otro tiempo, animales en el agua y moda de todas las épocas.', 'Original illustrations: Japan of another time, animals in the water and fashion through the ages.'),
+      theme: L('Colecciones NEXO', 'NEXO collections'), guarantee: null, n: 3, odds: [45, 30, 17, 6, 1.6, 0.4], pool: (c) => !!c.nexo, coins: 240 },
     // --- por rareza (cualquier tema) ---
     epico: { group: 'rareza', name: L('Sobre Épico', 'Epic Pack'), tagline: L('Para mejorar tu álbum: nada de cartas comunes.', 'To upgrade your album: no common cards.'),
       theme: L('Cualquier tema', 'Any theme'), guarantee: L('Todas raras o mejor · 1 épica', 'All rare or better · 1 epic'), n: 3, odds: [0, 0, 70, 24, 5, 1], pool: (c) => !c.event, min: 3, minAll: 2, shards: 220 },
@@ -83,7 +85,7 @@
   const api = (NX.packs = {
     TYPES, GROUPS, poolOf, DUST, CRAFT, PITY_EPIC, PITY_LEGEND, draw, // draw: solo sorteo, sin abrir ni guardar (pruebas)
     count: (t) => NX.profile.get().packs[t] || 0,
-    price(t) { const T = TYPES[t]; if (T.needsEvent && !NX.catalog.activeEvent()) return null; return T.coins ? { coins: T.coins } : T.shards ? { shards: T.shards } : null; },
+    price(t) { const T = TYPES[t]; if (T.hidden) return null; if (T.needsEvent && !NX.catalog.activeEvent()) return null; return T.coins ? { coins: T.coins } : T.shards ? { shards: T.shards } : null; },
     canBuy(t) { const p = api.price(t), P = NX.profile.get(); if (!p) return false; return p.coins ? P.coins >= p.coins : P.shards >= p.shards; },
     buy(t) {
       const p = api.price(t), P = NX.profile.get(); if (!p || !api.canBuy(t)) return false;

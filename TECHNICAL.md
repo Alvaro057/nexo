@@ -241,3 +241,11 @@ A la mecánica de las enredaderas se le suma una dificultad: cada cierto tiempo 
 
 - Desafío diario con cuenta atrás, tamaño y modificadores del día (`dailyParams`), racha y clasificación; misiones con su renovación (medianoche y lunes) y logros filtrables. La primera visita abre «Cómo funciona» (`P.tutorial.seen.chal`).
 - Pruebas: grupos `cards`, `chal`, `museum` (tu galería) y `surv` (con el tutorial y la pausa).
+
+## Repaso de pulido (diciembre)
+
+- Colecciones NEXO (`C.NEXO_COLLS`, `assets/art/{retro,agua,moda}-NN.jpg`, 1024×768) con el Sobre de Colecciones NEXO (`nexo`, sobre `sobre-nexo.webp`).
+- Imágenes retiradas (`C.RETIRED`): no dan buenos puzles (oscuras, casi en blanco, poca resolución, mucho papel o muy alargadas). `isLocked` las trata como bloqueadas: no salen en sobres, diario ni supervivencia; quien las tenga las conserva y las juega. El Sobre de Fotografía ya no se vende (`hidden`); los que ya tengas se abren con fotos y obras del museo.
+- Títulos de catálogo de museo acortados en el juego (`C.shortTitle`); el título completo sale en la ficha (`fullTitle`).
+- Supervivencia en solitario: botón de pausa en el marcador, tecla P (o Esc para seguir), menú de pausa con «Cómo se juega» y «Rendirse».
+- Interfaz: una conversación se cierra al cambiar de pantalla; avisos de logros a la derecha (no tapan títulos); resultado sin la barra de la pantalla anterior; siluetas del álbum con la ilustración en sombra y su rareza; «Nuevo» del menú sin tapar iconos; tienda en rejilla; en móvil, el resultado no queda bajo la barra y los avisos no tapan los botones de la partida.

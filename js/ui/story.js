@@ -68,6 +68,8 @@
      pantalla (su corte queda oculto tras el cuadro de texto), los demás de la escena se quedan en penumbra,
      y el texto se escribe letra a letra en un cuadro ancho con su nombre en una placa. */
   const PJ_OK = (id) => NX.brand.PJ && NX.brand.PJ.includes(id);
+  let closeCur = null;
+  S.closeDialogue = () => { if (closeCur) closeCur(); };
   S.dialogue = function (lines) {
     return new Promise((resolve) => {
       if (!lines || !lines.length) return resolve();
@@ -80,7 +82,7 @@
       el.innerHTML = `<div class="vn-dim"></div>${cast.map((id) => `<div class="vn-pj ${side(id)}" data-pj="${id}"><img src="assets/art/pj-${id}.webp" alt="" draggable="false"></div>`).join('')}
         <div class="vn-box"><div class="vn-name"><b></b><span></span></div><p></p><span class="vn-more">▸</span><span class="vn-count"></span><button class="btn sm vn-skip" data-skip>${NX.t('skip')}</button></div>`;
       const box = el.querySelector('.vn-box'), p = box.querySelector('p');
-      const done = () => { clearInterval(typing); el.classList.remove('on'); window.removeEventListener('keydown', key); el.onclick = null; setTimeout(() => { if (!el.classList.contains('on')) el.innerHTML = ''; resolve(); }, 320); };
+      const done = () => { closeCur = null; clearInterval(typing); el.classList.remove('on'); window.removeEventListener('keydown', key); el.onclick = null; setTimeout(() => { if (!el.classList.contains('on')) el.innerHTML = ''; resolve(); }, 320); };
       const key = (e) => { if (e.key === 'Escape') done(); else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); adv(); } };
       function show() {
         const [who, text] = lines[i], ch = NX.CHARS[who] || { name: { es: who, en: who }, role: { es: '', en: '' }, p: {} };
@@ -105,7 +107,7 @@
         NX.audio.play('ui'); show();
       }
       el.querySelector('[data-skip]').onclick = (e) => { e.stopPropagation(); done(); };
-      el.onclick = adv; window.addEventListener('keydown', key);
+      el.onclick = adv; window.addEventListener('keydown', key); closeCur = done;
       show();
       requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
     });

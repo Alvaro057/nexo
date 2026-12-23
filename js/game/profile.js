@@ -135,7 +135,7 @@
     ['world6', L('Medio multiverso', 'Half the multiverse'), L('Restaura seis mundos.', 'Restore six worlds.'), (p) => NX.WORLDS.filter((w) => (p.campaign[w.id] || {}).restored).length >= 6, { shards: 300, packs: { legendario: 1 } }],
     ['world12', L('El multiverso respira', 'The multiverse breathes'), L('Completa la campaña.', 'Complete the campaign.'), (p) => !!(p.campaign.vacio || {}).restored, { shards: 1000, packs: { legendario: 2 } }],
     ['secrets', L('Buscador de secretos', 'Secret seeker'), L('Encuentra 6 secretos.', 'Find 6 secrets.'), (p) => NX.WORLDS.filter((w) => (p.campaign[w.id] || {}).secret).length >= 6, { shards: 200 }],
-    ['museum3', L('Restaurador de museo', 'Museum restorer'), L('Restaura 3 obras del museo.', 'Restore 3 museum works.'), (p) => Object.keys(p.museum).length >= 3, { packs: { historico: 1 } }],
+    ['museum3', L('Restaurador de museo', 'Museum restorer'), L('Restaura 3 obras del museo.', 'Restore 3 museum works.'), (p) => Object.keys(p.museum).length >= 3, { packs: { nexo: 1 } }],
     ['museum14', L('Mecenas', 'Patron'), L('Restaura todas las obras del museo.', 'Restore every museum work.'), (p) => Object.keys(p.museum).length >= 14, { title: 'title:mecenas', shards: 500 }],
     ['cards25', L('Álbum en marcha', 'Album underway'), L('Consigue 25 ilustraciones.', 'Collect 25 illustrations.'), (p) => Object.keys(p.cards).length >= 25, { packs: { artistico: 1 } }],
     ['cards100', L('Coleccionista', 'Collector'), L('Consigue 100 ilustraciones.', 'Collect 100 illustrations.'), (p) => Object.keys(p.cards).length >= 100, { title: 'title:coleccionista', packs: { legendario: 1 } }],
