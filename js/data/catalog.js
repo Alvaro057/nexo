@@ -163,6 +163,7 @@
       add({ id: 'a:' + file, src: C.ref('a:' + file), title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar, event: ev, styles: ['fantastico'], coll: 'ev:' + ev, w: 1536, h: 1024 });
     // desafío diario
     for (const [k, v] of Object.entries(C.NEXO_COLLS)) v.cards.forEach(([title, rar], i) => { const f = k + '-' + String(i + 1).padStart(2, '0') + '.jpg', crop = [(i % 2) * (v.w + 16) + 8, Math.floor(i / 2) * (v.h + 16) + 8, v.w, v.h]; if (v.retired) C.RETIRED.add('a:' + f); add({ id: 'a:' + f, src: { t: 'art', id: 'col-' + k + '.jpg', crop }, title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar, nexo: k, hd: f, styles: [], coll: 'n:' + k, w: v.w, h: v.h }); });
+    C.VISTAS.forEach(([wd, title, rar], i) => { const f = 'vista-' + String(i + 1).padStart(2, '0') + '.jpg', crop = [(i % 2) * 784 + 8, Math.floor(i / 2) * 528 + 8, 768, 512]; add({ id: 'a:' + f, src: { t: 'art', id: 'col-vistas.jpg', crop }, title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar, vista: wd, hd: f, styles: [], coll: 'v:' + wd, w: 768, h: 512 }); });
     C.DAILY_ART.forEach(([title, rar], i) => { const f = 'diario-' + String(i + 1).padStart(2, '0') + '.jpg'; add({ id: 'a:' + f, src: C.ref('a:' + f), title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar, daily: true, styles: ['fantastico'], coll: 'daily', w: 1536, h: 1024 }); });
     // museo
     for (const m of NX.MUSEUM) {
@@ -212,8 +213,23 @@
     olvido: { world: 'vacio', name: L('Lo que borró el Vacío', 'What the Void erased'), w: 768, h: 512, cards: [[L('Estación olvidada', 'Forgotten station'), 2], [L('Invernadero reclamado', 'Reclaimed greenhouse'), 3], [L('Molino del arroyo', 'Mill by the stream'), 0], [L('Teatro desierto', 'Deserted theatre'), 1], [L('Parque de atracciones', 'Amusement park'), 4], [L('Aldea abandonada', 'Abandoned village'), 0], [L('Biblioteca entre hiedra', 'Library under ivy'), 2], [L('Fábrica reclamada', 'Reclaimed factory'), 1], [L('Casa del farero', 'Lighthouse keeper’s house'), 1], [L('Depósito de trenes', 'Train depot'), 0]] },
     ochenta: { retired: true, name: L('Nostalgia de los 80', '80s nostalgia'), w: 768, h: 512, cards: [[L('Videoclub', 'Video rental shop'), 3], [L('Feria costera', 'Seaside fair'), 1], [L('Habitación ochentera', '80s bedroom'), 2], [L('Recreativos', 'Arcade'), 4], [L('Tienda de discos', 'Record store'), 1], [L('Calle de las afueras', 'Suburban street'), 0], [L('Cafetería vintage', 'Vintage diner'), 0], [L('Piscina de verano', 'Summer pool'), 1], [L('Taller de electrónica', 'Electronics workshop'), 2], [L('Centro comercial', 'Shopping mall'), 0]] },
     planetas: { world: 'cosmos', name: L('Planetas imposibles', 'Impossible planets'), w: 768, h: 512, cards: [[L('Cañón de cuarzo', 'Quartz canyon'), 0], [L('El mar que cae', 'The falling sea'), 0], [L('Bosque bajo los anillos', 'Forest beneath the rings'), 0], [L('Orilla de la nebulosa', 'Nebula shore'), 0], [L('Arroyo de flores de cristal', 'Stream of crystal flowers'), 1], [L('Terrazas sobre las nubes', 'Terraces above the clouds'), 1], [L('El continente invertido', 'The upside-down continent'), 2], [L('Luna de hielo y aurora', 'Moon of ice and aurora'), 2], [L('Archipiélago de esferas', 'Archipelago of spheres'), 3], [L('Mundos en burbuja', 'Bubble worlds'), 4]] },
+    islas: { world: 'vacio', name: L('Islas del Vacío', 'Islands of the Void'), w: 768, h: 512, cards: [[L('Huerto al borde', 'The orchard on the edge'), 0], [L('La casa que resiste', 'The house that holds on'), 0], [L('Muelle de los naufragios', 'Dock of shipwrecks'), 0], [L('Molino entre fragmentos', 'Mill among fragments'), 0], [L('Puente del mercado', 'Market bridge'), 1], [L('Jardín de vidrieras rotas', 'Garden of broken glass'), 1], [L('Puerto suspendido', 'The suspended harbour'), 2], [L('Estación del último tranvía', 'The last tram station'), 2], [L('Ciudad cosida con luz', 'City stitched with light'), 3], [L('Archipiélago al amanecer', 'Archipelago at dawn'), 4]] },
     oceano: { world: 'abismo', name: L('Secretos del Abismo', 'Secrets of the Abyss'), w: 768, h: 512, cards: [[L('Ruinas sumergidas', 'Sunken ruins'), 3], [L('Tortuga marina', 'Sea turtle'), 1], [L('Bosque de algas', 'Kelp forest'), 0], [L('Naufragio', 'Shipwreck'), 2], [L('Pulpo del arrecife', 'Reef octopus'), 1], [L('Ballena', 'Whale'), 4], [L('Caverna submarina', 'Underwater cavern'), 2], [L('Charcas de marea', 'Tide pools'), 0], [L('Abismo', 'The abyss'), 1], [L('Delfines', 'Dolphins'), 0]] },
   };
+  /* Vistas de los mundos: ilustraciones sueltas de cada mundo, todas en un atlas (assets/art/col-vistas.jpg, mismo formato
+     que las colecciones). Cuando un mundo junte 10 que vayan juntas, pasan a ser una colección NEXO. [mundo, título, rareza] */
+  C.VISTAS = [
+    ['abismo', L('Ciudad de las cúpulas', 'City of domes'), 4],
+    ['akharet', L('La puerta del río', 'The river gate'), 3], ['akharet', L('Cascadas del río dorado', 'Falls of the golden river'), 4],
+    ['cronopolis', L('Corazón de engranajes', 'Heart of gears'), 4],
+    ['eldoria', L('Valle de las cascadas', 'Valley of waterfalls'), 2], ['eldoria', L('Fortaleza del acantilado', 'Cliffside fortress'), 3], ['eldoria', L('Nido de dragones', 'Dragons’ nest'), 4],
+    ['frostheim', L('Aldea del fiordo', 'Fjord village'), 2], ['frostheim', L('Forja del glaciar', 'Glacier forge'), 3], ['frostheim', L('Salón de los gremios', 'Hall of the guilds'), 4],
+    ['galeria', L('Galería de marcos flotantes', 'Gallery of floating frames'), 2], ['galeria', L('Mirador de los mundos', 'Lookout of worlds'), 3], ['galeria', L('La escalinata infinita', 'The endless staircase'), 4],
+    ['neon', L('Pasarela bajo la lluvia', 'Walkway in the rain'), 2], ['neon', L('Autopistas del cielo', 'Sky highways'), 3], ['neon', L('Ciudad en espiral', 'Spiral city'), 4],
+    ['nocturnia', L('Mansión de la luna llena', 'Full moon manor'), 4],
+    ['santuario', L('El portal del Nexo', 'The Nexus portal'), 4],
+    ['sylvaria', L('El gran árbol aldea', 'The great village tree'), 4],
+  ];
   /* Premio por completar cada colección NEXO: un título, un marco para la galería (fr: colores del degradado)
      y un ambiente de sala (tint: color que tiñe la sala; glow: luz de los focos) */
   C.COLL_PRIZE = {
@@ -230,6 +246,7 @@
     olvido: { title: L('Guardián de lo olvidado', 'Keeper of the forgotten'), fr: ['#2a1e14', '#8a6a3a', '#7aa07a'], tint: '#5a7a4a', glow: '#d8f0c0' },
     ochenta: { title: L('Alma ochentera', '80s soul'), fr: ['#1a0a2a', '#ff4fb0', '#4fe8ff'], tint: '#c040c0', glow: '#ff9ef0' },
     planetas: { title: L('Cartógrafo de lo imposible', 'Cartographer of the impossible'), fr: ['#2a1438', '#e0a0c8', '#f8eaff'], tint: '#c080d0', glow: '#ffd8f4' },
+    islas: { title: L('Guardián de las islas', 'Keeper of the islands'), fr: ['#1e0a24', '#b070c8', '#ff9ee0'], tint: '#9050b0', glow: '#ffb8f0' },
     oceano: { title: L('Voz de las mareas', 'Voice of the tides'), fr: ['#061e30', '#2a7ab0', '#e8f4f8'], tint: '#2070a0', glow: '#b0e8ff' },
   };
   /* Colecciones del álbum */
@@ -239,6 +256,7 @@
     for (const w of NX.WORLDS) list.push({ id: 'w:' + w.id, group: 'world', name: w.name, cards: C.cards.filter((c) => c.world === w.id && c.id.startsWith('a:')) });
     for (const w of NX.WORLDS) list.push({ id: 'i:' + w.id, group: 'inspo', name: w.name, cards: C.cards.filter((c) => c.world === w.id && !c.id.startsWith('a:') && !c.museum) });
     for (const [k, v] of Object.entries(C.NEXO_COLLS)) list.push({ id: 'n:' + k, group: v.retired ? 'legacy' : 'nexo', world: v.world, name: v.name, cards: C.cards.filter((c) => c.nexo === k) });
+    for (const w of NX.WORLDS) list.push({ id: 'v:' + w.id, group: 'vista', world: w.id, name: { es: 'Vistas de ' + w.name.es, en: 'Views of ' + w.name.en }, cards: C.cards.filter((c) => c.vista === w.id) });
     list.push({ id: 'diario', group: 'daily', name: L('Desafío diario', 'Daily challenge'), cards: C.cards.filter((c) => c.daily) });
     list.push({ id: 'museo', group: 'museum', name: L('Museo del Multiverso', 'Museum of the Multiverse'), cards: C.cards.filter((c) => c.museum) });
     for (const s of NX.styles.LIST) list.push({ id: 's:' + s.id, group: 'style', name: { es: s.es, en: s.en }, cards: C.cards.filter((c) => c.styles && c.styles.includes(s.id)) });

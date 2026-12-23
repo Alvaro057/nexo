@@ -126,7 +126,7 @@
       if (arg) albumSel = arg;
       if (!albumSel || !cols.find((c) => c.id === albumSel)) albumSel = cols[0].id;
       const total = NX.catalog.cards.length, own = Object.keys(P.cards).filter((id) => NX.catalog.byId.has(id)).length;
-      const groups = [['world', L({ es: 'Mundos', en: 'Worlds' })], ['inspo', L({ es: 'Inspiraciones reales', en: 'Real-world inspirations' })], ['nexo', L({ es: 'Colecciones NEXO', en: 'NEXO collections' })], ['legacy', L({ es: 'Legado', en: 'Legacy' })], ['daily', L({ es: 'Desafío diario', en: 'Daily challenge' })], ['museum', L({ es: 'Museo', en: 'Museum' })], ['style', L({ es: 'Estilos artísticos', en: 'Art styles' })], ['event', t('chal.events')]];
+      const groups = [['world', L({ es: 'Mundos', en: 'Worlds' })], ['inspo', L({ es: 'Inspiraciones reales', en: 'Real-world inspirations' })], ['nexo', L({ es: 'Colecciones NEXO', en: 'NEXO collections' })], ['vista', L({ es: 'Vistas de los mundos', en: 'Views of the worlds' })], ['legacy', L({ es: 'Legado', en: 'Legacy' })], ['daily', L({ es: 'Desafío diario', en: 'Daily challenge' })], ['museum', L({ es: 'Museo', en: 'Museum' })], ['style', L({ es: 'Estilos artísticos', en: 'Art styles' })], ['event', t('chal.events')]];
       const cnt = (c) => c.cards.filter((x) => P.cards[x.id]).length;
       el.innerHTML = `<div class="wrap">${ui.top(t('album.title'), `${own} / ${total}`)}
         <div class="album"><nav class="toc orn">${groups.map(([g, name]) => `<h4>${esc(name.toUpperCase())}</h4>` + cols.filter((c) => c.group === g).map((c) => `<button class="${c.id === albumSel ? 'on' : ''}" data-col="${esc(c.id)}"><span>${esc(L(c.name))}</span><span class="muted">${cnt(c)}/${c.cards.length}</span></button>`).join('')).join('')}</nav>

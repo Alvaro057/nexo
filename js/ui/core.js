@@ -166,7 +166,7 @@
   ui.cardHTML = function (c, opts = {}) {
     const P = NX.profile.get(), own = P.cards[c.id], sil = opts.sil != null ? opts.sil : !own;
     const tag = opts.button ? 'button' : 'div';
-    const coll = c.nexo && NX.catalog.NEXO_COLLS[c.nexo] ? NX.L(NX.catalog.NEXO_COLLS[c.nexo].name) : c.world ? NX.L(NX.world(c.world).name) : c.museum ? NX.L({ es: 'Museo', en: 'Museum' }) : c.styles && c.styles[0] ? NX.L(NX.styles.byId(c.styles[0]) || "") : '';
+    const coll = c.nexo && NX.catalog.NEXO_COLLS[c.nexo] ? NX.L(NX.catalog.NEXO_COLLS[c.nexo].name) : c.vista ? NX.L(NX.world(c.vista).name) : c.world ? NX.L(NX.world(c.world).name) : c.museum ? NX.L({ es: 'Museo', en: 'Museum' }) : c.styles && c.styles[0] ? NX.L(NX.styles.byId(c.styles[0]) || "") : '';
     return `<${tag} class="card r${c.rar} ${sil ? 'sil' : ''}" data-card="${esc(c.id)}" ${opts.button ? 'type="button"' : ''} aria-label="${esc(sil ? NX.t('album.unknown') : NX.L(c.title))}">
       <div class="art" data-thumb="${esc(c.id)}"></div>
       <div class="cn">${sil ? esc(NX.t('r' + c.rar)) : esc(NX.L(c.title))}</div>
