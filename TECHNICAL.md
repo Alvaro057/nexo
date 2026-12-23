@@ -307,4 +307,5 @@ A la mecánica de las enredaderas se le suma una dificultad: cada cierto tiempo 
 ## Limpieza de colecciones (universo NEXO)
 - Retiradas (`retired: true` en `C.NEXO_COLLS`): retro, moda, europa, sabores, ciudad y ochenta, por mostrar lugares o épocas reales. Sus cartas entran en `C.RETIRED`: no salen en el Portal ni en sobres y no se fabrican. Quien las tiene las conserva en el grupo «Legado» del álbum (visible solo si tienes alguna), con su premio de colección.
 - Las 7 que quedan tienen mundo (`world`) y nombres sin referencias reales: Criaturas de los manantiales (Sylvaria), Aldeas de Eldoria, Misterios de Nocturnia, Reinos bajo la arena (Akharet), Exploradores del cosmos, Lo que borró el Vacío y Secretos del Abismo.
-- `FEATURED` del Portal: agua, victoria, pueblos, cosmos, civil, oceano y olvido. Las mesas y ambientes de las retiradas solo se ven si ya los tienes.
+- `FEATURED` del Portal: agua, planetas, victoria, pueblos, cosmos, civil, oceano y olvido. Las mesas y ambientes de las retiradas solo se ven si ya los tienes.
+- Nueva colección «Planetas imposibles» (`planetas`, mundo Cosmos): atlas `assets/art/col-planetas.jpg` y versiones HD `assets/hd/planetas-NN.jpg` (Real-ESRGAN ×4 y Lanczos a 2304×1536). Es la siguiente destacada del Portal.
