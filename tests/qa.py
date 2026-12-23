@@ -889,7 +889,26 @@ async def t_coll(b):
     check('Colecciones sin errores', not pg.errs, pg.errs[:3])
     await pg.context.close()
 
-GROUPS = dict(coll=t_coll, path=t_path, cards=t_cards, chal=t_chal, surv=t_surv, ipad=t_ipad, season=t_season, polish=t_polish, boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills, shop=t_shop, event=t_event)
+async def t_trade(b):
+    pg = await page(b)
+    r = await pg.evaluate("""(()=>{const G=NX.gacha, k=G.featured().key; let seq=0; const rnd=()=>{seq=(seq*9301+49297)%233280; return 0.5+seq/233280*0.49}; // nunca baja del 1,5 %
+      G.add(200); const out=[]; for(let i=0;i<5;i++){const o=G.pull('dest',10,rnd); out.push(o.ex)}
+      return {ex:out, cnt:G.exCount(k), own:NX.profile.get().owned.includes('table:ban-'+k), esq:G.esq()}})()""")
+    check('Mesa exclusiva segura en la tirada 50 del portal', r['ex'][4] and not any(r['ex'][:4]) and r['own'] and r['cnt'] == 50, r)
+    check('Las repetidas dejan esquirlas de portal', r['esq'] > 0, r)
+    t = await pg.evaluate("""(()=>{const G=NX.gacha,P=NX.profile.get(); P.gacha.esq=1000; const w=G.wishes(); const a=G.trade('wish'); const k2=G.FEATURED[G.FEATURED.length-1];
+      const fut=G.trade('table',k2); const F=G.featured(); const miss=F.cards.find(c=>!P.cards[c.id]); const c=miss?G.trade('card',miss.id):true;
+      return {a, w:G.wishes()-w, fut, c, esq:P.gacha.esq}})()""")
+    check('Intercambio: destello y carta que falta; una mesa de un portal que no ha salido no se vende', t['a'] and t['w'] == 1 and not t['fut'] and t['c'], t)
+    await pg.evaluate("NX.ui.go('packs','trade',{instant:true})"); await pg.wait_for_selector('.trade')
+    check('Pantalla de Intercambio con saldo, cartas y 13 mesas', await pg.evaluate("!!document.querySelector('.tr-bal') && document.querySelectorAll('[data-mesa^=\"ban-\"]').length===13"))
+    await pg.evaluate("NX.ui.go('packs','portal',{instant:true})"); await pg.wait_for_selector('.gp-ex')
+    check('El portal destacado enseña su mesa exclusiva', await pg.evaluate("document.querySelector('.gp-ex').classList.contains('own')"))
+    await pg.screenshot(path=f'{OUT}/trade.png')
+    check('Intercambio sin errores', not pg.errs, pg.errs[:3])
+    await pg.context.close()
+
+GROUPS = dict(trade=t_trade, coll=t_coll, path=t_path, cards=t_cards, chal=t_chal, surv=t_surv, ipad=t_ipad, season=t_season, polish=t_polish, boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills, shop=t_shop, event=t_event)
 async def main():
     sel = sys.argv[1:] or list(GROUPS)
     global PW

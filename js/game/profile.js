@@ -108,6 +108,8 @@
     { id: 'frame:maestro', kind: 'frame', key: 'maestro', name: L('Marco del Maestro', 'Master’s frame'), level: 55 },
     { id: 'table:restaurador', kind: 'table', key: 'restaurador', name: L('Mesa del Restaurador', 'The Restorer’s table'), level: 60 },
     { id: 'fx:nexo', kind: 'fx', key: 'nexo', name: L('Costuras del Nexo', 'Nexus seams'), level: 60 },
+    // mesas exclusivas del Portal de Vesper (una por colección destacada)
+    ...Object.entries((NX.catalog && NX.catalog.NEXO_COLLS) || {}).map(([k, v]) => ({ id: 'table:ban-' + k, kind: 'table', key: 'ban-' + k, name: { es: 'Mesa · ' + v.name.es, en: 'Table · ' + v.name.en }, portal: k })),
     { id: 'snd:madera', kind: 'snd', key: 'madera', name: L('Clic de madera', 'Wooden click'), free: true },
     { id: 'snd:suave', kind: 'snd', key: 'suave', name: L('Notas suaves', 'Soft notes'), coins: 200 },
     { id: 'snd:cristal', kind: 'snd', key: 'cristal', name: L('Campanas de cristal', 'Glass bells'), coins: 400 },

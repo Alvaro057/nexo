@@ -11,12 +11,18 @@
    - Destacado: la mitad de las cartas de cada rareza salen de la colección destacada; si te toca una legendaria
      o mítica, hay un 50 % de que sea la estrella; si no lo es, la siguiente lo será seguro.
    - Tirada de 10: al menos una épica o mejor.
-   - Repetidas: se convierten en polvo de restauración. */
+   - Repetidas: se convierten en polvo de restauración y en esquirlas de portal.
+   - Cada portal destacado tiene una mesa exclusiva: 1,5 % por tirada en ese portal, segura en la tirada 50
+     de esa colección, y siempre a la venta por esquirlas en el Intercambio una vez que su portal ha salido. */
 (function () {
   const L = (es, en) => ({ es, en });
   const RATES = [50, 28, 14, 6, 1.6, 0.4];
   const PITY = 60, SOFT = 45, SOFT_STEP = 6;
   const DUST = [5, 10, 25, 60, 150, 400];
+  const ESQ = [1, 2, 5, 10, 25, 60]; // esquirlas de portal por carta repetida, según rareza
+  const EX_RATE = 1.5, EX_SURE = 50; // mesa exclusiva del portal destacado
+  /* Intercambio: precios en esquirlas */
+  const TRADE = { wish: 25, table: 300, card: [30, 50, 90, 160, 320, 600] };
   // lo que valía cada sobre de las recompensas, en destellos
   const WISH = { restaurador: 1, artistico: 1, mundos: 1, historico: 1, nexo: 1, temporada: 1, misterioso: 2, epico: 3, legendario: 5 };
   const PRICE = { coins: 160, coins10: 1440, shards: 40 };
@@ -26,7 +32,7 @@
   const P = () => NX.profile.get();
   function state() {
     const p = P(); if (!p.gacha) p.gacha = { w: 0, pity: {}, guar: false, hist: [], total: 0 };
-    const g = p.gacha; g.pity = g.pity || {}; g.hist = g.hist || [];
+    const g = p.gacha; g.pity = g.pity || {}; g.hist = g.hist || []; g.esq = g.esq || 0; g.exc = g.exc || {};
     return g;
   }
   const cycle = (t = Date.now()) => Math.max(0, Math.floor((t - EPOCH) / PERIOD));
@@ -90,8 +96,19 @@
         const had = !!p.cards[o.card.id];
         NX.profile.addCard(o.card.id);
         const dust = had ? DUST[o.card.rar] : 0; if (dust) p.dust += dust;
-        return { card: o.card, isNew: !had, dust, star: o.star, guaranteed: !!o.guaranteed };
+        const esq = had ? ESQ[o.card.rar] : 0; g.esq += esq;
+        return { card: o.card, isNew: !had, dust, esq, star: o.star, guaranteed: !!o.guaranteed };
       });
+      // mesa exclusiva del portal destacado
+      let ex = null;
+      if (bid === 'dest') {
+        const k = featured().key, id = 'table:ban-' + k;
+        if (!p.owned.includes(id)) {
+          let got = false;
+          for (let i = 0; i < n && !got; i++) { g.exc[k] = (g.exc[k] || 0) + 1; if (g.exc[k] >= EX_SURE || rnd() * 100 < EX_RATE) got = true; }
+          if (got) { p.owned.push(id); ex = id; }
+        }
+      }
       const t = Date.now();
       for (const r of res) g.hist.unshift([t, r.card.id, r.card.rar, bid, r.star ? 1 : 0]);
       g.hist = g.hist.slice(0, 80); g.total = (g.total || 0) + n;
@@ -99,7 +116,22 @@
       const ach = NX.profile.checkAch(), unlocked = NX.profile.unlockCheck();
       NX.profile.save();
       NX.log && NX.log.event('gacha_pull', { b: bid, n, hi: res.filter((r) => r.card.rar >= 4).length });
-      return { res, ach, unlocked, best: Math.max(...res.map((r) => r.card.rar)) };
+      return { res, ach, unlocked, ex, best: Math.max(...res.map((r) => r.card.rar)) };
+    },
+    ESQ, EX_RATE, EX_SURE, TRADE, FEATURED,
+    esq: () => state().esq,
+    exCount: (k) => state().exc[k] || 0,
+    /* colecciones cuyo portal ya ha salido (la actual incluida): sus mesas se pueden cambiar */
+    shown: () => FEATURED.slice(0, Math.min(FEATURED.length, cycle() + 1)),
+    tradeCard: (c) => TRADE.card[c.rar],
+    trade(kind, arg) {
+      const g = state(), p = P();
+      let cost = 0, ok = false;
+      if (kind === 'wish') { cost = TRADE.wish; if (g.esq >= cost) { g.w += 1; ok = true; } }
+      else if (kind === 'table') { const id = 'table:ban-' + arg; cost = TRADE.table; if (api.shown().includes(arg) && !p.owned.includes(id) && g.esq >= cost) { p.owned.push(id); ok = true; } }
+      else if (kind === 'card') { const c = NX.catalog.byId.get(arg), F = featured(); cost = c ? TRADE.card[c.rar] : 0; if (c && c.nexo === F.key && !p.cards[c.id] && g.esq >= cost) { NX.profile.addCard(c.id); ok = true; } }
+      if (!ok) return false;
+      g.esq -= cost; NX.profile.checkAch(); NX.profile.unlockCheck(); NX.profile.save(); return true;
     },
     canBuy(k) { const p = P(); return k === 'coins10' ? p.coins >= PRICE.coins10 : k === 'coins' ? p.coins >= PRICE.coins : p.shards >= PRICE.shards; },
     buy(k) {

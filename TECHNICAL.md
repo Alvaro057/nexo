@@ -292,3 +292,9 @@ A la mecánica de las enredaderas se le suma una dificultad: cada cierto tiempo 
 - Al reclamar el premio en el álbum (`P.collRew['n:k']`) se gana además el título `title:col-k`, el marco de galería `col-k` (`NX.profile.framesFor()`) y el ambiente de sala `col-k` (`themesFor()`, `setRoomTheme()`; se guarda en `room.t`).
 - El CSS de marcos y ambientes se genera al cargar (`#collStyles`). El álbum enseña el premio y cuántas cartas faltan; la galería tiene el botón «Ambiente».
 - Pruebas: grupo `coll`.
+
+## Fase 4: mesa exclusiva de cada portal e Intercambio
+- Cada colección destacada tiene una mesa `table:ban-<k>` (colores de `COLL_PRIZE`, creada en tables.js). En el portal destacado sale con un 1,5 % por tirada y es segura en la tirada 50 de esa colección (`gacha.exc[k]`).
+- Las repetidas dan además esquirlas de portal (`gacha.esq`, `ESQ = [1, 2, 5, 10, 25, 60]`).
+- Pestaña «Intercambio» de la tienda (`NX.gacha.trade`): 1 destello por 25 esquirlas, las cartas que faltan de la colección destacada (30 a 600 según rareza) y las mesas de los portales que ya han salido (300). Las mesas no caducan: siguen a la venta.
+- Pruebas: grupo `trade`.

@@ -223,7 +223,7 @@
   /* ======================= TIENDA ======================= */
   /* Todo se paga con monedas o fragmentos ganados jugando: no hay dinero real. */
   let shopTab = 'portal';
-  const SHOP_TABS = [['portal', { es: 'Portal de Vesper', en: 'Vesper’s Portal' }], ['look', { es: 'Tienda del día', en: 'Daily shop' }], ['table', { es: 'Mesas', en: 'Tables' }], ['frame', { es: 'Marcos de perfil', en: 'Profile frames' }], ['fx', { es: 'Efectos y sonidos', en: 'Effects & sounds' }]];
+  const SHOP_TABS = [['portal', { es: 'Portal de Vesper', en: 'Vesper’s Portal' }], ['trade', { es: 'Intercambio', en: 'Exchange' }], ['look', { es: 'Tienda del día', en: 'Daily shop' }], ['table', { es: 'Mesas', en: 'Tables' }], ['frame', { es: 'Marcos de perfil', en: 'Profile frames' }], ['fx', { es: 'Efectos y sonidos', en: 'Effects & sounds' }]];
   const SWC = { table: { mundo: 'conic-gradient(#4a3022 0 25%,#80a0b8 0 50%,#3e1e52 0 75%,#c0965e 0)', nogal: '#4a3022', roble: '#b08356', fieltro: '#1f4a37', pizarra: '#2a3036', lino: '#d9cdb8', noche: '#16161d', terracota: '#8c4a30' }, fx: { destello: '#f3dca4', ondas: '#63e2d4', petalos: '#ff9ec8', luciernagas: '#d8ff7a', nieve: '#ffffff', burbujas: '#7ff0e0', chispas: '#ff8a3c', estrellas: '#ffd166', confeti: '#ff5a7a' }, snd: { madera: '#8a5a30', suave: '#b8a0e0', cristal: '#bfe8ff' } };
   const KIND = { skin: { es: 'Aspecto', en: 'Look' }, aura: { es: 'Aura', en: 'Aura' }, acc: { es: 'Accesorio', en: 'Accessory' }, table: { es: 'Mesa', en: 'Table' }, frame: { es: 'Marco de perfil', en: 'Profile frame' }, fx: { es: 'Efecto de encaje', en: 'Snap effect' }, snd: { es: 'Sonido de pieza', en: 'Piece sound' } };
   ui.register('packs', {
@@ -243,6 +243,7 @@
   function shopBody(el) {
     const box = el.querySelector('#shopBody'), P = NX.profile.get();
     if (shopTab === 'portal') return portal(box, el);
+    if (shopTab === 'trade') return tradeBody(box, el);
     if (shopTab === 'packs') {
       const pity = NX.packs.pity();
       const own = P.cards, ev = NX.catalog.activeEvent();
@@ -273,7 +274,7 @@
     if (shopTab === 'look') return dailyShopBody(el, box);
     const kinds = shopTab === 'table' ? ['table'] : shopTab === 'frame' ? ['frame'] : ['fx', 'snd'];
     const items = NX.profile.COSMETICS.filter((c) => kinds.includes(c.kind) && (c.coins || c.shards));
-    const earned = NX.profile.COSMETICS.filter((c) => kinds.includes(c.kind) && !c.coins && !c.shards && !c.free);
+    const earned = NX.profile.COSMETICS.filter((c) => kinds.includes(c.kind) && !c.coins && !c.shards && !c.free && !c.portal);
     const prev = (c) => {
       if (c.kind === 'skin') return NX.brand.restorer({ skin: c.key, stage: NX.profile.stage(), aura: P.equip.aura, still: true });
       if (c.kind === 'aura' && P.equip.skin === 'indigo') return `<img class="vfig" src="assets/art/vesper-etapa4.webp" alt="" style="--aura:${NX.shell.auraColor(c.key)};height:140px;width:auto">`;
@@ -348,6 +349,7 @@
     if (c.world) return L({ es: 'Restaura ', en: 'Restore ' }) + L(NX.world(c.world).name);
     if (c.secret) return L({ es: 'Secreto de ', en: 'Secret of ' }) + L(NX.world(c.secret).name);
     if (c.level) return t('level') + ' ' + c.level;
+    if (c.portal) return L({ es: 'Portal de Vesper o Intercambio', en: 'Vesper’s Portal or Exchange' });
     if (c.museum) return L({ es: `${c.museum} obras del museo`, en: `${c.museum} museum works` });
     if (c.album) return L({ es: `${c.album} cartas legendarias o míticas`, en: `${c.album} legendary or mythic cards` });
     return '';
@@ -414,6 +416,7 @@
             <p>${L({ es: 'La mitad de las cartas de cada rareza salen de esta colección. Si te toca una legendaria o mítica, hay un 50 % de que sea la <b>carta estrella</b>; si no lo es, la siguiente lo será seguro.', en: 'Half the cards of each rarity come from this collection. If you get a legendary or mythic, there is a 50% chance it is the <b>star card</b>; if not, the next one will be.' })}</p>
             <div class="gp-star"><span class="gp-sl">★ ${L({ es: 'Carta estrella', en: 'Star card' })}</span><b>${esc(L(B.star.title))}</b><span class="gp-rr" style="color:var(--r-${RARN[B.star.rar]})">${t('r' + B.star.rar)}</span>${P.cards[B.star.id] ? `<span class="chip">✓ ${L({ es: 'La tienes', en: 'You have it' })}</span>` : ''}</div>
             <div class="gp-mini">${B.cards.filter((c) => c.id !== B.star.id).map((c) => `<span class="gp-m ${P.cards[c.id] ? 'own' : ''}" title="${esc(L(c.title))}" style="--g:${GLOW[c.rar]}"><span data-thumb="${esc(c.id)}"></span></span>`).join('')}</div>
+            ${exBlock(B)}
             <p class="gp-next">${L({ es: 'Siguiente colección destacada:', en: 'Next featured collection:' })} <b>${esc(L(NX.catalog.NEXO_COLLS[B.next].name))}</b></p>`
           : `<small class="gp-k">${L({ es: 'Portal permanente', en: 'Standard portal' })}</small><h2>${L({ es: 'Multiverso', en: 'Multiverse' })}</h2>
             <p>${L({ es: 'Cualquier ilustración que se puede conseguir: obras maestras, estilos, fotografía y las Colecciones NEXO. Su contador de seguridad es independiente del destacado.', en: 'Any illustration you can obtain: masterpieces, styles, photography and the NEXO Collections. Its safety counter is separate from the featured one.' })}</p>`}
@@ -429,12 +432,49 @@
     </section>`;
     ui.thumbs(box);
     cardBg(box.querySelector('.gp-ban.dest'), F.star); cardBg(box.querySelector('[data-gb="dest"]'), F.star);
+    box.querySelectorAll('canvas[data-mesa]').forEach((cv) => NX.mesas.preview(cv, cv.dataset.mesa));
     box.querySelectorAll('[data-gb]').forEach((b) => (b.onclick = () => { gBanner = b.dataset.gb; NX.audio.play('page'); portal(box, el); }));
     box.querySelectorAll('[data-pull]').forEach((b) => (b.onclick = () => { const n = +b.dataset.pull; if (NX.gacha.wishes() < n) return buyWishes(n, () => portal(box, el)); pullAnim(B.id, n); }));
     box.querySelector('#gpBuy').onclick = () => buyWishes(1, () => portal(box, el));
     box.querySelector('#gpRules').onclick = () => gachaRules(F);
     box.querySelector('#gpHist').onclick = gachaHistory;
     const hc = box.querySelector('.gp-hero .card'); if (hc) hc.onclick = () => S.cardDetail(B.star.id);
+  }
+  /* mesa exclusiva del portal destacado: vista previa y cuánto falta para tenerla segura */
+  function exBlock(B) {
+    const G = NX.gacha, P = NX.profile.get(), id = 'table:ban-' + B.key, own = P.owned.includes(id), n = G.exCount(B.key);
+    return `<div class="gp-ex ${own ? 'own' : ''}"><canvas data-mesa="ban-${B.key}" width="120" height="80"></canvas><div><span class="gp-sl">${L({ es: 'Mesa exclusiva de este portal', en: 'This portal’s exclusive table' })}</span>
+      ${own ? `<b>✓ ${L({ es: 'Ya es tuya', en: 'It’s yours' })}</b>` : `<small>${L({ es: `${String(G.EX_RATE).replace('.', ',')} % por tirada · segura en la tirada ${G.EX_SURE} (llevas ${n}) · o ${G.TRADE.table} esquirlas en el Intercambio`, en: `${G.EX_RATE}% per pull · guaranteed on pull ${G.EX_SURE} (you’re at ${n}) · or ${G.TRADE.table} shards in the Exchange` })}</small><div class="bar"><i style="width:${Math.min(100, (n / G.EX_SURE) * 100)}%"></i></div>`}</div></div>`;
+  }
+  /* Intercambio: las esquirlas de portal (de cartas repetidas) se cambian por mesas de portales, cartas que te faltan de la colección destacada o destellos */
+  function tradeBody(box, el) {
+    const G = NX.gacha, P = NX.profile.get(), e = G.esq(), F = G.featured();
+    const esqIc = `<span class="esq-ic" aria-hidden="true"></span>`;
+    const price = (n) => `${esqIc}${NX.fmtNum(n)}`;
+    const missing = F.cards.filter((c) => !P.cards[c.id]).sort((a, b) => a.rar - b.rar);
+    const shown = G.shown(), all = G.FEATURED;
+    box.innerHTML = `<section class="trade">
+      <div class="tr-head orn"><div class="tr-bal">${esqIc}<b>${NX.fmtNum(e)}</b><small>${L({ es: 'esquirlas de portal', en: 'portal shards' })}</small></div>
+        <p class="muted">${L({ es: 'Cada carta repetida que sale en el Portal de Vesper deja esquirlas (más cuanto más rara). Aquí las cambias por lo que quieras. Las mesas de los portales que ya han salido se quedan siempre a la venta.', en: 'Every duplicate card from Vesper’s Portal leaves shards (more for rarer cards). Exchange them here for whatever you want. Tables from portals that have already appeared stay on sale for good.' })}</p>
+        <div class="tr-rates">${G.ESQ.map((n, k) => `<span style="color:var(--r-${RARN[k]})">${t('r' + k)} <b>${n}</b></span>`).join('')}</div></div>
+      <h3>${L({ es: 'Destello', en: 'Wish' })}</h3>
+      <div class="shopgrid"><div class="shop-item cos"><div class="pv"><span class="tr-wish">${wishIc}</span></div><small class="kind">${L({ es: 'Para el Portal', en: 'For the Portal' })}</small><b>${L({ es: '1 destello', en: '1 wish' })}</b><button class="btn sm ${e >= G.TRADE.wish ? 'pri' : ''}" data-tr="wish" ${e >= G.TRADE.wish ? '' : 'disabled'}>${price(G.TRADE.wish)}</button></div></div>
+      <h3>${L({ es: `Cartas que te faltan de «${esc(L(F.name))}»`, en: `Cards you’re missing from “${esc(L(F.name))}”` })}</h3>
+      ${missing.length ? `<div class="tr-cards">${missing.map((c) => { const pr = G.tradeCard(c); return `<div class="tr-card">${ui.cardHTML(c, { sil: false, noCount: true })}<button class="btn sm ${e >= pr ? 'pri' : ''}" data-tr="card" data-a="${esc(c.id)}" ${e >= pr ? '' : 'disabled'}>${price(pr)}</button></div>`; }).join('')}</div>` : `<p class="muted">✓ ${L({ es: 'Ya tienes toda la colección destacada.', en: 'You have the whole featured collection.' })}</p>`}
+      <h3>${L({ es: 'Mesas de los portales', en: 'Portal tables' })}</h3>
+      <div class="shopgrid">${all.map((k) => { const id = 'table:ban-' + k, own = P.owned.includes(id), open = shown.includes(k), can = open && e >= G.TRADE.table;
+        return `<div class="shop-item cos ${own ? 'owned' : ''} ${open ? '' : 'soon'}"><div class="pv"><canvas class="swatch mesa" data-mesa="ban-${k}" width="180" height="120"></canvas></div><small class="kind">${L({ es: 'Mesa de portal', en: 'Portal table' })}</small><b>${esc(L(NX.catalog.NEXO_COLLS[k].name))}</b>
+          ${own ? `<span class="owned-tag">✓ ${L({ es: 'Tuya', en: 'Yours' })}</span>` : open ? `<button class="btn sm ${can ? 'pri' : ''}" data-tr="table" data-a="${k}" ${can ? '' : 'disabled'}>${price(G.TRADE.table)}</button>` : `<small class="muted">${L({ es: 'Llega con su portal', en: 'Arrives with its portal' })}</small>`}</div>`; }).join('')}</div>
+    </section>`;
+    ui.thumbs(box);
+    box.querySelectorAll('canvas[data-mesa]').forEach((cv, i) => setTimeout(() => NX.mesas.preview(cv, cv.dataset.mesa), 30 * i));
+    box.querySelectorAll('[data-tr]').forEach((b) => (b.onclick = async () => {
+      const kind = b.dataset.tr, a = b.dataset.a;
+      const what = kind === 'wish' ? L({ es: '1 destello', en: '1 wish' }) : kind === 'card' ? L(NX.catalog.byId.get(a).title) : L({ es: 'la mesa de ', en: 'the table of ' }) + L(NX.catalog.NEXO_COLLS[a].name);
+      const cost = kind === 'wish' ? G.TRADE.wish : kind === 'card' ? G.tradeCard(NX.catalog.byId.get(a)) : G.TRADE.table;
+      if (kind !== 'wish' && !(await ui.confirm(L({ es: 'Intercambiar', en: 'Exchange' }), L({ es: `¿Cambiar ${cost} esquirlas por ${what}?`, en: `Exchange ${cost} shards for ${what}?` })))) return;
+      if (G.trade(kind, a)) { NX.audio.play('coin'); NX.shell.notify(kind === 'table' ? 'custom' : 'star', L({ es: 'Intercambio hecho', en: 'Exchange done' }), what, true); NX.shell.renderHud && NX.shell.renderHud(); tradeBody(box, el); }
+    }));
   }
   function buyWishes(need, then) {
     const G = NX.gacha, P = NX.profile.get(), w = G.wishes();
@@ -456,6 +496,8 @@
         <li>${L({ es: '<b>Tirada de 10:</b> siempre trae al menos una épica o mejor.', en: '<b>10-pull:</b> always includes at least one epic or better.' })}</li>
         <li>${L({ es: `<b>Destacado (${esc(L(F.name))}):</b> la mitad de las cartas de cada rareza son de la colección. Una legendaria o mítica tiene un 50 % de ser la carta estrella (${esc(L(F.star.title))}); si no lo es, la siguiente lo será. La colección destacada cambia cada 14 días.`, en: `<b>Featured (${esc(L(F.name))}):</b> half the cards of each rarity are from the collection. A legendary or mythic has a 50% chance of being the star card (${esc(L(F.star.title))}); if not, the next one will be. The featured collection changes every 14 days.` })}</li>
         <li>${L({ es: '<b>Repetidas:</b> se convierten en polvo de restauración, con el que fabricas la carta que quieras en el álbum.', en: '<b>Duplicates:</b> turn into restoration dust, which you use to craft any card you want in the album.' })}</li>
+        <li>${L({ es: `<b>Esquirlas de portal:</b> cada repetida deja también ${G.ESQ.join(' / ')} esquirlas (de común a mítica), que se cambian en el Intercambio.`, en: `<b>Portal shards:</b> each duplicate also leaves ${G.ESQ.join(' / ')} shards (common to mythic), which you spend in the Exchange.` })}</li>
+        <li>${L({ es: `<b>Mesa exclusiva:</b> cada portal destacado tiene una; sale con un ${String(G.EX_RATE).replace('.', ',')} % en cada tirada de ese portal y es segura en la tirada ${G.EX_SURE}. Cuando su portal ha salido, queda siempre a la venta en el Intercambio.`, en: `<b>Exclusive table:</b> each featured portal has one; it drops at ${G.EX_RATE}% on each pull in that portal and is guaranteed on pull ${G.EX_SURE}. Once its portal has appeared, it stays on sale in the Exchange.` })}</li>
         <li>${L({ es: '<b>Sin dinero real:</b> los destellos solo se ganan jugando o se cambian por monedas y fragmentos del juego.', en: '<b>No real money:</b> wishes are only earned by playing or exchanged for in-game coins and shards.' })}</li>
       </ul><div class="acts"><button class="btn pri" id="grX">${t('close')}</button></div>`, { wide: true }).querySelector('#grX').onclick = ui.closeModal;
   }
@@ -499,13 +541,19 @@
     if (skip) flips.forEach((f) => reveal(f, true));
     function done() {
       const a = ov.querySelector('#gpAll'); if (a) a.remove(); if (hint) hint.remove();
-      const nw = out.res.filter((r) => r.isNew).length, dust = out.res.reduce((s2, r) => s2 + r.dust, 0), w = NX.gacha.wishes();
+      const nw = out.res.filter((r) => r.isNew).length, dust = out.res.reduce((s2, r) => s2 + r.dust, 0), w = NX.gacha.wishes(); const esq = out.res.reduce((s2, r) => s2 + (r.esq || 0), 0);
       const d = document.createElement('div'); d.id = 'opDone'; d.className = 'row';
-      d.innerHTML = `<span class="chip">${nw} ${L({ es: nw === 1 ? 'nueva' : 'nuevas', en: 'new' })}${dust ? ` · +${dust} ${L({ es: 'polvo', en: 'dust' })}` : ''}</span>${w >= n ? `<button class="btn" id="opAgain">${L({ es: 'Tirar otra vez', en: 'Pull again' })} ×${n} <small>(${w})</small></button>` : ''}<button class="btn pri" id="opOk">${L({ es: 'Continuar', en: 'Continue' })}</button>`;
+      d.innerHTML = `<span class="chip">${nw} ${L({ es: nw === 1 ? 'nueva' : 'nuevas', en: 'new' })}${dust ? ` · +${dust} ${L({ es: 'polvo', en: 'dust' })}` : ''}${esq ? ` · +${esq} ${L({ es: 'esquirlas', en: 'portal shards' })}` : ''}</span>${w >= n ? `<button class="btn" id="opAgain">${L({ es: 'Tirar otra vez', en: 'Pull again' })} ×${n} <small>(${w})</small></button>` : ''}<button class="btn pri" id="opOk">${L({ es: 'Continuar', en: 'Continue' })}</button>`;
       ov.appendChild(d);
       d.querySelector('#opOk').onclick = close;
       const ag = d.querySelector('#opAgain'); if (ag) ag.onclick = () => { fx.stop(); pullAnim(bid, n); };
       ui.celebrate(out.ach, out.unlocked);
+      if (out.ex) {
+        const x = document.createElement('div'); x.className = 'gp-exwin'; x.setAttribute('role', 'status');
+        x.innerHTML = `<canvas data-mesa="${out.ex.slice(6)}" width="220" height="140"></canvas><div><small>${L({ es: '¡Mesa exclusiva del portal!', en: 'Exclusive portal table!' })}</small><b>${esc(ui.cosName(NX.profile.COSMETICS.find((c) => c.id === out.ex)))}</b><span class="muted">${L({ es: 'Ya está en tu Inventario', en: 'It’s in your Inventory now' })}</span></div>`;
+        ov.appendChild(x); NX.mesas.preview(x.querySelector('canvas'), out.ex.slice(6)); NX.audio.play('restore');
+        const rc = x.getBoundingClientRect(); fx.burst(rc.left + rc.width / 2, rc.top + rc.height / 2, '#f2c45a', 60);
+      }
     }
     function close() { fx.stop(); ov.classList.remove('on'); setTimeout(() => (ov.innerHTML = ''), 400); NX.audio.music('galeria'); ui.go('packs', 'portal', { instant: true }); }
   }

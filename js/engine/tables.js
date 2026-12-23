@@ -243,6 +243,17 @@
     c.drawImage(light(id, W, H), 0, 0);
   }
   // tapete de cada mundo (se usa si el jugador tiene equipado «Tapete de cada mundo»)
+  /* mesas exclusivas de cada portal destacado: colores de su colección */
+  (function bannerTables() {
+    const CP = NX.catalog && NX.catalog.COLL_PRIZE; if (!CP) return;
+    const KIND = { retro: 'velvet', agua: 'felt', moda: 'marble', europa: 'leather', pueblos: 'wood', sabores: 'terra', victoria: 'velvet', civil: 'marble', cosmos: 'astral', ciudad: 'linen', olvido: 'slate', ochenta: 'slate', oceano: 'felt' };
+    const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+    for (const [k, v] of Object.entries(CP)) {
+      const t = rgb(v.tint), d = rgb(v.fr[0]), l = rgb(v.glow), kind = KIND[k] || 'velvet';
+      TABLES['ban-' + k] = { kind, a: mix(t, [0, 0, 0], kind === 'linen' || kind === 'marble' ? 0 : 0.35), b: mix(d, [0, 0, 0], 0.2), c: mix(l, t, 0.3), d: rgb(v.fr[2]), planks: 5, rings: 8, lamp: l, la: 0.16 };
+    }
+  })();
   const WORLD = { santuario: 'noche', frostheim: 'glaciar', nocturnia: 'terciopelo', akharet: 'arenisca', sylvaria: 'fieltro', neon: 'neon', abismo: 'abisal', eldoria: 'cuero', cronopolis: 'roble', galeria: 'lino', cosmos: 'astral', vacio: 'vacio', 'ev-navidad': 'nevado' };
   const resolve = (id, world) => (id === 'mundo' ? WORLD[world] || 'nogal' : id);
   NX.mesas = { TABLES, WORLD, resolve, texture, light, preview, ids: Object.keys(TABLES) };
