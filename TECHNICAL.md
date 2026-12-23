@@ -303,3 +303,8 @@ A la mecánica de las enredaderas se le suma una dificultad: cada cierto tiempo 
 - 8 mesas (arce, esmeralda, ciruela, avellana, perla, carbón, rosada y nebulosa), 6 marcos de perfil (cristal, lava, bosque, medianoche, sakura y arcoíris), 6 efectos de unión (hielo, brasas, pompas, aurora, píxeles y lluvia de oro, en `NX.FX_EXTRA`) y 4 sonidos de pieza hechos con Web Audio (gota, koto, campana y retro, en `audio.js`).
 - Prompts de 8 aspectos nuevos de Vesper en el documento de prompts. Cada aspecto se añade a la tienda cuando llegue su retrato.
 - Pruebas: grupo `shop5`.
+
+## Limpieza de colecciones (universo NEXO)
+- Retiradas (`retired: true` en `C.NEXO_COLLS`): retro, moda, europa, sabores, ciudad y ochenta, por mostrar lugares o épocas reales. Sus cartas entran en `C.RETIRED`: no salen en el Portal ni en sobres y no se fabrican. Quien las tiene las conserva en el grupo «Legado» del álbum (visible solo si tienes alguna), con su premio de colección.
+- Las 7 que quedan tienen mundo (`world`) y nombres sin referencias reales: Criaturas de los manantiales (Sylvaria), Aldeas de Eldoria, Misterios de Nocturnia, Reinos bajo la arena (Akharet), Exploradores del cosmos, Lo que borró el Vacío y Secretos del Abismo.
+- `FEATURED` del Portal: agua, victoria, pueblos, cosmos, civil, oceano y olvido. Las mesas y ambientes de las retiradas solo se ven si ya los tienes.

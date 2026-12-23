@@ -41,7 +41,7 @@
       return;
     }
     // inventario: solo lo que ya tienes; lo demás está en la Tienda o se gana jugando
-    const all = NX.profile.COSMETICS.filter((c) => c.kind === dressTab), list = all.filter((c) => P.owned.includes(c.id)), more = all.length - list.length;
+    const all = NX.profile.COSMETICS.filter((c) => c.kind === dressTab && (!c.retired || P.owned.includes(c.id))), list = all.filter((c) => P.owned.includes(c.id)), more = all.length - list.length;
     box.innerHTML = `<div class="swatches">${list.map((c) => {
       const own = P.owned.includes(c.id), on = dressTab === 'acc' ? P.equip.acc.includes(c.key) : P.equip[dressTab] === c.key;
       let sw = '';

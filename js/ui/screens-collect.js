@@ -126,7 +126,7 @@
       if (arg) albumSel = arg;
       if (!albumSel || !cols.find((c) => c.id === albumSel)) albumSel = cols[0].id;
       const total = NX.catalog.cards.length, own = Object.keys(P.cards).filter((id) => NX.catalog.byId.has(id)).length;
-      const groups = [['world', L({ es: 'Mundos', en: 'Worlds' })], ['inspo', L({ es: 'Inspiraciones reales', en: 'Real-world inspirations' })], ['nexo', L({ es: 'Colecciones NEXO', en: 'NEXO collections' })], ['daily', L({ es: 'Desafío diario', en: 'Daily challenge' })], ['museum', L({ es: 'Museo', en: 'Museum' })], ['style', L({ es: 'Estilos artísticos', en: 'Art styles' })], ['event', t('chal.events')]];
+      const groups = [['world', L({ es: 'Mundos', en: 'Worlds' })], ['inspo', L({ es: 'Inspiraciones reales', en: 'Real-world inspirations' })], ['nexo', L({ es: 'Colecciones NEXO', en: 'NEXO collections' })], ['legacy', L({ es: 'Legado', en: 'Legacy' })], ['daily', L({ es: 'Desafío diario', en: 'Daily challenge' })], ['museum', L({ es: 'Museo', en: 'Museum' })], ['style', L({ es: 'Estilos artísticos', en: 'Art styles' })], ['event', t('chal.events')]];
       const cnt = (c) => c.cards.filter((x) => P.cards[x.id]).length;
       el.innerHTML = `<div class="wrap">${ui.top(t('album.title'), `${own} / ${total}`)}
         <div class="album"><nav class="toc orn">${groups.map(([g, name]) => `<h4>${esc(name.toUpperCase())}</h4>` + cols.filter((c) => c.group === g).map((c) => `<button class="${c.id === albumSel ? 'on' : ''}" data-col="${esc(c.id)}"><span>${esc(L(c.name))}</span><span class="muted">${cnt(c)}/${c.cards.length}</span></button>`).join('')).join('')}</nav>
@@ -143,13 +143,13 @@
     box.innerHTML = `<div class="row"><h2 style="font-size:32px">${col.group === 'inspo' ? `<small class="muted" style="display:block;font:600 14px var(--bd);letter-spacing:.06em">${L({ es: 'INSPIRACIONES REALES DE', en: 'REAL-WORLD INSPIRATIONS OF' })}</small>` : ''}${esc(L(col.name))}</h2><span class="sp"></span><span class="chip">${have}/${col.cards.length}</span></div>${col.group === 'inspo' ? `<p class="muted" style="margin:6px 0 0">${L({ es: 'Obras y fotografías reales de dominio público que inspiraron este mundo. Se consiguen en la campaña.', en: 'Real public-domain works and photographs that inspired this world. Found in packs.' })}</p>` : ''}
       <div class="bar" style="margin:10px 0"><i style="width:${(have / col.cards.length) * 100}%"></i></div>
       <p class="muted" style="margin:0">${t('album.reward')}: ${esc(ui.gotText([['coins', rw.coins], ['shards', rw.shards], ...Object.entries(rw.packs).filter(([, n]) => n).map(([k, n]) => ['pack', k, n])]))} ${claimed ? `· <span class="gold">${t('chal.claimed')}</span>` : done ? `<button class="btn sm pri" id="colClaim">${t('chal.claim')}</button>` : ''}</p>
-      ${col.group === 'nexo' ? collPrizeHTML(col, have, claimed) : ''}
+      ${col.group === 'legacy' ? `<p class="muted legacy-note">${L({ es: 'Colección retirada: ya no sale en el Portal, pero tus cartas, su galería y su premio son tuyos para siempre.', en: 'Retired collection: it no longer appears in the Portal, but your cards, their gallery and their prize are yours to keep.' })}</p>` : ''}${col.group === 'nexo' || col.group === 'legacy' ? collPrizeHTML(col, have, claimed) : ''}
       <div class="cards">${col.cards.slice().sort((a, b) => a.rar - b.rar).map((c) => ui.cardHTML(c, { button: true })).join('')}</div>`;
     ui.thumbs(box);
     box.querySelectorAll('[data-card]').forEach((b) => (b.onclick = () => cardDetail(b.dataset.card)));
     const cl = box.querySelector('#colClaim'); if (cl) cl.onclick = () => {
       P.collRew = P.collRew || {}; P.collRew[col.id] = Date.now();
-      const nk = col.group === 'nexo' && NX.catalog.COLL_PRIZE[col.id.slice(2)] ? col.id.slice(2) : null;
+      const nk = (col.group === 'nexo' || col.group === 'legacy') && NX.catalog.COLL_PRIZE[col.id.slice(2)] ? col.id.slice(2) : null;
       const got = NX.profile.grant(nk ? { ...rw, title: 'title:col-' + nk } : rw); NX.profile.save(); NX.audio.play('coin'); NX.shell.flyGot(got, cl); NX.backend.pushCard && NX.backend.pushCard();
       if (nk) collCelebrate(nk, got); else ui.toast(ui.gotText(got), 'gold');
       renderPage(el, col);
@@ -165,7 +165,8 @@
   function collPrizeHTML(col, have, claimed) {
     const k = col.id.slice(2); if (!NX.catalog.COLL_PRIZE[k]) return '';
     const left = col.cards.length - have;
-    return `<div class="collprize ${claimed ? 'got' : left ? '' : 'ready'}"><div class="cp-h"><b>${L({ es: 'Premio de colección completa', en: 'Full collection prize' })}</b><span class="muted">${claimed ? L({ es: 'Conseguido · lo tienes en tu galería y en Personalizar', en: 'Earned · find it in your gallery and in Customize' }) : left ? L({ es: `Te faltan ${left} carta${left > 1 ? 's' : ''}. Salen en el Portal de Vesper.`, en: `${left} card${left > 1 ? 's' : ''} to go. They come from Vesper’s Portal.` }) : L({ es: '¡Completa! Reclama el premio.', en: 'Complete! Claim the prize.' })}</span></div>${collPrizeTiles(k)}</div>`;
+    const wd = col.world && NX.world(col.world);
+    return `${wd ? `<p class="coll-world">${L({ es: 'Recuerdos de', en: 'Memories of' })} <b>${esc(L(wd.name))}</b></p>` : ''}<div class="collprize ${claimed ? 'got' : left ? '' : 'ready'}"><div class="cp-h"><b>${L({ es: 'Premio de colección completa', en: 'Full collection prize' })}</b><span class="muted">${claimed ? L({ es: 'Conseguido · lo tienes en tu galería y en Personalizar', en: 'Earned · find it in your gallery and in Customize' }) : left ? L({ es: `Te faltan ${left} carta${left > 1 ? 's' : ''}. Salen en el Portal de Vesper.`, en: `${left} card${left > 1 ? 's' : ''} to go. They come from Vesper’s Portal.` }) : L({ es: '¡Completa! Reclama el premio.', en: 'Complete! Claim the prize.' })}</span></div>${collPrizeTiles(k)}</div>`;
   }
   function collCelebrate(k, got) {
     const b = ui.modal(`<div class="ccel"><small class="eyebrow">${L({ es: 'Colección completa', en: 'Collection complete' })}</small><h2>${esc(L(NX.catalog.NEXO_COLLS[k].name))}</h2>${collPrizeTiles(k)}<p class="muted">${esc(ui.gotText(got.filter((g) => g[0] !== 'title')))}</p>
@@ -645,7 +646,7 @@
   /* ambiente de la sala: el clásico y uno por cada colección NEXO completada; las que faltan muestran cuánto queda */
   function themePicker(r) {
     const P = NX.profile.get(), sp = NX.profile.space(), cur = sp.rooms[r].t || '', open = NX.profile.themesFor();
-    const all = [''].concat(Object.keys(NX.catalog.COLL_PRIZE).map((k) => 'col-' + k));
+    const all = [''].concat(Object.keys(NX.catalog.COLL_PRIZE).filter((k) => !NX.catalog.NEXO_COLLS[k].retired || open.includes('col-' + k)).map((k) => 'col-' + k));
     const b = ui.modal(`<h2>${L({ es: 'Ambiente de la sala', en: 'Room theme' })}</h2><p class="muted" style="margin-top:0">${L({ es: 'Completa una colección NEXO y reclama su premio en el álbum para desbloquear su ambiente y su marco.', en: 'Complete a NEXO collection and claim its prize in the album to unlock its theme and frame.' })}</p>
       <div class="thgrid">${all.map((th) => { const ok = open.includes(th), k = th.slice(4), col = k && NX.catalog.collections().find((c) => c.id === 'n:' + k), have = col ? col.cards.filter((x) => P.cards[x.id]).length : 0;
         return `<button class="thc ${th === cur ? 'on' : ''} ${ok ? '' : 'locked'}" data-th="${th}" ${ok ? '' : 'aria-disabled="true"'}><span class="thw ${th ? 'th-' + th : 'th-base'}"></span><b>${esc(S.themeName(th))}</b><small>${ok ? (th === cur ? L({ es: 'En uso', en: 'In use' }) : L({ es: 'Disponible', en: 'Available' })) : L({ es: `${have}/10 · te faltan ${10 - have}`, en: `${have}/10 · ${10 - have} to go` })}</small></button>`; }).join('')}</div>

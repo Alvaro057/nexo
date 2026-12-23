@@ -1830,3 +1830,6 @@ body.reduce-motion .btn.pri::after,body.reduce-motion .dot{animation:none}
 .shop-item.soon{opacity:.6}.shop-item.soon canvas{filter:grayscale(.6) brightness(.7)}
 @media (max-width:640px){.tr-head{grid-template-columns:1fr}.tr-bal{grid-row:auto}.gp-exwin{top:8%;width:92vw;flex-direction:column;text-align:center}}
 .gp-ex .gp-sl{align-self:flex-start}
+.coll-world{margin:4px 0 0;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#a99cbc}.coll-world b{color:#63e2d4}
+.legacy-note{margin:8px 0 4px;font-size:14px}
+.card .cm span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card .cm .gem{flex:none;margin-left:6px}

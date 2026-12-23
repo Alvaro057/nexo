@@ -115,7 +115,7 @@
     { id: 'table:restaurador', kind: 'table', key: 'restaurador', name: L('Mesa del Restaurador', 'The Restorer’s table'), level: 60 },
     { id: 'fx:nexo', kind: 'fx', key: 'nexo', name: L('Costuras del Nexo', 'Nexus seams'), level: 60 },
     // mesas exclusivas del Portal de Vesper (una por colección destacada)
-    ...Object.entries((NX.catalog && NX.catalog.NEXO_COLLS) || {}).map(([k, v]) => ({ id: 'table:ban-' + k, kind: 'table', key: 'ban-' + k, name: { es: 'Mesa · ' + v.name.es, en: 'Table · ' + v.name.en }, portal: k })),
+    ...Object.entries((NX.catalog && NX.catalog.NEXO_COLLS) || {}).map(([k, v]) => ({ id: 'table:ban-' + k, kind: 'table', key: 'ban-' + k, name: { es: 'Mesa · ' + v.name.es, en: 'Table · ' + v.name.en }, portal: k, retired: !!v.retired })),
     // tienda ampliada (siempre a la venta)
     { id: 'table:arce', kind: 'table', key: 'arce', name: L('Arce claro', 'Light maple'), coins: 350 },
     { id: 'table:esmeralda', kind: 'table', key: 'esmeralda', name: L('Tapete esmeralda', 'Emerald baize'), coins: 400 },
