@@ -39,14 +39,14 @@
       const ST = NX.profile.starsOf, f = FS.filter || 'all';
       let own = all.filter((c) => (f === 'new' ? !P.cards[c.id].restored : f === 'master' ? ST(c.id) < 3 : f === 'rare' ? c.rar >= 3 : true) && (!q || L(c.title).toLowerCase().includes(q)));
       own.sort((a, b) => (FS.sort === 'rar' ? b.rar - a.rar : 0) || (P.cards[b.id].at || 0) - (P.cards[a.id].at || 0));
-      const missing = NX.catalog.cards.filter((c) => !P.cards[c.id] && !c.derived && !c.retired && (!c.event || c.event === NX.catalog.activeEvent())).sort((a, b) => NX.catalog.isLocked(a) - NX.catalog.isLocked(b) || a.rar - b.rar); // primero las que salen en sobres
+      const missing = NX.catalog.cards.filter((c) => !P.cards[c.id] && !c.derived && !c.retired && (!c.event || c.event === NX.catalog.activeEvent())).sort((a, b) => NX.catalog.isLocked(a) - NX.catalog.isLocked(b) || a.rar - b.rar); // primero las que salen en el Portal
       const chips = [['all', L({ es: 'Todas', en: 'All' }) + ' · ' + all.length], ['new', L({ es: 'Sin montar', en: 'Not completed' }) + ' · ' + all.filter((c) => !P.cards[c.id].restored).length], ['master', L({ es: 'Por dominar', en: 'To master' })], ['rare', L({ es: 'Épicas o mejores', en: 'Epic or better' })]];
       const star = (c) => { const n = ST(c.id); return `<em class="pk-st" aria-label="${n} ${L({ es: 'estrellas', en: 'stars' })}">${'★'.repeat(n)}<b>${'★'.repeat(3 - n)}</b></em>`; };
       box.innerHTML = `${all.length ? `<div class="pk-tools"><input type="search" id="pkQ" placeholder="${esc(L({ es: 'Buscar por título', en: 'Search by title' }))}" value="${esc(FS.q || '')}" aria-label="${esc(L({ es: 'Buscar por título', en: 'Search by title' }))}"><select id="pkSort" aria-label="${esc(L({ es: 'Orden', en: 'Order' }))}"><option value="new" ${FS.sort !== 'rar' ? 'selected' : ''}>${L({ es: 'Más recientes', en: 'Newest' })}</option><option value="rar" ${FS.sort === 'rar' ? 'selected' : ''}>${L({ es: 'Más raras', en: 'Rarest' })}</option></select></div>
         <div class="pills pk-f">${chips.map(([k, n]) => `<button class="pill sm ${f === k ? 'on' : ''}" data-pf="${k}">${n}</button>`).join('')}</div>` : ''}
         ${own.length ? `<div class="picks">${own.map((c) => `<button class="pickc r${c.rar} ${FS.card === c.id ? 'on' : ''}" data-pc="${esc(c.id)}"><div data-thumb="${esc(c.id)}" style="width:100%;height:100%"></div>${P.cards[c.id].restored ? star(c) : `<em class="pk-new">${L({ es: 'Sin montar', en: 'New' })}</em>`}<span>${esc(L(c.title))}</span></button>`).join('')}</div>`
-          : `<p class="empty">${all.length ? L({ es: 'Ninguna ilustración cumple el filtro.', en: 'No illustration matches the filter.' }) : L({ es: 'Todavía no tienes ilustraciones. Ábrelas en sobres, gánalas en el desafío diario o restaura fragmentos de la campaña.', en: 'You have no illustrations yet. Open packs, beat the daily challenge or restore campaign fragments.' })}</p>`}
-        <div class="pk-miss"><div class="row"><div class="sp"><b>${L({ es: `Te faltan ${missing.length} ilustraciones`, en: `${missing.length} illustrations missing` })}</b><small class="muted">${L({ es: 'Para jugar una ilustración tienes que tenerla. Toca una silueta para ver cómo conseguirla.', en: 'You need an illustration to play it. Tap a silhouette to see how to get it.' })}</small></div><button class="btn sm" id="pkMiss">${FS.miss ? L({ es: 'Ocultar', en: 'Hide' }) : L({ es: 'Ver cuáles', en: 'Show them' })}</button><button class="btn sm pri" data-go="packs">${L({ es: 'Sobres', en: 'Packs' })} ›</button></div>
+          : `<p class="empty">${all.length ? L({ es: 'Ninguna ilustración cumple el filtro.', en: 'No illustration matches the filter.' }) : L({ es: 'Todavía no tienes ilustraciones. Consíguelas en el Portal de Vesper, gánalas en el desafío diario o restaura fragmentos de la campaña.', en: 'You have no illustrations yet. Open packs, beat the daily challenge or restore campaign fragments.' })}</p>`}
+        <div class="pk-miss"><div class="row"><div class="sp"><b>${L({ es: `Te faltan ${missing.length} ilustraciones`, en: `${missing.length} illustrations missing` })}</b><small class="muted">${L({ es: 'Para jugar una ilustración tienes que tenerla. Toca una silueta para ver cómo conseguirla.', en: 'You need an illustration to play it. Tap a silhouette to see how to get it.' })}</small></div><button class="btn sm" id="pkMiss">${FS.miss ? L({ es: 'Ocultar', en: 'Hide' }) : L({ es: 'Ver cuáles', en: 'Show them' })}</button><button class="btn sm pri" data-go="packs">${L({ es: 'Portal', en: 'Portal' })} ›</button></div>
           ${FS.miss ? `<div class="picks pk-sil">${missing.slice(0, FS.missN || 48).map((c) => `<button class="pickc sil r${c.rar}" data-miss="${esc(c.id)}" aria-label="${esc(L(c.title))}"><div data-thumb="${esc(c.id)}" style="width:100%;height:100%"></div><span>${esc(L(c.title))}</span></button>`).join('')}</div>${missing.length > (FS.missN || 48) ? `<button class="btn sm" id="pkMore" style="margin-top:10px">${L({ es: 'Ver más', en: 'Show more' })}</button>` : ''}` : ''}</div>`;
       ui.thumbs(box);
       box.querySelectorAll('[data-pc]').forEach((b) => (b.onclick = () => { FS.card = b.dataset.pc; box.querySelectorAll('[data-pc]').forEach((x) => x.classList.toggle('on', x === b)); NX.audio.play('ui'); }));
@@ -124,7 +124,7 @@
     const P = NX.profile.get(), box = el.querySelector('#albPage'), have = col.cards.filter((x) => P.cards[x.id]).length, done = have === col.cards.length;
     const claimed = (P.collRew || {})[col.id];
     const rw = collReward(col);
-    box.innerHTML = `<div class="row"><h2 style="font-size:32px">${col.group === 'inspo' ? `<small class="muted" style="display:block;font:600 14px var(--bd);letter-spacing:.06em">${L({ es: 'INSPIRACIONES REALES DE', en: 'REAL-WORLD INSPIRATIONS OF' })}</small>` : ''}${esc(L(col.name))}</h2><span class="sp"></span><span class="chip">${have}/${col.cards.length}</span></div>${col.group === 'inspo' ? `<p class="muted" style="margin:6px 0 0">${L({ es: 'Obras y fotografías reales de dominio público que inspiraron este mundo. Se consiguen en sobres.', en: 'Real public-domain works and photographs that inspired this world. Found in packs.' })}</p>` : ''}
+    box.innerHTML = `<div class="row"><h2 style="font-size:32px">${col.group === 'inspo' ? `<small class="muted" style="display:block;font:600 14px var(--bd);letter-spacing:.06em">${L({ es: 'INSPIRACIONES REALES DE', en: 'REAL-WORLD INSPIRATIONS OF' })}</small>` : ''}${esc(L(col.name))}</h2><span class="sp"></span><span class="chip">${have}/${col.cards.length}</span></div>${col.group === 'inspo' ? `<p class="muted" style="margin:6px 0 0">${L({ es: 'Obras y fotografías reales de dominio público que inspiraron este mundo. Se consiguen en la campaña.', en: 'Real public-domain works and photographs that inspired this world. Found in packs.' })}</p>` : ''}
       <div class="bar" style="margin:10px 0"><i style="width:${(have / col.cards.length) * 100}%"></i></div>
       <p class="muted" style="margin:0">${t('album.reward')}: ${esc(ui.gotText([['coins', rw.coins], ['shards', rw.shards], ...Object.entries(rw.packs).filter(([, n]) => n).map(([k, n]) => ['pack', k, n])]))} ${claimed ? `· <span class="gold">${t('chal.claimed')}</span>` : done ? `<button class="btn sm pri" id="colClaim">${t('chal.claim')}</button>` : ''}</p>
       <div class="cards">${col.cards.slice().sort((a, b) => a.rar - b.rar).map((c) => ui.cardHTML(c, { button: true })).join('')}</div>`;
@@ -136,14 +136,14 @@
     const c = NX.catalog.byId.get(id), P = NX.profile.get(), own = P.cards[id];
     if (!c) return;
     if (!own && NX.catalog.isCampaign(c)) {
-      const w = NX.world(c.world), src = NX.catalog.inspSource(c), frag = src ? NX.world(src.world).puzzles[src.k] : null, b = ui.modal(`<div class="row" style="align-items:flex-start;gap:20px"><div style="width:180px">${ui.cardHTML(c, { sil: true })}</div><div class="sp"><h2>${t('album.unknown')}</h2><p class="muted">${c.story ? L({ es: 'Es una ilustración de la historia: se consigue restaurando este fragmento en la campaña, en', en: 'This is a story illustration: you get it by restoring this fragment in the campaign, in' }) : L({ es: 'Es una inspiración real de este mundo: se consigue en la campaña al restaurar', en: 'This is a real inspiration for this world: you get it in the campaign by restoring' }) + (frag ? ` «${esc(L(frag.title))}», ` : ' ') + L({ es: 'en', en: 'in' })} <b>${esc(L(w.name))}</b>. ${L({ es: 'No sale en sobres ni se puede fabricar.', en: 'It never appears in packs and cannot be crafted.' })}</p></div></div><div class="acts"><button class="btn" id="cdX">${t('close')}</button><button class="btn pri" id="cdGo">${L({ es: 'Ir al mundo', en: 'Go to the world' })}</button></div>`);
+      const w = NX.world(c.world), src = NX.catalog.inspSource(c), frag = src ? NX.world(src.world).puzzles[src.k] : null, b = ui.modal(`<div class="row" style="align-items:flex-start;gap:20px"><div style="width:180px">${ui.cardHTML(c, { sil: true })}</div><div class="sp"><h2>${t('album.unknown')}</h2><p class="muted">${c.story ? L({ es: 'Es una ilustración de la historia: se consigue restaurando este fragmento en la campaña, en', en: 'This is a story illustration: you get it by restoring this fragment in the campaign, in' }) : L({ es: 'Es una inspiración real de este mundo: se consigue en la campaña al restaurar', en: 'This is a real inspiration for this world: you get it in the campaign by restoring' }) + (frag ? ` «${esc(L(frag.title))}», ` : ' ') + L({ es: 'en', en: 'in' })} <b>${esc(L(w.name))}</b>. ${L({ es: 'No sale en el Portal ni se puede fabricar.', en: 'It never appears in packs and cannot be crafted.' })}</p></div></div><div class="acts"><button class="btn" id="cdX">${t('close')}</button><button class="btn pri" id="cdGo">${L({ es: 'Ir al mundo', en: 'Go to the world' })}</button></div>`);
       ui.thumbs(b);
       b.querySelector('#cdX').onclick = ui.closeModal;
       b.querySelector('#cdGo').onclick = () => { ui.closeModal(); ui.go(NX.profile.worldUnlocked(w.index) ? 'world' : 'map', w.id); };
       return;
     }
     if (!own && c.daily) {
-      const b = ui.modal(`<div class="row" style="align-items:flex-start;gap:20px"><div style="width:180px">${ui.cardHTML(c, { sil: true })}</div><div class="sp"><h2>${t('album.unknown')}</h2><p class="muted">${L({ es: 'Es una ilustración exclusiva del desafío diario. Cada día toca una distinta, y solo se consigue superando el desafío de ese día. No sale en sobres ni se puede fabricar.', en: 'This is an illustration exclusive to the daily challenge. Each day has a different one, and you only get it by beating that day’s challenge. It never appears in packs and cannot be crafted.' })}</p></div></div><div class="acts"><button class="btn" id="cdX">${t('close')}</button><button class="btn pri" id="cdGo">${L({ es: 'Ir a Desafíos', en: 'Go to Challenges' })}</button></div>`);
+      const b = ui.modal(`<div class="row" style="align-items:flex-start;gap:20px"><div style="width:180px">${ui.cardHTML(c, { sil: true })}</div><div class="sp"><h2>${t('album.unknown')}</h2><p class="muted">${L({ es: 'Es una ilustración exclusiva del desafío diario. Cada día toca una distinta, y solo se consigue superando el desafío de ese día. No sale en el Portal ni se puede fabricar.', en: 'This is an illustration exclusive to the daily challenge. Each day has a different one, and you only get it by beating that day’s challenge. It never appears in packs and cannot be crafted.' })}</p></div></div><div class="acts"><button class="btn" id="cdX">${t('close')}</button><button class="btn pri" id="cdGo">${L({ es: 'Ir a Desafíos', en: 'Go to Challenges' })}</button></div>`);
       ui.thumbs(b);
       b.querySelector('#cdX').onclick = ui.closeModal;
       b.querySelector('#cdGo').onclick = () => { ui.closeModal(); ui.go('chal'); };
@@ -151,7 +151,7 @@
     }
     if (!own) {
       const cost = NX.packs.CRAFT[c.rar];
-      const b = ui.modal(`<div class="row" style="align-items:flex-start;gap:20px"><div style="width:180px">${ui.cardHTML(c, { sil: true })}</div><div class="sp"><h2>${t('album.unknown')}</h2><p class="muted">${t('album.rarity')}: <b style="color:var(--r-${['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'][c.rar]})">${t('r' + c.rar)}</b></p><p class="muted">${L({ es: 'Para jugarla tienes que tenerla. Sale en estos sobres:', en: 'You need it to play it. It appears in these packs:' })}</p><p>${Object.entries(NX.packs.TYPES).filter(([k, T]) => (!T.needsEvent || NX.catalog.activeEvent()) && (!T.pool || T.pool(c))).map(([k, T]) => `<span class="chip">${esc(L(T.name))}</span>`).join(' ') || '—'}</p><p class="muted">${L({ es: 'O fabrícala con polvo de restauración (sale de las cartas repetidas):', en: 'Or craft it with restoration dust (from duplicate cards):' })}</p><p>${I('dust')} ${NX.fmtNum(P.dust)} / ${NX.fmtNum(cost)}</p></div></div><div class="acts"><button class="btn" id="cdX">${t('close')}</button><button class="btn" id="cdPk">${L({ es: 'Ir a los sobres', en: 'Go to packs' })}</button><button class="btn pri" id="cdCraft" ${P.dust < cost ? 'disabled' : ''}>${t('album.craft')} · ${NX.fmtNum(cost)}</button></div>`);
+      const b = ui.modal(`<div class="row" style="align-items:flex-start;gap:20px"><div style="width:180px">${ui.cardHTML(c, { sil: true })}</div><div class="sp"><h2>${t('album.unknown')}</h2><p class="muted">${t('album.rarity')}: <b style="color:var(--r-${['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'][c.rar]})">${t('r' + c.rar)}</b></p><p class="muted">${L({ es: 'Para jugarla tienes que tenerla. Sale en el Portal de Vesper:', en: 'You need it to play it. It comes out of Vesper’s Portal:' })}</p><p><span class="chip">${L({ es: 'Multiverso', en: 'Multiverse' })}</span>${(() => { const F = NX.gacha.featured(); return F.cards.some((x) => x.id === c.id) ? ` <span class="chip gold">${F.star.id === c.id ? '★ ' + L({ es: 'Estrella del destacado', en: 'Featured star' }) : L({ es: 'Destacado: más probable ahora', en: 'Featured: more likely now' })}</span>` : ''; })()}</p><p class="muted">${L({ es: 'O fabrícala con polvo de restauración (sale de las cartas repetidas):', en: 'Or craft it with restoration dust (from duplicate cards):' })}</p><p>${I('dust')} ${NX.fmtNum(P.dust)} / ${NX.fmtNum(cost)}</p></div></div><div class="acts"><button class="btn" id="cdX">${t('close')}</button><button class="btn" id="cdPk">${L({ es: 'Ir al Portal', en: 'Go to the Portal' })}</button><button class="btn pri" id="cdCraft" ${P.dust < cost ? 'disabled' : ''}>${t('album.craft')} · ${NX.fmtNum(cost)}</button></div>`);
       b.querySelector('#cdPk').onclick = () => { ui.closeModal(); ui.go('packs'); };
       ui.thumbs(b);
       b.querySelector('#cdX').onclick = ui.closeModal;
@@ -180,17 +180,17 @@
   /* ======================= SOBRES ======================= */
   /* ======================= TIENDA ======================= */
   /* Todo se paga con monedas o fragmentos ganados jugando: no hay dinero real. */
-  let shopTab = 'packs';
-  const SHOP_TABS = [['look', { es: 'Tienda del día', en: 'Daily shop' }], ['packs', { es: 'Sobres', en: 'Packs' }], ['table', { es: 'Mesas', en: 'Tables' }], ['frame', { es: 'Marcos de perfil', en: 'Profile frames' }], ['fx', { es: 'Efectos y sonidos', en: 'Effects & sounds' }]];
+  let shopTab = 'portal';
+  const SHOP_TABS = [['portal', { es: 'Portal de Vesper', en: 'Vesper’s Portal' }], ['look', { es: 'Tienda del día', en: 'Daily shop' }], ['table', { es: 'Mesas', en: 'Tables' }], ['frame', { es: 'Marcos de perfil', en: 'Profile frames' }], ['fx', { es: 'Efectos y sonidos', en: 'Effects & sounds' }]];
   const SWC = { table: { mundo: 'conic-gradient(#4a3022 0 25%,#80a0b8 0 50%,#3e1e52 0 75%,#c0965e 0)', nogal: '#4a3022', roble: '#b08356', fieltro: '#1f4a37', pizarra: '#2a3036', lino: '#d9cdb8', noche: '#16161d', terracota: '#8c4a30' }, fx: { destello: '#f3dca4', ondas: '#63e2d4', petalos: '#ff9ec8', luciernagas: '#d8ff7a', nieve: '#ffffff', burbujas: '#7ff0e0', chispas: '#ff8a3c', estrellas: '#ffd166', confeti: '#ff5a7a' }, snd: { madera: '#8a5a30', suave: '#b8a0e0', cristal: '#bfe8ff' } };
   const KIND = { skin: { es: 'Aspecto', en: 'Look' }, aura: { es: 'Aura', en: 'Aura' }, acc: { es: 'Accesorio', en: 'Accessory' }, table: { es: 'Mesa', en: 'Table' }, frame: { es: 'Marco de perfil', en: 'Profile frame' }, fx: { es: 'Efecto de encaje', en: 'Snap effect' }, snd: { es: 'Sonido de pieza', en: 'Piece sound' } };
   ui.register('packs', {
     music: 'galeria', amb: 'santuario',
     show(el, arg) {
-      if (arg) shopTab = arg;
+      if (arg) shopTab = arg === 'packs' ? 'portal' : arg;
       const P = NX.profile.get(), owned = Object.entries(P.packs).filter(([, n]) => n > 0);
       el.innerHTML = `<div class="wrap">${ui.top(t('packs.title'))}
-        ${owned.length && shopTab === 'packs' ? `<section class="mine orn"><h3>${L({ es: 'Tus sobres sin abrir', en: 'Your unopened packs' })}</h3><div class="mine-row">${owned.map(([k, n]) => `<button class="mine-pack" data-open="${k}"><span class="env">${NX.brand.envelope(k)}<span class="n">×${n}</span></span><b>${esc(L(NX.packs.TYPES[k].name))}</b><span class="btn sm pri">${t('packs.open')}</span></button>`).join('')}</div></section>` : ''}
+        ${owned.length && shopTab === 'portal' ? `<section class="mine orn"><h3>${L({ es: 'Sobres que te quedan por abrir', en: 'Packs left to open' })}</h3><div class="mine-row">${owned.map(([k, n]) => `<button class="mine-pack" data-open="${k}"><span class="env">${NX.brand.envelope(k)}<span class="n">×${n}</span></span><b>${esc(L(NX.packs.TYPES[k].name))}</b><span class="btn sm pri">${t('packs.open')}</span></button>`).join('')}</div></section>` : ''}
         <div class="tabs shoptabs">${SHOP_TABS.map(([k, n]) => `<button class="tab ${shopTab === k ? 'on' : ''}" data-st="${k}">${esc(L(n))}</button>`).join('')}</div>
         <div id="shopBody"></div></div>`;
       el.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => { shopTab = b.dataset.st; NX.audio.play('page'); const y = el.scrollTop; Promise.resolve(ui.screens.packs.show(el, shopTab)).then(() => { el.scrollTop = y; }); }));
@@ -200,6 +200,7 @@
   });
   function shopBody(el) {
     const box = el.querySelector('#shopBody'), P = NX.profile.get();
+    if (shopTab === 'portal') return portal(box, el);
     if (shopTab === 'packs') {
       const pity = NX.packs.pity();
       const own = P.cards, ev = NX.catalog.activeEvent();
@@ -347,7 +348,120 @@
       const ag = d.querySelector('#opAgain'); if (ag) ag.onclick = () => { fx.stop(); openPack(type); };
       ui.celebrate(res.ach, res.unlocked);
     }
-    function close() { fx.stop(); ov.classList.remove('on'); setTimeout(() => (ov.innerHTML = ''), 400); NX.audio.music('galeria'); ui.go('packs', 'packs', { instant: true }); }
+    function close() { fx.stop(); ov.classList.remove('on'); setTimeout(() => (ov.innerHTML = ''), 400); NX.audio.music('galeria'); ui.go('packs', 'portal', { instant: true }); }
+  }
+  /* ======================= PORTAL DE VESPER (gacha) ======================= */
+  let gBanner = 'dest';
+  const RARN = ['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'];
+  const GLOW = ['#cfc6b8', '#7fc98a', '#6fb3ff', '#b88cff', '#f2c45a', '#ff7fc8'];
+  const left = (ms) => { let s = Math.max(0, Math.floor(ms / 1000)); const d = Math.floor(s / 86400); s %= 86400; const h = Math.floor(s / 3600); return d ? `${d} d ${h} h` : `${h} h ${Math.floor((s % 3600) / 60)} min`; };
+  const artUrl = (c) => (c && c.src && c.src.t === 'art' ? new URL(`assets/art/${c.src.id}`, location.href).href : ''); // absoluta: se usa en variables CSS
+  const wishIc = '<i class="wish-ic" aria-hidden="true"></i>';
+  function portal(box, el) {
+    const G = NX.gacha, [F, S] = G.banners(), B = gBanner === 'dest' ? F : S, P = NX.profile.get(), w = G.wishes();
+    const pity = G.pity(B.id), toGo = G.PITY - pity, hi = G.highRate(pity + 1);
+    const have = B.cards.filter((c) => P.cards[c.id]).length;
+    box.innerHTML = `<section class="gp">
+      <div class="gp-sel" role="tablist">${[F, S].map((b) => `<button class="gp-tab ${b.id === B.id ? 'on' : ''}" role="tab" aria-selected="${b.id === B.id}" data-gb="${b.id}" style="${b.id === 'dest' && artUrl(b.star) ? `--img:url('${artUrl(b.star)}')` : ''}"><small>${b.id === 'dest' ? L({ es: 'Destacado', en: 'Featured' }) : L({ es: 'Permanente', en: 'Standard' })}</small><b>${esc(L(b.name))}</b>${b.id === 'dest' ? `<em>${L({ es: 'Termina en', en: 'Ends in' })} ${left(b.ends - Date.now())}</em>` : `<em>${L({ es: 'Cualquier carta', en: 'Any card' })}</em>`}</button>`).join('')}</div>
+      <div class="gp-ban ${B.id}" style="${B.id === 'dest' && artUrl(B.star) ? `--img:url('${artUrl(B.star)}')` : ''}">
+        <div class="gp-tx">${B.id === 'dest' ? `<small class="gp-k">${L({ es: 'Portal destacado', en: 'Featured portal' })} · ${L({ es: 'termina en', en: 'ends in' })} ${left(B.ends - Date.now())}</small>
+            <h2>${esc(L(B.name))}</h2>
+            <p>${L({ es: 'La mitad de las cartas de cada rareza salen de esta colección. Si te toca una legendaria o mítica, hay un 50 % de que sea la <b>carta estrella</b>; si no lo es, la siguiente lo será seguro.', en: 'Half the cards of each rarity come from this collection. If you get a legendary or mythic, there is a 50% chance it is the <b>star card</b>; if not, the next one will be.' })}</p>
+            <div class="gp-star"><span class="gp-sl">★ ${L({ es: 'Carta estrella', en: 'Star card' })}</span><b>${esc(L(B.star.title))}</b><span class="gp-rr" style="color:var(--r-${RARN[B.star.rar]})">${t('r' + B.star.rar)}</span>${P.cards[B.star.id] ? `<span class="chip">✓ ${L({ es: 'La tienes', en: 'You have it' })}</span>` : ''}</div>
+            <div class="gp-mini">${B.cards.filter((c) => c.id !== B.star.id).map((c) => `<span class="gp-m ${P.cards[c.id] ? 'own' : ''}" title="${esc(L(c.title))}" style="--g:${GLOW[c.rar]}"><span data-thumb="${esc(c.id)}"></span></span>`).join('')}</div>
+            <p class="gp-next">${L({ es: 'Siguiente colección destacada:', en: 'Next featured collection:' })} <b>${esc(L(NX.catalog.NEXO_COLLS[B.next].name))}</b></p>`
+          : `<small class="gp-k">${L({ es: 'Portal permanente', en: 'Standard portal' })}</small><h2>${L({ es: 'Multiverso', en: 'Multiverse' })}</h2>
+            <p>${L({ es: 'Cualquier ilustración que se puede conseguir: obras maestras, estilos, fotografía y las Colecciones NEXO. Su contador de seguridad es independiente del destacado.', en: 'Any illustration you can obtain: masterpieces, styles, photography and the NEXO Collections. Its safety counter is separate from the featured one.' })}</p>`}
+          <p class="gp-have">${L({ es: `Tienes ${have} de ${B.cards.length} cartas de este portal`, en: `You have ${have} of ${B.cards.length} cards from this portal` })}</p></div>
+        ${B.id === 'dest' ? `<div class="gp-hero">${ui.cardHTML(B.star, { sil: false, noCount: true })}</div>` : `<div class="gp-ring" aria-hidden="true"><i></i><i></i><i></i></div>`}
+      </div>
+      <div class="gp-bar">
+        <div class="gp-w"><span class="gp-wn">${wishIc}<b>${w}</b><small>${L({ es: w === 1 ? 'destello' : 'destellos', en: w === 1 ? 'wish' : 'wishes' })}</small></span><button class="btn sm" id="gpBuy">+ ${L({ es: 'Conseguir', en: 'Get more' })}</button></div>
+        <div class="gp-pity"><div class="row"><span>${L({ es: 'Legendaria o mítica asegurada en', en: 'Legendary or mythic guaranteed in' })} <b>${toGo}</b> ${L({ es: toGo === 1 ? 'tirada' : 'tiradas', en: toGo === 1 ? 'pull' : 'pulls' })}</span><span class="muted">${L({ es: 'siguiente tirada', en: 'next pull' })}: ${hi.toFixed(1).replace('.0', '')} %</span></div><div class="bar"><i style="width:${(pity / G.PITY) * 100}%"></i></div>${B.id === 'dest' && G.guaranteed() ? `<p class="gp-guar">★ ${L({ es: 'Tu próxima legendaria o mítica aquí será la carta estrella', en: 'Your next legendary or mythic here will be the star card' })}</p>` : ''}</div>
+        <div class="gp-acts"><button class="btn gp-pull" data-pull="1">${L({ es: 'Tirar', en: 'Pull' })} ×1<small>${wishIc}1</small></button><button class="btn pri gp-pull" data-pull="10">${L({ es: 'Tirar', en: 'Pull' })} ×10<small>${wishIc}10 · ${L({ es: '1 épica o mejor', en: '1 epic or better' })}</small></button></div>
+      </div>
+      <div class="gp-foot"><button class="link" id="gpRules">${L({ es: 'Probabilidades y reglas', en: 'Odds and rules' })}</button><span>·</span><button class="link" id="gpHist">${L({ es: 'Historial', en: 'History' })}</button><span>·</span><span class="muted">${L({ es: 'Los destellos se ganan jugando: niveles, misiones, logros, pase, diario y supervivencia. Nunca con dinero real.', en: 'Wishes are earned by playing: levels, missions, achievements, pass, daily and survival. Never with real money.' })}</span></div>
+    </section>`;
+    ui.thumbs(box);
+    box.querySelectorAll('[data-gb]').forEach((b) => (b.onclick = () => { gBanner = b.dataset.gb; NX.audio.play('page'); portal(box, el); }));
+    box.querySelectorAll('[data-pull]').forEach((b) => (b.onclick = () => { const n = +b.dataset.pull; if (NX.gacha.wishes() < n) return buyWishes(n, () => portal(box, el)); pullAnim(B.id, n); }));
+    box.querySelector('#gpBuy').onclick = () => buyWishes(1, () => portal(box, el));
+    box.querySelector('#gpRules').onclick = () => gachaRules(F);
+    box.querySelector('#gpHist').onclick = gachaHistory;
+    const hc = box.querySelector('.gp-hero .card'); if (hc) hc.onclick = () => S.cardDetail(B.star.id);
+  }
+  function buyWishes(need, then) {
+    const G = NX.gacha, P = NX.profile.get(), w = G.wishes();
+    const opt = (k, n, cost, cur) => `<button class="gp-buy ${G.canBuy(k) ? '' : 'off'}" data-wb="${k}" ${G.canBuy(k) ? '' : 'disabled'}><span>${wishIc}<b>${n}</b></span><em>${I(cur)} ${NX.fmtNum(cost)}</em>${k === 'coins10' ? `<small>${L({ es: '10 % menos', en: '10% off' })}</small>` : ''}</button>`;
+    const b = ui.modal(`<h2>${L({ es: 'Conseguir destellos', en: 'Get wishes' })}</h2>
+      <p class="muted">${need > w ? L({ es: `Te faltan ${need - w} para esta tirada. `, en: `You need ${need - w} more for this pull. ` }) : ''}${L({ es: 'Cámbialos por monedas o fragmentos del juego, o gánalos jugando: cada nivel, misiones, logros, el pase, el primer desafío del día y la supervivencia dan destellos.', en: 'Exchange in-game coins or shards, or earn them by playing: every level, missions, achievements, the pass, the first daily challenge and survival give wishes.' })}</p>
+      <div class="gp-buys">${opt('coins', 1, G.PRICE.coins, 'coin')}${opt('coins10', 10, G.PRICE.coins10, 'coin')}${opt('shards', 1, G.PRICE.shards, 'shard')}</div>
+      <p class="muted" style="font-size:13px">${L({ es: 'Tienes', en: 'You have' })} ${I('coin')} ${NX.fmtNum(P.coins)} · ${I('shard')} ${NX.fmtNum(P.shards)} · ${wishIc} ${w}</p>
+      <div class="acts"><button class="btn" id="wbX">${t('close')}</button></div>`);
+    b.querySelector('#wbX').onclick = () => { ui.closeModal(); then && then(); };
+    b.querySelectorAll('[data-wb]').forEach((x) => (x.onclick = () => { if (G.buy(x.dataset.wb)) { NX.audio.play('coin'); NX.shell && NX.shell.renderHud(); ui.closeModal(); buyWishes(need, then); } }));
+  }
+  function gachaRules(F) {
+    const G = NX.gacha, R = G.RATES;
+    ui.modal(`<h2>${L({ es: 'Probabilidades y reglas', en: 'Odds and rules' })}</h2>
+      <table class="tbl gp-odds"><thead><tr><th>${L({ es: 'Rareza', en: 'Rarity' })}</th><th>${L({ es: 'Por tirada', en: 'Per pull' })}</th><th>${L({ es: 'Repetida → polvo', en: 'Duplicate → dust' })}</th></tr></thead><tbody>${R.map((r, k) => `<tr><td><b style="color:var(--r-${RARN[k]})">${t('r' + k)}</b></td><td>${String(r).replace('.', ',')} %</td><td>${G.DUST[k]}</td></tr>`).join('')}</tbody></table>
+      <ul class="gp-rl">
+        <li>${L({ es: `<b>Seguridad:</b> desde la tirada ${G.SOFT + 1} sin legendaria ni mítica, su probabilidad sube un 6 % por tirada; en la ${G.PITY} está asegurada. Cada portal lleva su propio contador y no se pierde.`, en: `<b>Safety:</b> from pull ${G.SOFT + 1} without a legendary or mythic, its chance rises 6% per pull; pull ${G.PITY} guarantees one. Each portal has its own counter, which is never lost.` })}</li>
+        <li>${L({ es: '<b>Tirada de 10:</b> siempre trae al menos una épica o mejor.', en: '<b>10-pull:</b> always includes at least one epic or better.' })}</li>
+        <li>${L({ es: `<b>Destacado (${esc(L(F.name))}):</b> la mitad de las cartas de cada rareza son de la colección. Una legendaria o mítica tiene un 50 % de ser la carta estrella (${esc(L(F.star.title))}); si no lo es, la siguiente lo será. La colección destacada cambia cada 14 días.`, en: `<b>Featured (${esc(L(F.name))}):</b> half the cards of each rarity are from the collection. A legendary or mythic has a 50% chance of being the star card (${esc(L(F.star.title))}); if not, the next one will be. The featured collection changes every 14 days.` })}</li>
+        <li>${L({ es: '<b>Repetidas:</b> se convierten en polvo de restauración, con el que fabricas la carta que quieras en el álbum.', en: '<b>Duplicates:</b> turn into restoration dust, which you use to craft any card you want in the album.' })}</li>
+        <li>${L({ es: '<b>Sin dinero real:</b> los destellos solo se ganan jugando o se cambian por monedas y fragmentos del juego.', en: '<b>No real money:</b> wishes are only earned by playing or exchanged for in-game coins and shards.' })}</li>
+      </ul><div class="acts"><button class="btn pri" id="grX">${t('close')}</button></div>`, { wide: true }).querySelector('#grX').onclick = ui.closeModal;
+  }
+  function gachaHistory() {
+    const h = NX.gacha.history();
+    ui.modal(`<h2>${L({ es: 'Historial de tiradas', en: 'Pull history' })}</h2>${h.length ? `<div class="gp-hist"><table class="tbl"><tbody>${h.map(([at, id, rar, b, star]) => { const c = NX.catalog.byId.get(id); return `<tr><td class="muted">${new Date(at).toLocaleDateString(NX.i18n.lang)}</td><td><b style="color:var(--r-${RARN[rar]})">${star ? '★ ' : ''}${esc(c ? L(c.title) : id)}</b></td><td>${t('r' + rar)}</td><td class="muted">${b === 'dest' ? L({ es: 'Destacado', en: 'Featured' }) : L({ es: 'Multiverso', en: 'Multiverse' })}</td></tr>`; }).join('')}</tbody></table></div>` : `<p class="muted">${L({ es: 'Todavía no has tirado en el Portal.', en: 'You have not pulled at the Portal yet.' })}</p>`}
+      <div class="acts"><button class="btn pri" id="ghX">${t('close')}</button></div>`, { wide: true }).querySelector('#ghX').onclick = ui.closeModal;
+  }
+  /* animación: el portal se abre, su color anuncia la mejor rareza y las cartas salen boca abajo */
+  async function pullAnim(bid, n) {
+    const out = NX.gacha.pull(bid, n); if (!out) return;
+    NX.shell && NX.shell.renderHud();
+    const ov = $('#opening'); ov.classList.add('on');
+    const best = out.best, col = GLOW[Math.max(2, best)];
+    ov.innerHTML = `<canvas id="opCv"></canvas><div class="gp-portal" id="gpP" role="button" tabindex="0" aria-label="${esc(L({ es: 'Abrir el portal', en: 'Open the portal' }))}" style="--c:${col}"><i></i><i></i><i></i><b></b></div><div id="opCards" class="${n === 10 ? 'ten' : 'one'}"></div><div id="opHint">${L({ es: 'Toca el portal', en: 'Tap the portal' })}</div><button class="btn sm gp-skip" id="gpSkip">${L({ es: 'Saltar', en: 'Skip' })}</button>`;
+    NX.audio.music('off');
+    const fx = sparks(ov.querySelector('#opCv')), por = ov.querySelector('#gpP'); por.focus();
+    const reduced = NX.profile.get().settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let skip = false; ov.querySelector('#gpSkip').onclick = () => { skip = true; por.click(); };
+    let hum = setInterval(() => NX.audio.play('portal'), 900); NX.audio.play('portal');
+    await new Promise((r) => { por.onclick = r; por.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') r(); }; });
+    clearInterval(hum);
+    por.classList.add('open'); NX.audio.play('packTear');
+    if (!reduced && !skip) { await NX.sleep(500); por.classList.add('flare'); fx.burst(innerWidth / 2, innerHeight / 2, col, 40 + best * 20); if (best >= 4) NX.audio.play('restore'); await NX.sleep(700); }
+    por.remove();
+    const box = ov.querySelector('#opCards'), hint = ov.querySelector('#opHint'); hint.textContent = n === 10 ? L({ es: 'Toca cada carta o revélalas todas', en: 'Tap each card or reveal them all' }) : L({ es: 'Toca la carta', en: 'Tap the card' });
+    box.innerHTML = out.res.map((r, i) => `<div class="flip ${r.card.rar >= 4 ? 'hi' : ''}" data-i="${i}" style="--glow:${GLOW[r.card.rar]}" tabindex="0"><div class="backf"></div><div>${ui.cardHTML(r.card, { sil: false, noCount: true })}${r.star ? `<span class="tag gp-st">★ ${L({ es: 'Estrella', en: 'Star' })}</span>` : r.isNew ? `<span class="tag gp-nw">${L({ es: 'Nueva', en: 'New' })}</span>` : `<span class="tag gp-du">+${r.dust} ${I('dust')}</span>`}</div></div>`).join('');
+    ui.thumbs(box);
+    const flips = [...box.querySelectorAll('.flip')];
+    flips.forEach((f, i) => setTimeout(() => f.classList.add('in'), 80 + i * 90));
+    let rest = flips.length;
+    const reveal = (f, quiet) => {
+      if (f.classList.contains('up')) return;
+      f.classList.add('up'); rest--;
+      const r = out.res[+f.dataset.i], rc = f.getBoundingClientRect();
+      if (!quiet) { NX.audio.play('flip', r.card.rar); if (r.card.rar >= 2) fx.burst(rc.left + rc.width / 2, rc.top + rc.height / 2, GLOW[r.card.rar], 14 + r.card.rar * 16); }
+      if (!rest) done();
+    };
+    flips.forEach((f) => { f.onclick = () => reveal(f); f.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') reveal(f); }; });
+    if (n === 10) { const all = document.createElement('button'); all.className = 'btn sm'; all.id = 'gpAll'; all.textContent = L({ es: 'Revelar todas', en: 'Reveal all' }); ov.appendChild(all); all.onclick = () => { all.remove(); flips.forEach((f, i) => setTimeout(() => reveal(f, i % 3 !== 0), i * 110)); }; }
+    if (skip) flips.forEach((f) => reveal(f, true));
+    function done() {
+      const a = ov.querySelector('#gpAll'); if (a) a.remove(); if (hint) hint.remove();
+      const nw = out.res.filter((r) => r.isNew).length, dust = out.res.reduce((s2, r) => s2 + r.dust, 0), w = NX.gacha.wishes();
+      const d = document.createElement('div'); d.id = 'opDone'; d.className = 'row';
+      d.innerHTML = `<span class="chip">${nw} ${L({ es: nw === 1 ? 'nueva' : 'nuevas', en: 'new' })}${dust ? ` · +${dust} ${L({ es: 'polvo', en: 'dust' })}` : ''}</span>${w >= n ? `<button class="btn" id="opAgain">${L({ es: 'Tirar otra vez', en: 'Pull again' })} ×${n} <small>(${w})</small></button>` : ''}<button class="btn pri" id="opOk">${L({ es: 'Continuar', en: 'Continue' })}</button>`;
+      ov.appendChild(d);
+      d.querySelector('#opOk').onclick = close;
+      const ag = d.querySelector('#opAgain'); if (ag) ag.onclick = () => { fx.stop(); pullAnim(bid, n); };
+      ui.celebrate(out.ach, out.unlocked);
+    }
+    function close() { fx.stop(); ov.classList.remove('on'); setTimeout(() => (ov.innerHTML = ''), 400); NX.audio.music('galeria'); ui.go('packs', 'portal', { instant: true }); }
   }
   function sparks(cv) {
     const dpr = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;

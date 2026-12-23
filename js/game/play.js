@@ -419,7 +419,7 @@
       chips.push(['xp', `+${res.xp}`, t('done.xp'), res.xp]);
       if (res.coins) chips.push(['coin', `+${res.coins}`, t('done.coins'), res.coins]);
       if (res.shards) chips.push(['shard', `+${res.shards}`, t('shards'), res.shards]);
-      for (const [k, n] of Object.entries(res.packs || {})) if (n) chips.push(['pack', `${n}×`, L(NX.packs.TYPES[k].name)]);
+      { const w = Object.entries(res.packs || {}).reduce((a, [k, n]) => a + (NX.gacha.WISH[k] || 1) * n, 0); if (w) chips.push(['wish', `+${w}`, L({ es: 'destellos', en: 'wishes' }), w]); }
       if (res.pass && res.pass.pts) chips.push(['pass', `+${res.pass.pts}`, L({ es: 'PT de temporada', en: 'Season points' }), res.pass.pts]);
     }
     const notes = [];
@@ -446,7 +446,7 @@
       <div class="dn-side">
         <small class="dn-k">${esc(kick)}</small><h2>${esc(head)}</h2><p class="dn-t">${esc(L(cfg.title))} · ${NX.fmtNum(cfg.n)} ${t('pieces')}</p>
         <div class="dn-time"><b data-count-ms="${ms}">${NX.fmtTime(ms)}</b><span>${t('done.time')}</span>${best ? `<em>${esc(L({ es: 'Nuevo récord', en: 'New record' }))}</em>` : ''}</div>
-        ${chips.length ? `<div class="dn-rew">${chips.map(([ic, v, lab, n], i) => `<div class="dn-chip" style="--i:${i}"><span class="ic">${ic === 'xp' ? '✦' : ic === 'pack' ? '✉' : ic === 'pass' ? '❖' : NX.brand.icon(ic)}</span><b ${n ? `data-count="${n}"` : ''}>${v}</b><small>${esc(lab)}</small></div>`).join('')}</div>` : `<p class="muted">${t('done.again')}</p>`}
+        ${chips.length ? `<div class="dn-rew">${chips.map(([ic, v, lab, n], i) => `<div class="dn-chip" style="--i:${i}"><span class="ic">${ic === 'xp' ? '✦' : ic === 'wish' ? '<i class="wish-ic"></i>' : ic === 'pack' ? '✉' : ic === 'pass' ? '❖' : NX.brand.icon(ic)}</span><b ${n ? `data-count="${n}"` : ''}>${v}</b><small>${esc(lab)}</small></div>`).join('')}</div>` : `<p class="muted">${t('done.again')}</p>`}
         ${res ? `<div class="dn-lvl" style="--i:${chips.length}"><span>${L({ es: 'Nivel', en: 'Level' })} ${li.L}</span><i><u style="--from:${(from * 100).toFixed(1)}%;--to:${(to * 100).toFixed(1)}%"></u></i></div>` : ''}
         ${newCard ? `<div class="dn-card" style="--i:${chips.length + 1}"><div class="dn-flip">${NX.ui.cardHTML(newCard, { noCount: true })}</div><div><small>${t('done.newcard')}</small><b>${esc(L(newCard.title))}</b><span class="muted">${esc(t('r' + newCard.rar))}</span></div></div>` : ''}
         ${galRow}

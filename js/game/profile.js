@@ -140,7 +140,7 @@
     ['cards25', L('Álbum en marcha', 'Album underway'), L('Consigue 25 ilustraciones.', 'Collect 25 illustrations.'), (p) => Object.keys(p.cards).length >= 25, { packs: { artistico: 1 } }],
     ['cards100', L('Coleccionista', 'Collector'), L('Consigue 100 ilustraciones.', 'Collect 100 illustrations.'), (p) => Object.keys(p.cards).length >= 100, { title: 'title:coleccionista', packs: { legendario: 1 } }],
     ['mythic', L('Tocado por el mito', 'Touched by myth'), L('Consigue una ilustración mítica.', 'Get a mythic illustration.'), (p) => Object.keys(p.cards).some((id) => (NX.catalog.byId.get(id) || {}).rar === 5), { title: 'title:mitico' }],
-    ['packs10', L('Abrecartas', 'Letter opener'), L('Abre 10 sobres.', 'Open 10 packs.'), (p) => (p.stats.packsOpened || 0) >= 10, { coins: 200 }],
+    ['packs10', L('Abrecartas', 'Letter opener'), L('Haz 10 tiradas en el Portal de Vesper.', 'Make 10 pulls at Vesper’s Portal.'), (p) => (p.stats.packsOpened || 0) >= 10, { coins: 200 }],
     ['craft', L('Artesano', 'Craftsperson'), L('Fabrica una ilustración.', 'Craft an illustration.'), (p) => (p.stats.crafted || 0) > 0, { shards: 50 }],
     ['streak7', L('Semana completa', 'Full week'), L('Juega 7 días seguidos.', 'Play 7 days in a row.'), (p) => p.streak.best >= 7, { packs: { epico: 1 } }],
     ['photo', L('Recuerdos propios', 'Your own memories'), L('Completa un puzle con una imagen tuya.', 'Complete a puzzle with your own image.'), (p) => (p.stats.byMode.custom || 0) > 0, { coins: 60 }],
@@ -155,7 +155,7 @@
       ['d5', L('Completa un puzle de campaña', 'Complete a campaign puzzle'), 'mode:campaign', 1, { coins: 60, xp: 60 }],
       ['d6', L('Completa un puzle con un modificador', 'Complete a puzzle with a modifier'), 'mod', 1, { coins: 70, xp: 70 }],
       ['d7', L('Restaura una obra del museo', 'Restore a museum work'), 'mode:museum', 1, { shards: 25, xp: 60 }],
-      ['d8', L('Abre un sobre', 'Open a pack'), 'pack', 1, { coins: 40, xp: 30 }],
+      ['d8', L('Haz una tirada en el Portal', 'Make a pull at the Portal'), 'pack', 1, { coins: 40, xp: 30 }],
     ],
     weekly: [
       ['w1', L('Completa 7 puzles', 'Complete 7 puzzles'), 'complete', 7, { coins: 250, xp: 250, packs: { artistico: 1 } }],
@@ -170,7 +170,7 @@
   function fresh() {
     return {
       v: 1, updatedAt: 0, name: '', xp: 0, coins: 200, shards: 0, dust: 0,
-      packs: { restaurador: 1 }, pity: { epic: 0, legend: 0 },
+      packs: {}, pity: { epic: 0, legend: 0 }, gacha: { w: 5, pity: {}, guar: false, hist: [], total: 0 }, // 5 destellos de bienvenida para el Portal
       cards: {}, campaign: {}, museum: {}, ach: {}, titles: ['title:novicio'], owned: COSMETICS.filter((c) => c.free).map((c) => c.id),
       equip: { skin: 'indigo', acc: [], aura: 'rift', frame: 'bronce', table: 'mundo', fx: 'destello', snd: 'madera', music: 'santuario', bg: 'santuario', title: 'title:novicio' },
       stats: { completed: 0, links: 0, time: 0, byMode: {}, mods: {}, maxPieces: 0, wins: 0, packsOpened: 0, crafted: 0, best: {} },
@@ -211,7 +211,9 @@
     if (rw.shards) { P.shards += rw.shards; got.push(['shards', rw.shards]); }
     if (rw.xp) { P.xp += rw.xp; got.push(['xp', rw.xp]); }
     if (rw.dust) { P.dust += rw.dust; got.push(['dust', rw.dust]); }
-    if (rw.packs) for (const [t, n] of Object.entries(rw.packs)) { if (!n) continue; P.packs[t] = (P.packs[t] || 0) + n; got.push(['pack', t, n]); }
+    // los sobres de las recompensas se entregan como destellos para el Portal de Vesper
+    if (rw.packs) { let w = 0; for (const [t, n] of Object.entries(rw.packs)) if (n) w += ((NX.gacha && NX.gacha.WISH[t]) || 1) * n; if (w) { NX.gacha.add(w); got.push(['wish', w]); } }
+    if (rw.wish) { NX.gacha.add(rw.wish); got.push(['wish', rw.wish]); }
     if (rw.title && !P.titles.includes(rw.title)) { P.titles.push(rw.title); got.push(['title', rw.title]); }
     if (rw.card) { const c = addCard(rw.card); if (c) got.push(['card', rw.card, c.isNew]); }
     if (rw.cos && !P.owned.includes(rw.cos) && COSMETICS.some((c) => c.id === rw.cos)) { P.owned.push(rw.cos); got.push(['cos', rw.cos]); }
@@ -339,7 +341,7 @@
       S.runs++; S.kills += kills; if (record) S.best = waves; if (kills > S.bestKills) S.bestKills = kills;
       const rw = { xp: Math.round(20 + Math.pow(waves, 1.5) * 14), coins: Math.round(10 + waves * 9) };
       if (waves >= 10) rw.shards = waves * 2;
-      if (waves >= 15) rw.packs = { restaurador: 1 };
+      if (waves >= 5) rw.wish = Math.floor(waves / 5); // un destello por cada 5 oleadas
       const got = grant(rw); const ups = passAdd(Math.round(8 + waves * 4));
       for (const u of ups) got.push(...u.got);
       const ach = checkAch(); save();

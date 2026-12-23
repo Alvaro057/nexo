@@ -12,7 +12,7 @@
     async show(el) {
       const P = NX.profile.get(), saves = NX.game.listSaves();
       const started = P.seenPrologue || saves.length > 0 || Object.keys(P.campaign).some((k) => (P.campaign[k].done || []).length);
-      const packsN = Object.values(P.packs).reduce((a, b) => a + b, 0);
+      const packsN = Object.values(P.packs).reduce((a, b) => a + b, 0) + (NX.gacha ? NX.gacha.wishes() : 0);
       const w = nextCampaign() || NX.WORLDS[0], wc = P.campaign[w.id] || { done: [] };
       const save = saves[0];
       let hero;

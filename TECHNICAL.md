@@ -249,3 +249,12 @@ A la mecánica de las enredaderas se le suma una dificultad: cada cierto tiempo 
 - Títulos de catálogo de museo acortados en el juego (`C.shortTitle`); el título completo sale en la ficha (`fullTitle`).
 - Supervivencia en solitario: botón de pausa en el marcador, tecla P (o Esc para seguir), menú de pausa con «Cómo se juega» y «Rendirse».
 - Interfaz: una conversación se cierra al cambiar de pantalla; avisos de logros a la derecha (no tapan títulos); resultado sin la barra de la pantalla anterior; siluetas del álbum con la ilustración en sombra y su rareza; «Nuevo» del menú sin tapar iconos; tienda en rejilla; en móvil, el resultado no queda bajo la barra y los avisos no tapan los botones de la partida.
+
+## Portal de Vesper (gacha)
+
+- `js/game/gacha.js` (`NX.gacha`). Estado en `P.gacha = { w, pity: {dest, perm}, guar, hist, total }`. Perfiles nuevos empiezan con 5 destellos.
+- Probabilidad por tirada: 50 / 28 / 14 / 6 / 1,6 / 0,4 %. Seguridad: desde la tirada 46 sin legendaria o mítica, +6 % por tirada; en la 60, asegurada. Contador por portal.
+- Destacado: rota cada 14 días (desde el 21-12-2026) por las Colecciones NEXO; la mitad de cada rareza sale de la colección; legendaria o mítica → 50 % estrella, si no, la siguiente es la estrella (`guar`). Tirada de 10: si no trae épica, la décima se rehace con épica como mínimo (sin contar doble en la seguridad).
+- Repetidas → polvo (`DUST`). Destellos: 160 monedas, 10 por 1440 o 1 por 40 fragmentos.
+- Recompensas: `grant()` convierte `packs` en destellos (`WISH`: básicos 1, sorpresa 2, épico 3, legendario 5); Supervivencia da 1 por cada 5 oleadas. Los sobres que alguien tuviera sin abrir se siguen abriendo desde la tienda.
+- Pruebas (`packs`): simulación de 30 000 + 6 000 tiradas para el reparto, la épica de la tirada de 10, la seguridad y el 50/50.

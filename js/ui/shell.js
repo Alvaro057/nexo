@@ -79,7 +79,7 @@
   };
   sh.renderHud = function () {
     const h = $('#hud'); if (!h) return;
-    const P = NX.profile.get(), li = NX.profile.levelInfo(), id = ui.cur, packs = Object.values(P.packs).reduce((a, b) => a + b, 0);
+    const P = NX.profile.get(), li = NX.profile.levelInfo(), id = ui.cur, packs = Object.values(P.packs).reduce((a, b) => a + b, 0) + (NX.gacha ? NX.gacha.wishes() : 0);
     const back = id && id !== 'menu' && id !== 'title';
     h.innerHTML = `<div class="hl">${back ? `<button class="hbtn back" id="hBack" aria-label="${esc(t('back'))}">${I('back')}<kbd>Esc</kbd></button><span class="crumb">${esc(id === 'world' && NX.screens.curWorld && NX.screens.curWorld.event ? NX.L({ es: 'Evento', en: 'Event' }) : t(NAMES[id] || 'menu.campaign'))}</span>` : ''}</div>
       <div class="hr">

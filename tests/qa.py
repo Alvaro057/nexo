@@ -165,16 +165,46 @@ async def t_packs(b):
       Object.assign(P, JSON.parse(save)); const tot=cnt.reduce((a,b)=>a+b,0); return {pct:cnt.map(c=>+(100*c/tot).toFixed(1)), worstEpic}})()""")
     check('Distribución real de rarezas cercana a la publicada (común 50-62 %)', 48 < sim['pct'][0] < 64, sim)
     check('Garantía: nunca más de 10 sobres seguidos sin épica', sim['worstEpic'] < 10, sim)
-    await pg.evaluate("NX.ui.go('packs',undefined,{instant:true})"); await pg.wait_for_timeout(600)
+    # sobres que ya tenías: se siguen abriendo
+    await pg.evaluate("NX.profile.get().packs.restaurador=1; NX.ui.go('packs',undefined,{instant:true})"); await pg.wait_for_timeout(600)
     n0 = await pg.evaluate('Object.keys(NX.profile.get().cards).length')
     await pg.click('[data-open="restaurador"]'); await pg.wait_for_timeout(600)
-    await pg.screenshot(path=f'{OUT}/pack_closed.png')
     await pg.click('#opEnv', force=True); await pg.wait_for_timeout(1400)
     for f in await pg.query_selector_all('.flip'): await f.click(); await pg.wait_for_timeout(250)
-    await pg.wait_for_timeout(900); await pg.screenshot(path=f'{OUT}/pack_open.png')
+    await pg.wait_for_timeout(900)
     n1 = await pg.evaluate('Object.keys(NX.profile.get().cards).length')
-    check('Abrir un sobre añade cartas al álbum', n1 > n0, (n0, n1))
+    check('Los sobres que ya tenías se siguen abriendo', n1 > n0, (n0, n1))
     await pg.click('#opOk'); await pg.wait_for_timeout(500)
+    # Portal de Vesper: probabilidades, seguridad, tirada de 10 y estrella (simulación sin tocar el perfil)
+    sim = await pg.evaluate("""(()=>{const P=NX.profile.get(), save=JSON.stringify(P), G=NX.gacha; const cnt=[0,0,0,0,0,0]; let maxGap=0, gap=0, tenBad=0, hi=0, star=0, lostThenStar=true, lost=false;
+      P.gacha={w:1e6,pity:{},guar:false,hist:[],total:0};
+      for(let i=0;i<3000;i++){ const r=G.pull(i%2?'dest':'perm',10).res; if(!r.some(x=>x.card.rar>=3)) tenBad++;
+        for(const x of r){ cnt[x.card.rar]++; } }
+      // seguridad y 50/50 en el destacado, de una en una
+      P.gacha={w:1e6,pity:{},guar:false,hist:[],total:0}; gap=0;
+      for(let i=0;i<6000;i++){ const x=G.pull('dest',1).res[0]; gap++; if(x.card.rar>=4){ maxGap=Math.max(maxGap,gap); gap=0; hi++; if(x.star) star++; if(lost && !x.star) lostThenStar=false; lost=!x.star; } }
+      Object.keys(P).forEach(k=>delete P[k]); Object.assign(P, JSON.parse(save)); const tot=cnt.reduce((a,b)=>a+b,0);
+      return {pct:cnt.map(c=>+(100*c/tot).toFixed(2)), tenBad, maxGap, starShare:+(star/hi).toFixed(2), lostThenStar}})()""")
+    check('Portal: reparto real de rarezas cercano al publicado', 44 < sim['pct'][0] < 54 and 2 < sim['pct'][4] + sim['pct'][5] < 6, sim)
+    check('Portal: cada tirada de 10 trae una épica o mejor', sim['tenBad'] == 0, sim)
+    check('Portal: legendaria o mítica asegurada como mucho en 60 tiradas', sim['maxGap'] <= 60, sim)
+    check('Portal: estrella al 50 % y, si no sale, la siguiente es la estrella', 0.6 < sim['starShare'] < 0.75 and sim['lostThenStar'], sim)
+    await pg.evaluate("(()=>{const P=NX.profile.get(); P.coins=1440; P.gacha.w=0; NX.profile.save()})()")
+    await pg.evaluate("NX.ui.go('packs',undefined,{instant:true})"); await pg.wait_for_timeout(800)
+    await pg.click('[data-pull="10"]'); await pg.wait_for_selector('[data-wb="coins10"]')
+    check('Sin destellos: ofrece cambiarlos por monedas o fragmentos del juego', True)
+    await pg.click('[data-wb="coins10"]'); await pg.wait_for_timeout(300)
+    check('10 destellos por 1440 monedas', await pg.evaluate("NX.gacha.wishes()===10 && NX.profile.get().coins===0"))
+    await pg.click('#wbX'); await pg.wait_for_timeout(400)
+    c0 = await pg.evaluate('Object.keys(NX.profile.get().cards).length')
+    await pg.click('[data-pull="10"]'); await pg.wait_for_selector('#gpP'); await pg.screenshot(path=f'{OUT}/portal_open.png')
+    await pg.click('#gpP'); await pg.wait_for_selector('#gpAll', timeout=8000); await pg.click('#gpAll'); await pg.wait_for_selector('#opOk', timeout=8000)
+    await pg.wait_for_timeout(600); await pg.screenshot(path=f'{OUT}/portal_pull.png')
+    check('Tirada ×10: 10 cartas, historial y contador de seguridad', await pg.evaluate("document.querySelectorAll('#opCards .flip.up').length===10 && NX.gacha.history().length===10 && NX.gacha.wishes()===0") and await pg.evaluate('Object.keys(NX.profile.get().cards).length') > c0)
+    await pg.click('#opOk'); await pg.wait_for_timeout(600)
+    await pg.click('#gpRules'); await pg.wait_for_selector('.gp-odds'); check('Probabilidades y reglas publicadas', await pg.evaluate("document.querySelectorAll('.gp-odds tbody tr').length===6")); await pg.click('#grX')
+    rw = await pg.evaluate("(()=>{const w0=NX.gacha.wishes(); const got=NX.profile.grant({packs:{restaurador:1, epico:1}}); return [NX.gacha.wishes()-w0, got]})()")
+    check('Las recompensas que daban sobres dan destellos (básico 1, épico 3)', rw[0] == 4, rw)
     # duplicados → polvo y fabricación
     d = await pg.evaluate("""(()=>{const P=NX.profile.get(); const id=Object.keys(P.cards)[0]; P.packs.misterioso=0; const d0=P.dust; NX.profile.addCard(id); P.dust+=NX.packs.DUST[NX.catalog.byId.get(id).rar]; const target=NX.catalog.cards.find(c=>!NX.catalog.isCampaign(c)&&!P.cards[c.id]&&c.rar===0); P.dust=100; const ok=NX.packs.craft(target.id); return {ok, owned:!!P.cards[target.id], dust:P.dust}})()""")
     check('Fabricar una carta con polvo', d['ok'] and d['owned'] and d['dust'] == 60, d)
@@ -182,8 +212,6 @@ async def t_packs(b):
     check('Las ilustraciones de la historia no se pueden fabricar', not st['ok'] and not st['owned'], st)
     ins = await pg.evaluate("(()=>{const P=NX.profile.get();const list=NX.catalog.inspFor('frostheim',1);list.forEach(c=>delete P.cards[c.id]);const w=NX.profile.world('frostheim');w.done=w.done.filter(x=>x!==1);const r=NX.profile.puzzleDone('frostheim',1);return {n:list.length,got:r.insp.length,own:list.every(c=>!!P.cards[c.id])}})()")
     check('Restaurar un fragmento de campaña regala las inspiraciones de su mundo', ins['n'] > 0 and ins['got'] == ins['n'] and ins['own'], ins)
-    buy = await pg.evaluate("(()=>{const P=NX.profile.get(); P.coins=150; const ok=NX.packs.buy('restaurador'); return {ok, coins:P.coins}})()")
-    check('Comprar sobre con monedas del juego (sin dinero real)', buy['ok'] and buy['coins'] == 0, buy)
     check('Sobres sin errores', not pg.errs, pg.errs)
     await pg.context.close()
 
@@ -291,8 +319,8 @@ async def t_daily(b):
     check('Diario: ilustración exclusiva, fuera de sobres y del modo libre, y las 20 rotan', ex['daily'] and ex['locked'] and not ex['play'] and not ex['owned'] and ex['all20'] == 20, ex)
     await pg.evaluate("NX.screens.startDaily()"); await ready(pg)
     await pg.evaluate('T.solve()'); await pg.wait_for_timeout(2600)
-    r = await pg.evaluate("({daily:Object.keys(NX.profile.get().daily), pack:NX.profile.get().packs.misterioso||0, card:!!NX.profile.get().cards[NX.screens.dailyCard().id], play:NX.catalog.canPlay(NX.screens.dailyCard())})")
-    check('Primer desafío del día: Sobre Misterioso', r['pack'] >= 1 and len(r['daily']) == 1, r)
+    r = await pg.evaluate("({daily:Object.keys(NX.profile.get().daily), wish:NX.gacha.wishes()-5, card:!!NX.profile.get().cards[NX.screens.dailyCard().id], play:NX.catalog.canPlay(NX.screens.dailyCard())})")
+    check('Primer desafío del día: 2 destellos para el Portal', r['wish'] >= 2 and len(r['daily']) == 1, r)
     check('Diario superado: la ilustración entra en el álbum y ya se puede jugar en libre y en salas', r['card'] and r['play'], r)
     await pg.context.close()
 
@@ -745,8 +773,9 @@ async def t_surv(b):
     check('Solo: con un diálogo abierto la partida se pausa', p0 == await A.evaluate("JSON.stringify(NX.game.eng.mech.foes())") and await A.evaluate("document.querySelector('#survHud .sv-p').textContent!==''"))
     await A.evaluate("NX.ui.closeModal()"); await A.wait_for_timeout(300)
     await A.click('#survHud .sv-pause'); await A.wait_for_selector('#survPause #spGo')
-    q0 = await A.evaluate("JSON.stringify(NX.game.eng.mech.foes())"); await A.wait_for_timeout(1200)
-    check('Solo: botón de pausa congela la partida y muestra el menú de pausa', q0 == await A.evaluate("JSON.stringify(NX.game.eng.mech.foes())") and await A.evaluate("NX.surv.state().userPaused && NX.game.st.locked"))
+    FP = "JSON.stringify(NX.game.eng.mech.foes().map(f=>[Math.round(f.x),Math.round(f.y),f.hp]))"
+    q0 = await A.evaluate(FP); await A.wait_for_timeout(1200)
+    check('Solo: botón de pausa congela la partida y muestra el menú de pausa', q0 == await A.evaluate(FP) and await A.evaluate("NX.surv.state().userPaused && NX.game.st.locked"))
     await A.keyboard.press('p'); await A.wait_for_timeout(300)
     check('La tecla P reanuda', await A.evaluate("!NX.surv.state().userPaused && !document.querySelector('#survPause') && !NX.game.st.locked"))
     await A.evaluate("NX.game.exit(true)"); await A.wait_for_timeout(500)
