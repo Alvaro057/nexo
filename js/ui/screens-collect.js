@@ -87,14 +87,16 @@
   /* tamaños disponibles según la resolución de la imagen elegida */
   let capTok = 0;
   async function applyCap(el) {
-    const tok = ++capTok, src = FS.tab === 'album' ? (NX.catalog.byId.get(FS.card) || {}).src : FS.tab === 'photos' && FS.upload ? { t: 'upload', key: FS.upload } : null;
-    let cap = Infinity, dims = null;
-    if (src) { try { dims = await NX.catalog.dims(src); cap = NX.catalog.capFor(dims[0], dims[1]); } catch (e) {} }
+    const tok = ++capTok, card = FS.tab === 'album' ? NX.catalog.byId.get(FS.card) : null, src = card ? card.src : FS.tab === 'photos' && FS.upload ? { t: 'upload', key: FS.upload } : null;
+    let cap = Infinity, dims = null, hd = false;
+    if (card) ({ cap, dims, hd } = await NX.catalog.cardCap(card));
+    else if (src) { try { dims = await NX.catalog.dims(src); cap = NX.catalog.capFor(dims[0], dims[1]); } catch (e) {} }
     if (tok !== capTok || !document.body.contains(el)) return;
     el.querySelectorAll('[data-n]').forEach((b) => { const off = +b.dataset.n > cap; b.classList.toggle('off', off); b.disabled = off; b.title = off ? L({ es: 'Esta imagen no tiene resolución suficiente para tantas piezas', en: 'This image is not sharp enough for that many pieces' }) : ''; });
     if (FS.n > cap) { FS.n = cap; el.querySelectorAll('[data-n]').forEach((x) => x.classList.toggle('on', +x.dataset.n === FS.n)); }
     const note = el.querySelector('#capNote'); if (!note) return;
-    note.hidden = !(cap < NX.profile.SIZES[NX.profile.SIZES.length - 1] && dims);
+    note.hidden = !(cap < NX.profile.SIZES[NX.profile.SIZES.length - 1] && dims) && !hd;
+    if (hd) { note.innerHTML = L({ es: `En los tamaños grandes se usa una versión ampliada con IA (${dims[0]} × ${dims[1]} px), con nitidez para hasta <b>${NX.fmtNum(cap)} piezas</b>.`, en: `Large sizes use an AI-enhanced version (${dims[0]} × ${dims[1]} px), sharp enough for up to <b>${NX.fmtNum(cap)} pieces</b>.` }); return; }
     if (dims) note.innerHTML = L({ es: `Esta imagen mide ${dims[0]} × ${dims[1]} píxeles: da para puzles nítidos de hasta <b>${NX.fmtNum(cap)} piezas</b>.`, en: `This image is ${dims[0]} × ${dims[1]} pixels: it makes sharp puzzles of up to <b>${NX.fmtNum(cap)} pieces</b>.` });
   }
   function newGen() { const cats = NX.art.CATS; FS.gen = cats[Math.floor(Math.random() * cats.length)].id; FS.seed = Math.floor(Math.random() * 1e6); }

@@ -22,7 +22,11 @@
   /* Construye una configuración completa a partir de una petición sencilla */
   G.make = async function (req) {
     // nunca más piezas de las que la resolución de la imagen aguanta nítidas
-    let n = req.n || 50; if (req.src && req.src.t !== 'proc' && n > 12) { const cap = await NX.catalog.maxPieces(req.src); if (n > cap) n = cap; }
+    let n = req.n || 50;
+    if (req.src && req.src.t !== 'proc' && req.src.t !== 'hd' && n > 12) {
+      const cap = await NX.catalog.maxPieces(req.src), card = req.card && NX.catalog.byId.get(req.card);
+      if (n > cap) { const cc = card && card.hd ? await NX.catalog.cardCap(card) : null; if (cc && cc.hd) { req = { ...req, src: NX.catalog.hdSrc(card), aspect: cc.dims[0] / cc.dims[1] }; if (n > cc.cap) n = cc.cap; } else n = cap; }
+    }
     let aspect = req.aspect;
     if (!aspect && req.src && req.src.t !== 'proc' && req.src.t !== 'upload') { try { aspect = await NX.catalog.aspect(req.src); } catch (e) { aspect = 4 / 3; } }
     if (!aspect) aspect = 4 / 3;

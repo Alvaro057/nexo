@@ -269,3 +269,8 @@ A la mecánica de las enredaderas se le suma una dificultad: cada cierto tiempo 
 
 - `C.capFor(w, h)`: el tamaño de puzle más grande con al menos 20×20 píxeles de imagen original por pieza (768×512 → 500; 1024×768 → 1000; 1536×1024 → 3000; unos 2,4 Mpx → 6000). El modo libre tacha los tamaños que no caben y explica el tope; `G.make` lo aplica siempre (también a fotos propias).
 - Las estrellas de dominio se adaptan: con tope 500 son 100, 200 y 500 (`starTargets`).
+
+## Versiones ampliadas con IA (HD)
+
+- Las 130 ilustraciones de las Colecciones NEXO tienen una versión ×3 en `assets/hd/<id>-NN.jpg` (2304×1536, o 2304×1728 las de 1024×768), hecha con Real-ESRGAN (`realesr-general-x4v3`, ×4 y reducida con Lanczos). Da para 6000 piezas.
+- `C.cardCap(card)` usa la HD si existe; `G.make` cambia a `src: { t: 'hd' }` solo cuando el tamaño pedido supera lo que da la imagen normal. Si la copia del juego no trae la carpeta `hd` (el artefacto de Claude tiene un máximo de 512 archivos), se pide a la web del juego (`C.HD_REMOTE`); si tampoco se puede, el tope vuelve al de la imagen normal.

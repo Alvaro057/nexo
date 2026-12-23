@@ -282,6 +282,8 @@ async def t_cards(b):
     check('Sobres: sin imágenes retiradas; 13 colecciones NEXO de 10; Fotografía ya no se vende', not q['ret'] and q['nexo'] == [10] * 13 and q['photo'] is None, q)
     cap = await pg.evaluate("(async()=>{const c=NX.catalog.byId.get('a:europa-06.jpg'); return [await NX.catalog.maxPieces(c.src), (await NX.game.make({n:6000,src:c.src})).n, NX.profile.starTargets(c.id)]})()")
     check('Imágenes de 768×512: como mucho 500 piezas (también si se piden 6000) y estrellas a 100/200/500', cap[0] == 500 and cap[1] <= 520 and cap[2] == [100, 200, 500], cap)
+    hd = await pg.evaluate("(async()=>{const c=NX.catalog.byId.get('a:europa-06.jpg'); const r=await NX.catalog.cardCap(c); return [r.cap, r.hd, r.dims]})()")
+    check('Colecciones NEXO: con la versión ampliada con IA llegan a 6000 piezas', hd[0] == 6000 and hd[1] and hd[2] == [2304, 1536], hd)
     check('Cartas sin errores', not pg.errs, pg.errs[:3])
     await pg.context.close()
 

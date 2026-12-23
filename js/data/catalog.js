@@ -112,6 +112,7 @@
   function rarFor(id) { const r = NX.hash('rar:' + id) % 1000; return r < 430 ? 0 : r < 690 ? 1 : r < 850 ? 2 : r < 950 ? 3 : r < 990 ? 4 : 5; }
   C.url = function (src) {
     if (src.t === 'art') return 'assets/art/' + src.id;
+    if (src.t === 'hd') return 'assets/hd/' + src.id;
     if (src.t === 'museum') return 'assets/museum/' + src.id + '.jpg';
     if (src.t === 'photo') return 'assets/photo/' + src.id + '.jpg';
     if (src.t === 'lib' || src.t === 'fx') return 'assets/lib/' + src.id + '.jpg';
@@ -161,7 +162,7 @@
     for (const [ev, list] of Object.entries(C.EVENT_ART)) if (EVENTS[ev] && EVENTS[ev].art !== false) for (const [file, title, rar] of list)
       add({ id: 'a:' + file, src: C.ref('a:' + file), title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar, event: ev, styles: ['fantastico'], coll: 'ev:' + ev, w: 1536, h: 1024 });
     // desafío diario
-    for (const [k, v] of Object.entries(C.NEXO_COLLS)) v.cards.forEach(([title, rar], i) => { const f = k + '-' + String(i + 1).padStart(2, '0') + '.jpg', crop = [(i % 2) * (v.w + 16) + 8, Math.floor(i / 2) * (v.h + 16) + 8, v.w, v.h]; add({ id: 'a:' + f, src: { t: 'art', id: 'col-' + k + '.jpg', crop }, title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar, nexo: k, styles: [], coll: 'n:' + k, w: v.w, h: v.h }); });
+    for (const [k, v] of Object.entries(C.NEXO_COLLS)) v.cards.forEach(([title, rar], i) => { const f = k + '-' + String(i + 1).padStart(2, '0') + '.jpg', crop = [(i % 2) * (v.w + 16) + 8, Math.floor(i / 2) * (v.h + 16) + 8, v.w, v.h]; add({ id: 'a:' + f, src: { t: 'art', id: 'col-' + k + '.jpg', crop }, title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar, nexo: k, hd: f, styles: [], coll: 'n:' + k, w: v.w, h: v.h }); });
     C.DAILY_ART.forEach(([title, rar], i) => { const f = 'diario-' + String(i + 1).padStart(2, '0') + '.jpg'; add({ id: 'a:' + f, src: C.ref('a:' + f), title, artist: 'NEXO', date: '2026', source: 'NEXO', page: '', license: 'NEXO · original art', rar, daily: true, styles: ['fantastico'], coll: 'daily', w: 1536, h: 1024 }); });
     // museo
     for (const m of NX.MUSEUM) {
@@ -236,11 +237,17 @@
     const p = new Promise((res, rej) => {
       const url = C.url(src);
       if (!url) return rej(new Error('src'));
-      const img = new Image();
-      img.decoding = 'async';
-      img.onload = () => res(img);
-      img.onerror = () => rej(new Error('No se pudo cargar ' + url));
-      img.src = url;
+      // las versiones grandes (HD) viven en la web del juego; si esta copia no las trae, se piden allí
+      const urls = src.t === 'hd' ? [url, C.HD_REMOTE + src.id] : [url];
+      const tryAt = (i) => {
+        const img = new Image();
+        img.decoding = 'async';
+        if (/^https?:/.test(urls[i])) img.crossOrigin = 'anonymous';
+        img.onload = () => res(img);
+        img.onerror = () => (i + 1 < urls.length ? tryAt(i + 1) : rej(new Error('No se pudo cargar ' + url)));
+        img.src = urls[i];
+      };
+      tryAt(0);
     });
     cache.set(key, p);
     p.catch(() => cache.delete(key));
@@ -260,6 +267,17 @@
   /* Tamaño máximo de puzle según la resolución de la imagen: cada pieza necesita unos 20×20 píxeles de imagen
      original para verse nítida (768×512 → 500 piezas; 1024×768 → 1000; 1536×1024 → 3000; ~2,4 Mpx → 6000). */
   C.MIN_PX = 20;
+  C.HD_REMOTE = 'https://alvaro057.github.io/nexo/assets/hd/';
+  // las Colecciones NEXO tienen además una versión ampliada con IA (assets/hd/<id>-NN.jpg, ×3): da para 6000 piezas
+  C.hdSrc = (c) => (c && c.hd ? { t: 'hd', id: c.hd } : null);
+  /* tope real de una carta: con su versión HD si está disponible. Devuelve { cap, dims, hd } */
+  C.cardCap = async function (c) {
+    if (!c) return { cap: Infinity };
+    let dims = null, cap = Infinity; try { dims = await C.dims(c.src); cap = C.capFor(dims[0], dims[1]); } catch (e) {}
+    const hs = C.hdSrc(c);
+    if (hs && cap < NX.profile.SIZES[NX.profile.SIZES.length - 1]) { try { const d = await C.dims(hs); return { cap: C.capFor(d[0], d[1]), dims: d, hd: true }; } catch (e) {} }
+    return { cap, dims, hd: false };
+  };
   C.dims = async function (src) { if (src.crop) return [src.crop[2], src.crop[3]]; if (src.t === 'upload') { const f = await NX.IDB.get(src.key), b = await createImageBitmap(f); const d = [b.width, b.height]; b.close && b.close(); return d; } const img = await C.image(src); return [img.naturalWidth, img.naturalHeight]; };
   C.capFor = (w, h) => { const m = Math.floor((w * h) / (C.MIN_PX * C.MIN_PX)), S = NX.profile.SIZES; return S.filter((n) => n <= m).pop() || S[0]; };
   C.maxPieces = async function (src) { if (!src || src.t === 'proc') return Infinity; try { const [w, h] = await C.dims(src); return C.capFor(w, h); } catch (e) { return Infinity; } };
