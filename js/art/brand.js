@@ -138,7 +138,7 @@
   // mientras, el aspecto se dibuja con el Vesper vectorial.
   B.SKIN_IMG = { indigo: 'assets/art/vesper-etapa4.webp' };
   for (const k of ['arena', 'carmesi', 'ceniza', 'escarcha', 'esmeralda', 'neon', 'vacio', 'alba', 'musgo', 'vino', 'cobre', 'tormenta', 'otono', 'marea', 'sakura', 'eclipse', 'aurora', 'cristal', 'fenix', 'astral', 'oro', 'pizarra', 'solsticio']) B.SKIN_IMG[k] = `assets/art/vesper-skin-${k}.webp`;
-  B.AURAS = { rift: '#63e2d4', oro: '#f2c45a', violeta: '#b88cff', brasa: '#ff8a5c', prisma: 'prism', esmeralda: '#4ee08a', escarcha: '#bfe8ff', rubi: '#ff4d6d', solar: '#ffb347', ninguna: null };
+  B.AURAS = { rift: '#63e2d4', oro: '#f2c45a', violeta: '#b88cff', brasa: '#ff8a5c', prisma: 'prism', esmeralda: '#4ee08a', escarcha: '#bfe8ff', rubi: '#ff4d6d', solar: '#ffb347', menta: '#7fffd0', polar: '#a8c8ff', nebulosa: '#e58cff', ninguna: null };
   B.restorer = function (o = {}) {
     const sk = B.SKINS[o.skin] || B.SKINS.indigo, stage = NX.clamp(o.stage || 1, 1, 4), acc = o.acc || {}, aura = B.AURAS[o.aura || 'rift'], id = 'v' + Math.floor(Math.random() * 1e6);
     const prism = aura === 'prism', rift = prism ? `url(#${id}pr)` : aura || '#63e2d4', auraCol = prism ? '#ff9ee8' : aura || '#63e2d4';

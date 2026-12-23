@@ -853,7 +853,26 @@ async def t_surv(b):
     check('Supervivencia (sala): sin errores', not H.errs and not G.errs, (H.errs + G.errs)[:3])
     await ctx.close()
 
-GROUPS = dict(cards=t_cards, chal=t_chal, surv=t_surv, ipad=t_ipad, season=t_season, polish=t_polish, boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills, shop=t_shop, event=t_event)
+async def t_path(b):
+    pg = await page(b)
+    r = await pg.evaluate("""(()=>{const P=NX.profile.get(); P.xp=NX.profile.xpFor(31); const u=NX.profile.unlockCheck(); NX.profile.save();
+      const rows=NX.profile.path(); return {lv:NX.profile.level(), n:rows.length, last:rows[rows.length-1].items, own:P.owned.includes('aura:polar') && P.owned.includes('table:burdeos') && !P.owned.includes('frame:platino'), tit:P.titles.includes('title:maestro') && !P.titles.includes('title:gran')}})()""")
+    check('Camino: 59 niveles con premio y el 60 da la Mesa del Restaurador', r['n'] == 59 and 'table:restaurador' in r['last'] and 'title:restaurador' in r['last'], r)
+    check('Camino: los premios de niveles ya alcanzados se conceden solos', r['own'] and r['tit'], r)
+    lu = await pg.evaluate("""(async()=>{const P=NX.profile.get(); P.xp=NX.profile.xpFor(35)-5; NX.profile.save();
+      const res=NX.profile.complete({gameId:'t-path',mode:'free',pieces:100,ms:600000,title:'x',mods:{}}); return res.levelUps.map(l=>[l.l,l.items])})()""")
+    check('Subir al 35 trae su premio fijo', any(l[0] == 35 and 'fx:runas' in l[1] for l in lu), lu)
+    await pg.evaluate("NX.ui.go('menu',null,{instant:true})"); await pg.wait_for_timeout(400)
+    await pg.click('#hLvl'); await pg.wait_for_selector('.pathv')
+    check('El nivel de la cabecera abre el camino', await pg.evaluate("document.querySelectorAll('.pv-n').length===59 && !!document.querySelector('.pv-n.next') && document.querySelectorAll('.pv-n.big').length>=15"))
+    await pg.click('#pvProfile'); await pg.wait_for_timeout(500)
+    check('Desde el camino se va al perfil, y el perfil lo vuelve a abrir', await pg.evaluate("!!document.querySelector('#pPath')"))
+    await pg.click('#pPath'); await pg.wait_for_selector('.pathv')
+    await pg.screenshot(path=f'{OUT}/path.png')
+    check('Camino sin errores', not pg.errs, pg.errs[:3])
+    await pg.context.close()
+
+GROUPS = dict(path=t_path, cards=t_cards, chal=t_chal, surv=t_surv, ipad=t_ipad, season=t_season, polish=t_polish, boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills, shop=t_shop, event=t_event)
 async def main():
     sel = sys.argv[1:] or list(GROUPS)
     global PW

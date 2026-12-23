@@ -1746,3 +1746,45 @@ body[data-playing="done"] #hud .hl{visibility:hidden}
 @keyframes dotPulse{0%,100%{box-shadow:0 0 0 0 rgba(127,224,208,.6)}50%{box-shadow:0 0 0 6px rgba(127,224,208,0)}}
 @media (prefers-reduced-motion:reduce){.btn.pri::after,.dot,.ti-badge.new,#progBar.glow{animation:none}.tile:hover,.cards .card:hover,.picks .pickc:hover{transform:none}}
 body.reduce-motion .btn.pri::after,body.reduce-motion .dot{animation:none}
+
+/* ===== Camino del restaurador ===== */
+.pv-box{max-width:min(1100px,96vw)!important}
+.pathv .pv-h{display:flex;gap:18px;align-items:center}
+.pathv .pv-h h2{margin:2px 0 6px;font-size:28px}
+.pathv .pv-h .bar{height:10px;margin:4px 0 6px;max-width:520px}
+.pathv .eyebrow{letter-spacing:.14em;text-transform:uppercase;color:var(--gold,#f2c45a);font-size:12px}
+.pv-lv{position:relative;width:92px;height:92px;display:grid;place-items:center;flex:none}
+.pv-lv .rankimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 14px rgba(242,196,90,.35))}
+.pv-lv b{position:relative;font:700 30px Fraunces,Georgia,serif;color:#fff;text-shadow:0 2px 6px #000,0 0 14px rgba(0,0,0,.8)}
+.pv-track{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;padding:22px 6px 16px;margin:14px -6px 4px;scroll-behavior:smooth;scrollbar-width:thin;position:relative}
+.pv-track::before{content:'';position:absolute;left:0;right:0;top:40px;height:3px;background:linear-gradient(90deg,rgba(242,196,90,.5),rgba(255,255,255,.08));min-width:100%}
+.pv-n{position:relative;flex:none;width:74px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 0 10px;border-radius:12px;opacity:.78}
+.pv-n.big{width:auto;min-width:150px;padding:0 10px 10px;background:linear-gradient(180deg,rgba(184,140,255,.1),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);opacity:.9}
+.pv-n.done{opacity:1}
+.pv-n.done.big{border-color:rgba(242,196,90,.45);background:linear-gradient(180deg,rgba(242,196,90,.14),rgba(255,255,255,.02))}
+.pv-num{position:relative;z-index:1;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 16px Fraunces,Georgia,serif;background:#1c1626;border:2px solid rgba(255,255,255,.18);color:#cfc6dc;margin-top:-20px}
+.pv-n.done .pv-num{background:radial-gradient(circle at 40% 35%,#ffe8a8,#d6a23e);color:#2a1a08;border-color:#ffe3a3}
+.pv-n.next .pv-num{border-color:#63e2d4;color:#fff;box-shadow:0 0 0 4px rgba(99,226,212,.18),0 0 18px rgba(99,226,212,.5);animation:dotPulse 1.8s ease-in-out infinite}
+.pv-rw{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:#d9d0e6}
+.pv-rw span{display:inline-flex;align-items:center;gap:3px}.pv-rw .ico{width:14px;height:14px}
+.pv-rw .pr-w{color:#ffe08a}.pv-rw .pr-s{color:#63e2d4}
+.pv-ok{position:absolute;top:-24px;right:12px;z-index:2;width:18px;height:18px;border-radius:50%;background:#63e2d4;display:grid;place-items:center;color:#10241f}
+.pv-ok .ico{width:12px;height:12px}
+.pv-n:not(.big) .pv-ok{right:10px}
+.pv-foot{font-size:14px;margin:6px 0 0}
+.pz{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;width:130px}
+.pz b{font-size:14px;line-height:1.15;color:#fff}.pz small{font-size:11px;color:#a99cbc;text-transform:uppercase;letter-spacing:.08em}
+.pzs{width:84px;height:84px;border-radius:14px;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#2e2440,#120e18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.pzs canvas{width:100%;height:100%;display:block}
+.pz-title .pzs img{width:72%;height:72%;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(242,196,90,.35))}
+.pzf{width:58px;height:58px;border-radius:50%;border:6px solid transparent;background:radial-gradient(circle,#3a2c52,#140f1c) padding-box,var(--fr) border-box}
+.pza{width:46px;height:46px;border-radius:50%}
+.pv-n:not(.done) .pzs{filter:saturate(.75) brightness(.85)}
+.lv-prizes{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:6px 0 14px;animation:lvPz .6s .35s both cubic-bezier(.3,1.5,.5,1)}
+.lv-prizes .pzs{width:96px;height:96px;box-shadow:0 0 0 2px rgba(242,196,90,.6),0 10px 30px rgba(0,0,0,.5)}
+@keyframes lvPz{from{opacity:0;transform:translateY(16px) scale(.85)}to{opacity:1;transform:none}}
+@media (max-width:640px){.pathv .pv-h h2{font-size:22px}.pv-lv{width:70px;height:70px}.pv-n.big{width:132px}.pz{width:116px}}
+@media (prefers-reduced-motion:reduce){.pv-n.next .pv-num,.lv-prizes{animation:none}}
+.pv-its{display:flex;gap:6px}
+.pv-n.big .pz{width:112px}
+@media (max-width:640px){.pathv .pv-h{flex-wrap:wrap;position:relative;padding-right:44px}.pathv #pvClose{position:absolute;top:0;right:0}.pv-n.big .pz{width:100px}.pzs{width:74px;height:74px}}

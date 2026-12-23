@@ -418,7 +418,7 @@
   G.sideCheck = sideCheck;
   async function showDone(res, ms, race, camp, ver) {
     const cfg = G.cfg; if (!cfg) return;
-    if (res && res.levelUps && NX.shell) for (const l of res.levelUps) await NX.shell.levelUp(l.l, l.got);
+    if (res && res.levelUps && NX.shell) for (const l of res.levelUps) await NX.shell.levelUp(l.l, l.got, l.items);
     if (!G.cfg) return;
     document.body.dataset.playing = 'done'; if (NX.shell) NX.shell.renderHud();
     const L = NX.L, thumb = (() => { try { const tc = NX.canvas(720, Math.round(720 * G.image.height / G.image.width)); tc.getContext('2d').drawImage(G.image, 0, 0, tc.width, tc.height); return tc.toDataURL('image/jpeg', 0.85); } catch (e) { return ''; } })();

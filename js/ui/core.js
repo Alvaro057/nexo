@@ -96,7 +96,8 @@
   const FXC = { destello: ['#fff3c4', '#ffd166', '#ffb36b'], ondas: ['#9be7ff', '#d6f6ff'], petalos: ['#ffb7c9', '#ffd1dc', '#ff8fab'], luciernagas: ['#e6ff8a', '#c5ff5a'], nieve: ['#ffffff', '#e4f4ff'], burbujas: ['#bff7ff', '#7ff0e0'], chispas: ['#ffd27a', '#ff8a3c', '#ff5a1f'], estrellas: ['#fff1b8', '#ffd166'], confeti: ['#ff5a7a', '#ffd166', '#63e2d4', '#b88cff', '#7cff8a'] };
   const fxCanvases = new Set(); let fxRaf = 0;
   function fxParts(key, x, y, s) {
-    const cols = FXC[key] || FXC.destello, out = [], n = 14;
+    const ex = NX.FX_EXTRA && NX.FX_EXTRA[key]; if (ex) key = ex.like;
+    const cols = ex ? ex.cols : FXC[key] || FXC.destello, out = [], n = 14;
     if (key === 'ondas') { for (let i = 0; i < 3; i++) out.push({ ring: 1, x, y, d: i * 0.09, dur: 0.6, c: cols[i % 2] }); return out; }
     if (key !== 'burbujas') out.push({ ring: 1, x, y, d: 0, dur: 0.42, c: cols[0] });
     for (let i = 0; i < n; i++) {
@@ -154,7 +155,7 @@
     fxCanvases.add(cv); if (!fxRaf) fxRaf = requestAnimationFrame(fxFrame);
   };
   /* foto de perfil: el retrato pintado del aspecto que cada jugador ha elegido, con el color de su marco */
-  const FRAME_COL = (ui.FRAME_COL = { bronce: '#a0703a', plata: '#c8c8d0', oro: '#f2c45a', arcano: '#b88cff', fractura: '#63e2d4', rubi: '#e0425a', esmeralda: '#3fcf7a', zafiro: '#3f7cff', obsidiana: '#2b2233', aurora: 'conic-gradient(#63e2d4,#b88cff,#ff7fc8,#f2c45a,#63e2d4)' });
+  const FRAME_COL = (ui.FRAME_COL = { bronce: '#a0703a', plata: '#c8c8d0', oro: '#f2c45a', arcano: '#b88cff', fractura: '#63e2d4', rubi: '#e0425a', esmeralda: '#3fcf7a', zafiro: '#3f7cff', obsidiana: '#2b2233', cobre: '#c27a4a', platino: 'linear-gradient(135deg,#f4f7fb,#aab4c2,#f4f7fb)', maestro: 'conic-gradient(#f2c45a,#63e2d4,#f2c45a,#b88cff,#f2c45a)', aurora: 'conic-gradient(#63e2d4,#b88cff,#ff7fc8,#f2c45a,#63e2d4)' });
   for (const th of NX.SEASON.THEMES) FRAME_COL['temp-' + th.id] = th.frame; // marcos del pase de temporada
   ui.avatar = function (o = {}, cls = '') {
     const img = (NX.brand.SKIN_IMG && NX.brand.SKIN_IMG[o.skin]) || 'assets/art/vesper-etapa4.webp';

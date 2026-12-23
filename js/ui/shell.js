@@ -92,7 +92,7 @@
         <button class="hbtn" id="hSet" aria-label="${esc(t('menu.settings'))}">${I('settings')}</button>
       </div>`;
     const b = $('#hBack'); if (b) b.onclick = sh.back;
-    $('#hLvl').onclick = () => ui.go('multi', 'profile');
+    $('#hLvl').onclick = () => sh.pathView();
     $('#hPacks').onclick = () => ui.go('packs');
     $('#hSet').onclick = () => NX.screens.settings();
     const hg = $('#hGoogle'); if (hg) hg.onclick = () => sh.googleSignIn(hg);
@@ -129,15 +129,58 @@
   sh.flyGot = function (got, from) { for (const g of got || []) if (['coins', 'shards', 'dust'].includes(g[0])) sh.fly(g[0], g[1], from); };
 
   /* ======================= subida de nivel y logros ======================= */
-  sh.levelUp = function (lv, got) {
+  sh.levelUp = function (lv, got, items) {
     return new Promise((res) => {
       const d = document.createElement('div'); d.className = 'lvup';
-      d.innerHTML = `<div class="rays"></div><div class="in"><small>${esc(L({ es: '¡Subes de nivel!', en: 'Level up!' }))}</small><div class="num em"><img src="assets/art/emblema-nivel.webp" alt=""><b>${lv}</b></div><h2 class="rkh">${NX.brand.rankImg(lv, 'rankimg sm')}${esc(L(NX.profile.rank(lv)))}</h2><p>${esc(ui.gotText(got))}</p><span class="tap">${esc(L({ es: 'Toca para continuar', en: 'Tap to continue' }))}</span></div>`;
-      document.body.appendChild(d); NX.audio.play('level'); setTimeout(() => NX.audio.play('restore'), 250);
+      d.innerHTML = `<div class="rays"></div><div class="in"><small>${esc(L({ es: '¡Subes de nivel!', en: 'Level up!' }))}</small><div class="num em"><img src="assets/art/emblema-nivel.webp" alt=""><b>${lv}</b></div><h2 class="rkh">${NX.brand.rankImg(lv, 'rankimg sm')}${esc(L(NX.profile.rank(lv)))}</h2><p>${esc(ui.gotText(got))}</p>${items && items.length ? `<div class="lv-prizes">${items.map(sh.prizeHtml).join('')}</div>` : ''}<span class="tap">${esc(L({ es: 'Toca para continuar', en: 'Tap to continue' }))}</span></div>`;
+      document.body.appendChild(d); sh.paintPrizes(d); NX.audio.play('level'); setTimeout(() => NX.audio.play('restore'), 250);
       const close = () => { d.classList.add('out'); setTimeout(() => { d.remove(); res(); }, 350); window.removeEventListener('keydown', k); };
       const k = (e) => { if (['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); close(); } };
       setTimeout(() => { d.onclick = close; window.addEventListener('keydown', k); }, 600);
     });
+  };
+  /* vista previa pequeña de un premio del camino (cosmético o título) */
+  sh.prizeHtml = function (id) {
+    if (id.startsWith('title:')) return `<span class="pz pz-title"><span class="pzs"><img src="assets/art/emblema-logro.webp" alt=""></span><b>${esc(L(NX.profile.TITLES[id]))}</b><small>${esc(L({ es: 'Título', en: 'Title' }))}</small></span>`;
+    const c = NX.profile.COSMETICS.find((x) => x.id === id); if (!c) return '';
+    let sw = '';
+    if (c.kind === 'table') sw = `<canvas data-mesa="${c.key}" width="96" height="96"></canvas>`;
+    else if (c.kind === 'fx') sw = `<canvas data-fxp="${c.key}" width="96" height="96"></canvas>`;
+    else if (c.kind === 'frame') sw = `<i class="pzf" style="--fr:${NX.ui.FRAME_COL[c.key] || '#a0703a'}"></i>`;
+    else if (c.kind === 'aura') { const a = NX.brand.AURAS[c.key]; sw = `<i class="pza" style="background:${a === 'prism' ? 'conic-gradient(#ff7fc8,#ffe08a,#63e2d4,#b88cff,#ff7fc8)' : a};box-shadow:0 0 18px ${a}"></i>`; }
+    const kind = { table: { es: 'Mesa', en: 'Table' }, fx: { es: 'Efecto de unión', en: 'Join effect' }, frame: { es: 'Marco', en: 'Frame' }, aura: { es: 'Aura', en: 'Aura' } }[c.kind] || { es: '', en: '' };
+    return `<span class="pz pz-${c.kind}"><span class="pzs">${sw}</span><b>${esc(NX.ui.cosName(c))}</b><small>${esc(L(kind))}</small></span>`;
+  };
+  sh.paintPrizes = function (root) {
+    root.querySelectorAll('canvas[data-mesa]').forEach((cv, i) => setTimeout(() => NX.mesas.preview(cv, cv.dataset.mesa), 20 * i));
+    root.querySelectorAll('canvas[data-fxp]').forEach((cv) => NX.ui.fxPreview(cv, cv.dataset.fxp));
+  };
+  /* Camino del restaurador: todos los premios del nivel 2 al 60, con los ya conseguidos marcados */
+  sh.pathView = function () {
+    const li = NX.profile.levelInfo(), P = NX.profile.get(), rows = NX.profile.path();
+    const rwTxt = (rw) => {
+      const w = Object.entries(rw.packs || {}).reduce((a, [k, n]) => a + ((NX.gacha && NX.gacha.WISH[k]) || 1) * n, 0);
+      return `<span class="pr-w">${NX.brand.icon('star')}${w}</span>${rw.shards ? `<span class="pr-s">${NX.brand.icon('shard')}${rw.shards}</span>` : ''}`;
+    };
+    const nextBig = rows.find((r) => r.l > li.L && r.items.length);
+    const b = ui.modal(`<div class="pathv">
+      <header class="pv-h"><div class="pv-lv">${NX.brand.rankImg(li.L, 'rankimg')}<b>${li.L}</b></div>
+        <div class="sp"><small class="eyebrow">${esc(L({ es: 'Camino del restaurador', en: 'Restorer’s path' }))}</small><h2>${esc(L(li.rank))}</h2>
+        <div class="bar"><i style="width:${Math.min(100, li.pct * 100)}%"></i></div>
+        <small class="muted">${li.L >= NX.profile.PATH_MAX ? esc(L({ es: 'Camino completado. Cada nivel más sigue dando destellos.', en: 'Path complete. Every extra level still gives wishes.' })) : `${NX.fmtNum(li.cur)} / ${NX.fmtNum(li.need)} XP${nextBig ? ' · ' + esc(L({ es: 'Próximo gran premio: nivel ', en: 'Next big prize: level ' })) + nextBig.l : ''}`}</small></div>
+        <button class="btn ghost sm" id="pvClose" aria-label="${esc(L({ es: 'Cerrar', en: 'Close' }))}">${NX.brand.icon('x')}</button></header>
+      <div class="pv-track" tabindex="0" aria-label="${esc(L({ es: 'Premios por nivel', en: 'Rewards by level' }))}">${rows.map((r) => `<div class="pv-n ${r.l <= li.L ? 'done' : ''} ${r.l === li.L + 1 ? 'next' : ''} ${r.items.length ? 'big' : ''}" data-l="${r.l}">
+        <span class="pv-num">${r.l}</span>${r.items.length ? `<div class="pv-its">${r.items.map(sh.prizeHtml).join('')}</div>` : ''}<span class="pv-rw">${rwTxt(r.rw)}</span>${r.l <= li.L ? `<span class="pv-ok">${NX.brand.icon('star')}</span>` : ''}</div>`).join('')}</div>
+      <p class="muted pv-foot">${esc(L({ es: 'Los premios se guardan solos al subir de nivel. Los títulos y objetos se equipan en Personalizar.', en: 'Rewards are added automatically when you level up. Equip titles and items in Customize.' }))}</p>
+      <div class="acts"><button class="btn" data-go="custom" id="pvCustom">${esc(NX.t('menu.custom'))}</button><button class="btn pri" id="pvProfile">${esc(L({ es: 'Ver mi perfil', en: 'View my profile' }))}</button></div></div>`, { wide: true, cls: 'pv-box' });
+    b.querySelector('#pvClose').onclick = ui.closeModal;
+    b.querySelector('#pvCustom').addEventListener('click', ui.closeModal);
+    b.querySelector('#pvProfile').onclick = () => { ui.closeModal(); ui.go('multi', 'profile'); };
+    sh.paintPrizes(b);
+    const tr = b.querySelector('.pv-track'), cur = tr.querySelector('.next') || tr.querySelector('.pv-n:last-child');
+    if (cur) tr.scrollLeft = cur.offsetLeft - tr.clientWidth / 2 + cur.offsetWidth / 2;
+    tr.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { tr.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+    return b;
   };
   sh.notify = function (icon, title, sub, gold) {
     const box = $('#notes'); if (!box) return;

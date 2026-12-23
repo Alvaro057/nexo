@@ -11,6 +11,15 @@
   const RANKS = [[1, L('Aprendiz', 'Apprentice')], [5, L('Recolector', 'Gatherer')], [10, L('Explorador', 'Explorer')], [16, L('Restaurador', 'Restorer')], [24, L('Guardián dimensional', 'Dimensional Guardian')], [34, L('Maestro del Nexo', 'Master of the Nexus')], [46, L('Arquitecto del Multiverso', 'Architect of the Multiverse')], [60, L('Restaurador legendario', 'Legendary Restorer')]];
   const MODS = { rotate: 1.25, noref: 1.2, timed: 1.1, fog: 1.4, nohelp: 1.15, noghost: 1.1 };
 
+  /* efectos de unión añadidos: reutilizan el movimiento de uno existente (like) con colores propios */
+  NX.FX_EXTRA = {
+    hojas: { like: 'petalos', cols: ['#e8873a', '#c4502a', '#f2c45a'] },
+    polvo: { like: 'estrellas', cols: ['#c9b8ff', '#8fe9ff'] },
+    tinta: { like: 'burbujas', cols: ['#3a4a8c', '#6a7ad0'] },
+    runas: { like: 'ondas', cols: ['#f2c45a', '#b88cff'] },
+    cometas: { like: 'chispas', cols: ['#ffffff', '#8fe9ff', '#63e2d4'] },
+    nexo: { like: 'confeti', cols: ['#63e2d4', '#f2c45a', '#b88cff', '#ff7fc8', '#ffffff'] },
+  };
   /* Cosméticos: cómo se consiguen. cost = fragmentos dimensionales (shards) o monedas (coins) */
   // Precio en monedas según la rareza (común → mítica). Nunca hay dinero real.
   const SHOP_PRICE = [300, 500, 900, 1500, 2400, 4000];
@@ -81,6 +90,24 @@
       { id: 'frame:temp-' + th.id, kind: 'frame', key: 'temp-' + th.id, name: { es: 'Marco · ' + th.name.es, en: 'Frame · ' + th.name.en }, pass: th.id },
       { id: 'aura:temp-' + th.id, kind: 'aura', key: 'temp-' + th.id, name: { es: 'Aura · ' + th.name.es, en: 'Aura · ' + th.name.en }, pass: th.id },
     ]),
+    // Camino del restaurador: premios fijos por nivel (se conceden también a quien ya tenía ese nivel)
+    { id: 'fx:hojas', kind: 'fx', key: 'hojas', name: L('Hojas de otoño', 'Autumn leaves'), level: 3 },
+    { id: 'table:cedro', kind: 'table', key: 'cedro', name: L('Cedro rojo', 'Red cedar'), level: 5 },
+    { id: 'aura:menta', kind: 'aura', key: 'menta', name: L('Brisa de menta', 'Mint breeze'), level: 8 },
+    { id: 'fx:polvo', kind: 'fx', key: 'polvo', name: L('Polvo de estrellas', 'Stardust'), level: 12 },
+    { id: 'frame:cobre', kind: 'frame', key: 'cobre', name: L('Cobre', 'Copper'), level: 15 },
+    { id: 'table:marfil', kind: 'table', key: 'marfil', name: L('Mármol marfil', 'Ivory marble'), level: 18 },
+    { id: 'fx:tinta', kind: 'fx', key: 'tinta', name: L('Gotas de tinta', 'Ink drops'), level: 22 },
+    { id: 'table:burdeos', kind: 'table', key: 'burdeos', name: L('Terciopelo burdeos', 'Burgundy velvet'), level: 28 },
+    { id: 'aura:polar', kind: 'aura', key: 'polar', name: L('Luz polar', 'Polar light'), level: 30 },
+    { id: 'fx:runas', kind: 'fx', key: 'runas', name: L('Círculos de runas', 'Rune circles'), level: 35 },
+    { id: 'table:grafito', kind: 'table', key: 'grafito', name: L('Grafito y oro', 'Graphite and gold'), level: 38 },
+    { id: 'frame:platino', kind: 'frame', key: 'platino', name: L('Platino', 'Platinum'), level: 40 },
+    { id: 'fx:cometas', kind: 'fx', key: 'cometas', name: L('Cometas', 'Comets'), level: 45 },
+    { id: 'aura:nebulosa', kind: 'aura', key: 'nebulosa', name: L('Nebulosa', 'Nebula'), level: 50 },
+    { id: 'frame:maestro', kind: 'frame', key: 'maestro', name: L('Marco del Maestro', 'Master’s frame'), level: 55 },
+    { id: 'table:restaurador', kind: 'table', key: 'restaurador', name: L('Mesa del Restaurador', 'The Restorer’s table'), level: 60 },
+    { id: 'fx:nexo', kind: 'fx', key: 'nexo', name: L('Costuras del Nexo', 'Nexus seams'), level: 60 },
     { id: 'snd:madera', kind: 'snd', key: 'madera', name: L('Clic de madera', 'Wooden click'), free: true },
     { id: 'snd:suave', kind: 'snd', key: 'suave', name: L('Notas suaves', 'Soft notes'), coins: 200 },
     { id: 'snd:cristal', kind: 'snd', key: 'cristal', name: L('Campanas de cristal', 'Glass bells'), coins: 400 },
@@ -117,6 +144,26 @@
     'title:relojero': L('Relojero', 'Clockmaker'), 'title:curador': L('Curador honorario', 'Honorary Curator'), 'title:navegante': L('Navegante de estrellas', 'Star Navigator'), 'title:legendario': L('El que eligió las grietas', 'The One Who Chose the Cracks'),
     'title:coleccionista': L('Coleccionista', 'Collector'), 'title:mecenas': L('Mecenas del Museo', 'Museum Patron'), 'title:mitico': L('Tocado por el mito', 'Touched by Myth'),
   };
+  // títulos que da el camino del restaurador
+  const LEVEL_TITLES = { 7: 'title:aprendiz', 20: 'title:oficial', 30: 'title:maestro', 40: 'title:gran', 50: 'title:custodio', 60: 'title:restaurador' };
+  Object.assign(TITLES, {
+    'title:aprendiz': L('Aprendiz de taller', 'Workshop apprentice'), 'title:oficial': L('Oficial del Nexo', 'Officer of the Nexus'),
+    'title:maestro': L('Maestro restaurador', 'Master restorer'), 'title:gran': L('Gran restaurador', 'Grand restorer'),
+    'title:custodio': L('Custodio del multiverso', 'Custodian of the multiverse'), 'title:restaurador': L('El Restaurador', 'The Restorer'),
+  });
+  /* recompensa fija de cada nivel: destellos siempre, fragmentos cada 3, sobre legendario cada 5 */
+  const levelReward = (l) => { const rw = { packs: { restaurador: 1 } }; if (l % 5 === 0) rw.packs.legendario = 1; if (l % 3 === 0) rw.shards = 30; return rw; };
+  /* el camino completo: qué da cada nivel del 2 al 60 */
+  const PATH_MAX = 60;
+  function path() {
+    const out = [];
+    for (let l = 2; l <= PATH_MAX; l++) {
+      const items = COSMETICS.filter((c) => c.level === l).map((c) => c.id);
+      if (LEVEL_TITLES[l]) items.push(LEVEL_TITLES[l]);
+      out.push({ l, rw: levelReward(l), items });
+    }
+    return out;
+  }
   const ACH = [
     ['primero', L('Primer fragmento', 'First fragment'), L('Completa tu primer puzle.', 'Complete your first puzzle.'), (p) => p.stats.completed >= 1, { coins: 50 }],
     ['diez', L('Restaurador constante', 'Steady restorer'), L('Completa 10 puzles.', 'Complete 10 puzzles.'), (p) => p.stats.completed >= 10, { coins: 150, packs: { restaurador: 1 } }],
@@ -274,6 +321,7 @@
       const ok = (c.world && (P.campaign[c.world] || {}).restored) || (c.secret && (P.campaign[c.secret] || {}).secret) || (c.level && lv >= c.level) || (c.museum && Object.keys(P.museum).length >= c.museum) || (c.album && Object.keys(P.cards).filter((id) => (NX.catalog.byId.get(id) || {}).rar >= 4).length >= c.album);
       if (ok) { P.owned.push(c.id); out.push(c); }
     }
+    for (const [l, t] of Object.entries(LEVEL_TITLES)) if (lv >= +l && !P.titles.includes(t)) { P.titles.push(t); out.push({ id: t, kind: 'title', name: TITLES[t] }); }
     return out;
   }
 
@@ -334,7 +382,7 @@
     frameOf: (id) => (P.space && P.space.fr && P.space.fr[id]) || 'auto',
     setFrame(id, f) { if (!FRAMES.includes(f)) return; space().fr[id] = f; if (f === 'auto') delete P.space.fr[id]; save(); },
     renameRoom(r, name) { const sp = space(); if (!sp.rooms[r]) return; sp.rooms[r].n = String(name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 28); save(); },
-    SIZES, SIZES_STD, RANKS, MODS, COSMETICS, TITLES, ACH, MISSIONS,
+    SIZES, SIZES_STD, RANKS, MODS, COSMETICS, TITLES, ACH, MISSIONS, LEVEL_TITLES, PATH_MAX, path, levelReward,
     get: () => P, save, on: (f) => (subs.add(f), () => subs.delete(f)),
     /* Supervivencia: premio según las oleadas superadas, récord y estadísticas */
     survival({ waves, kills, ms }) {
@@ -410,7 +458,7 @@
       P.history = P.history.slice(0, 100);
       bump('complete'); bump('mode:' + info.mode); if (Object.values(mods).some(Boolean)) bump('mod'); if (sz >= 200) bump('size200');
       const lvl = level(), levelUps = [];
-      for (let l = before + 1; l <= lvl; l++) { const rw = { packs: { restaurador: 1 } }; if (l % 5 === 0) rw.packs.legendario = 1; if (l % 3 === 0) rw.shards = 30; levelUps.push({ l, got: grant(rw) }); }
+      for (let l = before + 1; l <= lvl; l++) levelUps.push({ l, got: grant(levelReward(l)), items: COSMETICS.filter((c) => c.level === l).map((c) => c.id).concat(LEVEL_TITLES[l] ? [LEVEL_TITLES[l]] : []) });
       const passPts = NX.SEASON.pointsFor(info, n), passUps = passAdd(passPts);
       const ach = checkAch(), unlocked = unlockCheck();
       save();

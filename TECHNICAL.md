@@ -279,3 +279,10 @@ A la mecánica de las enredaderas se le suma una dificultad: cada cierto tiempo 
 - Racha de uniones (`G.st.streak`, menos de 8 s entre una y otra): el clic sube de tono con la racha y desde ×3 sale un texto flotante en el tablero (`eng.floatText`); cada 5, un campanilleo.
 - Hitos del 25, 50 y 75 % en puzles de más de 24 piezas: campanilleo, texto y brillo en la barra.
 - Final con ondas de luz desde el centro. Botones principales con relieve y brillo al pasar; fichas y cartas se elevan.
+
+## Fase 2: camino del restaurador
+- `NX.profile.path()` devuelve los niveles del 2 al 60 con su premio fijo (`levelReward`: destellos cada nivel, 30 fragmentos cada 3 y un sobre legendario cada 5) y los objetos con `level: N` en COSMETICS más los títulos de `LEVEL_TITLES` (7, 20, 30, 40, 50, 60).
+- 17 objetos nuevos: mesas cedro, marfil, burdeos, grafito y la Mesa del Restaurador (60); efectos hojas, polvo, tinta, runas, cometas y costuras del Nexo (definidos en `NX.FX_EXTRA`, que reutiliza el movimiento de un efecto existente con colores propios); marcos cobre, platino y del Maestro; auras menta, polar y nebulosa.
+- `unlockCheck()` concede objetos y títulos ya alcanzados, así que quien ya tenía nivel los recibe al abrir el juego.
+- `NX.shell.pathView()` (botón del nivel en la cabecera y «Camino del restaurador» en el perfil). La pantalla de subida de nivel enseña los objetos que trae ese nivel (`sh.prizeHtml`).
+- Pruebas: grupo `path`.

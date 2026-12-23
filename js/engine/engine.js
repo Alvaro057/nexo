@@ -471,8 +471,8 @@
     _burst(x, y, strong) {
       this.lastBurst = [x, y];
       if (this.reduced) { this.effects.push({ type: 'ring', x, y, t0: performance.now(), dur: 350, color: '#ffe3a3' }); return; }
-      const now = performance.now(), fx = this.fx;
-      const cols = { destello: ['#fff3c4', '#ffd166', '#ffb36b'], ondas: ['#9be7ff', '#d6f6ff'], petalos: ['#ffb7c9', '#ffd1dc', '#ff8fab'], luciernagas: ['#e6ff8a', '#c5ff5a'], nieve: ['#ffffff', '#e4f4ff'], burbujas: ['#bff7ff', '#7ff0e0'], chispas: ['#ffd27a', '#ff8a3c', '#ff5a1f'], estrellas: ['#fff1b8', '#ffd166'], confeti: ['#ff5a7a', '#ffd166', '#63e2d4', '#b88cff', '#7cff8a'] }[fx] || ['#fff3c4'];
+      const now = performance.now(), ex = NX.FX_EXTRA && NX.FX_EXTRA[this.fx], fx = ex ? ex.like : this.fx;
+      const cols = ex ? ex.cols : { destello: ['#fff3c4', '#ffd166', '#ffb36b'], ondas: ['#9be7ff', '#d6f6ff'], petalos: ['#ffb7c9', '#ffd1dc', '#ff8fab'], luciernagas: ['#e6ff8a', '#c5ff5a'], nieve: ['#ffffff', '#e4f4ff'], burbujas: ['#bff7ff', '#7ff0e0'], chispas: ['#ffd27a', '#ff8a3c', '#ff5a1f'], estrellas: ['#fff1b8', '#ffd166'], confeti: ['#ff5a7a', '#ffd166', '#63e2d4', '#b88cff', '#7cff8a'] }[fx] || ['#fff3c4'];
       if (fx === 'ondas') { for (let i = 0; i < 3; i++) this.effects.push({ type: 'ring', x, y, t0: now + i * 90, dur: 600, color: cols[i % 2] }); return; }
       this.effects.push({ type: 'ring', x, y, t0: now, dur: 420, color: cols[0] });
       const n = strong ? 14 : 8;
