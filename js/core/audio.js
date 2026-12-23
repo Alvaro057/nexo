@@ -60,6 +60,10 @@
     snap(n = 1, streak = 1) {
       const t = ac.currentTime, j = jitter() * (1 + Math.min(10, Math.max(0, streak - 1)) * 0.045); // cada unión de la racha suena un poco más aguda
       if (st.snd === 'cristal') { tone(t, 1760 * j, 0.5, 'sine', 0.12); tone(t + 0.02, 2637 * j, 0.45, 'sine', 0.07); if (n > 1) tone(t + 0.06, 3520 * j, 0.4, 'sine', 0.05); }
+      else if (st.snd === 'gota') { tone(t, 1400 * j, 0.12, 'sine', 0.14, null, 600 * j); tone(t + 0.07, 2100 * j, 0.1, 'sine', 0.05, null, 900 * j); }
+      else if (st.snd === 'koto') { tone(t, 392 * j, 0.6, 'triangle', 0.13); tone(t, 784 * j, 0.35, 'sawtooth', 0.025); noise(t, 0.02, 'bandpass', 3000, 2, 0.15); if (n > 1) tone(t + 0.07, 587 * j, 0.5, 'triangle', 0.08); }
+      else if (st.snd === 'campana') { tone(t, 880 * j, 1.1, 'sine', 0.09); tone(t, 2420 * j, 0.6, 'sine', 0.03); tone(t, 1320 * j, 0.8, 'sine', 0.04); }
+      else if (st.snd === 'retro') { tone(t, 660 * j, 0.06, 'square', 0.05); tone(t + 0.06, 990 * j, 0.09, 'square', 0.045); if (n > 1) tone(t + 0.12, 1320 * j, 0.1, 'square', 0.04); }
       else if (st.snd === 'suave') { tone(t, 523 * j, 0.25, 'triangle', 0.16); tone(t + 0.05, 784 * j, 0.3, 'triangle', 0.1); }
       else { noise(t, 0.035, 'bandpass', 1900 * j, 3, 0.55); noise(t + 0.045, 0.05, 'bandpass', 1100 * j, 4, 0.4); tone(t + 0.04, 220 * j, 0.12, 'sine', 0.16); }
     },

@@ -224,7 +224,7 @@
   /* Todo se paga con monedas o fragmentos ganados jugando: no hay dinero real. */
   let shopTab = 'portal';
   const SHOP_TABS = [['portal', { es: 'Portal de Vesper', en: 'Vesper’s Portal' }], ['trade', { es: 'Intercambio', en: 'Exchange' }], ['look', { es: 'Tienda del día', en: 'Daily shop' }], ['table', { es: 'Mesas', en: 'Tables' }], ['frame', { es: 'Marcos de perfil', en: 'Profile frames' }], ['fx', { es: 'Efectos y sonidos', en: 'Effects & sounds' }]];
-  const SWC = { table: { mundo: 'conic-gradient(#4a3022 0 25%,#80a0b8 0 50%,#3e1e52 0 75%,#c0965e 0)', nogal: '#4a3022', roble: '#b08356', fieltro: '#1f4a37', pizarra: '#2a3036', lino: '#d9cdb8', noche: '#16161d', terracota: '#8c4a30' }, fx: { destello: '#f3dca4', ondas: '#63e2d4', petalos: '#ff9ec8', luciernagas: '#d8ff7a', nieve: '#ffffff', burbujas: '#7ff0e0', chispas: '#ff8a3c', estrellas: '#ffd166', confeti: '#ff5a7a' }, snd: { madera: '#8a5a30', suave: '#b8a0e0', cristal: '#bfe8ff' } };
+  const SWC = { table: { mundo: 'conic-gradient(#4a3022 0 25%,#80a0b8 0 50%,#3e1e52 0 75%,#c0965e 0)', nogal: '#4a3022', roble: '#b08356', fieltro: '#1f4a37', pizarra: '#2a3036', lino: '#d9cdb8', noche: '#16161d', terracota: '#8c4a30' }, fx: { destello: '#f3dca4', ondas: '#63e2d4', petalos: '#ff9ec8', luciernagas: '#d8ff7a', nieve: '#ffffff', burbujas: '#7ff0e0', chispas: '#ff8a3c', estrellas: '#ffd166', confeti: '#ff5a7a' }, snd: { madera: '#8a5a30', suave: '#b8a0e0', cristal: '#bfe8ff', gota: '#5ac0e8', koto: '#c0303a', campana: '#e0b050', retro: '#ff3ea5' } };
   const KIND = { skin: { es: 'Aspecto', en: 'Look' }, aura: { es: 'Aura', en: 'Aura' }, acc: { es: 'Accesorio', en: 'Accessory' }, table: { es: 'Mesa', en: 'Table' }, frame: { es: 'Marco de perfil', en: 'Profile frame' }, fx: { es: 'Efecto de encaje', en: 'Snap effect' }, snd: { es: 'Sonido de pieza', en: 'Piece sound' } };
   ui.register('packs', {
     music: 'galeria', amb: 'santuario',
@@ -286,7 +286,7 @@
       if (c.kind === 'fx') return `<canvas class="fxprev" data-fx="${c.key}" width="180" height="120"></canvas>`;
       return `<span class="swatch round" style="background:radial-gradient(circle,${col},transparent 70%)">${I(c.kind === 'snd' ? 'sound' : 'star')}</span>`;
     };
-    const nm = (c) => (c.kind === 'skin' ? L(NX.brand.SKINS[c.key].name) : c.kind === 'table' ? L(ui.TABLE_NAMES[c.key]) : c.name ? L(c.name) : c.key);
+    const nm = (c) => (c.kind === 'skin' ? L(NX.brand.SKINS[c.key].name) : c.kind === 'table' && !c.name ? L(ui.TABLE_NAMES[c.key]) : c.name ? L(c.name) : c.key);
     box.innerHTML = `<div class="shopgrid">${items.map((c) => { const own = P.owned.includes(c.id), can = c.coins ? P.coins >= c.coins : P.shards >= c.shards;
       return `<div class="shop-item cos ${own ? 'owned' : ''}"><div class="pv">${prev(c)}</div><small class="kind">${esc(L(KIND[c.kind]))}</small><b>${esc(nm(c))}</b>
         ${own ? `<span class="owned-tag">✓ ${L({ es: 'Comprado', en: 'Owned' })}</span>${c.kind === 'snd' ? `<button class="btn sm" data-try="${c.key}">${L({ es: 'Escuchar', en: 'Listen' })}</button>` : ''}`

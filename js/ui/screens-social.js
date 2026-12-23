@@ -32,7 +32,7 @@
     if (c.album) return L({ es: `${c.album} cartas legendarias o míticas`, en: `${c.album} legendary or mythic cards` });
     return '';
   }
-  const SW = { table: { nogal: '#4a3022', roble: '#b08356', fieltro: '#1f4a37', pizarra: '#2a3036', lino: '#d9cdb8', noche: '#16161d', terracota: '#8c4a30' }, frame: NX.ui.FRAME_COL, fx: { destello: '#f3dca4', ondas: '#63e2d4', petalos: '#ff9ec8', luciernagas: '#d8ff7a' }, snd: { madera: '#8a5a30', suave: '#b8a0e0', cristal: '#bfe8ff' } };
+  const SW = { table: { nogal: '#4a3022', roble: '#b08356', fieltro: '#1f4a37', pizarra: '#2a3036', lino: '#d9cdb8', noche: '#16161d', terracota: '#8c4a30' }, frame: NX.ui.FRAME_COL, fx: { destello: '#f3dca4', ondas: '#63e2d4', petalos: '#ff9ec8', luciernagas: '#d8ff7a' }, snd: { madera: '#8a5a30', suave: '#b8a0e0', cristal: '#bfe8ff', gota: '#5ac0e8', koto: '#c0303a', campana: '#e0b050', retro: '#ff3ea5' } };
   function body(el) {
     const P = NX.profile.get(), box = el.querySelector('#dBody');
     if (dressTab === 'title') {
@@ -51,7 +51,7 @@
       else if (dressTab === 'table') sw = `<canvas data-mesa="${c.key}" width="112" height="112" style="width:100%;height:100%;display:block"></canvas>`;
       else if (dressTab === 'acc') sw = I({ scarf: 'flag', frost: 'star', mask: 'eye', crown: 'star', halo: 'ghost' }[c.key] || 'star');
       else if (dressTab === 'fx') sw = `<canvas data-fx="${c.key}" width="112" height="112" style="width:100%;height:100%;display:block;background:radial-gradient(circle,#2a2036,#140f1c)"></canvas>`;
-      else sw = `<span style="width:100%;height:100%;background:${(SW[dressTab] || {})[c.key] || '#555'}"></span>`;
+      else sw = `<span style="width:100%;height:100%;background:${(SW[dressTab] || {})[c.key] || (dressTab === 'fx' && NX.FX_EXTRA[c.key] ? `radial-gradient(circle,${NX.FX_EXTRA[c.key].cols[0]},${NX.FX_EXTRA[c.key].cols[1]})` : dressTab === 'frame' ? NX.ui.FRAME_COL[c.key] : '#555')}"></span>`;
       const nm = c.kind === 'skin' ? L(NX.brand.SKINS[c.key].name) : c.kind === 'table' ? L(ui.TABLE_NAMES[c.key]) : c.name ? L(c.name) : c.key;
       const rk = c.rar != null ? ` r-${['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'][c.rar]} rarb` : '';
       return `<button class="sw ${on ? 'on' : ''} ${own ? '' : 'lock'}${rk}" data-cos="${c.id}" title="${esc(nm)}${c.rar != null ? ' · ' + esc(t('r' + c.rar)) : ''}"><span class="s">${sw}</span><span>${esc(nm)}</span>${own ? '' : `<span class="p">${howto(c)}</span>`}</button>`;

@@ -298,3 +298,8 @@ A la mecánica de las enredaderas se le suma una dificultad: cada cierto tiempo 
 - Las repetidas dan además esquirlas de portal (`gacha.esq`, `ESQ = [1, 2, 5, 10, 25, 60]`).
 - Pestaña «Intercambio» de la tienda (`NX.gacha.trade`): 1 destello por 25 esquirlas, las cartas que faltan de la colección destacada (30 a 600 según rareza) y las mesas de los portales que ya han salido (300). Las mesas no caducan: siguen a la venta.
 - Pruebas: grupo `trade`.
+
+## Fase 5: tienda ampliada
+- 8 mesas (arce, esmeralda, ciruela, avellana, perla, carbón, rosada y nebulosa), 6 marcos de perfil (cristal, lava, bosque, medianoche, sakura y arcoíris), 6 efectos de unión (hielo, brasas, pompas, aurora, píxeles y lluvia de oro, en `NX.FX_EXTRA`) y 4 sonidos de pieza hechos con Web Audio (gota, koto, campana y retro, en `audio.js`).
+- Prompts de 8 aspectos nuevos de Vesper en el documento de prompts. Cada aspecto se añade a la tienda cuando llegue su retrato.
+- Pruebas: grupo `shop5`.

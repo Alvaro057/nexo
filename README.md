@@ -62,3 +62,10 @@ python3 tests/qa.py            # todos los grupos
 python3 tests/qa.py multi perf # grupos concretos
 ```
 Resultados en `docs/TEST_REPORT.md`; limitaciones conocidas en `docs/LIMITATIONS.md`; arquitectura en `docs/TECHNICAL.md`.
+
+## Novedades de progresión
+- **Camino del restaurador:** premios en cada nivel del 2 al 60, 17 objetos y 6 títulos fijos. Se abre desde el nivel de la cabecera.
+- **Colecciones completas:** cada colección NEXO da un título, un marco de galería y un ambiente de sala.
+- **Portal de Vesper:** una mesa exclusiva por portal destacado; las cartas repetidas dan esquirlas que se gastan en el Intercambio.
+- **Tienda ampliada:** más mesas, marcos, efectos y sonidos.
+- Sin dinero real, sin cuentas atrás para meter prisa y sin objetos que desaparezcan para siempre.

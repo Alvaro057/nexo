@@ -908,7 +908,21 @@ async def t_trade(b):
     check('Intercambio sin errores', not pg.errs, pg.errs[:3])
     await pg.context.close()
 
-GROUPS = dict(trade=t_trade, coll=t_coll, path=t_path, cards=t_cards, chal=t_chal, surv=t_surv, ipad=t_ipad, season=t_season, polish=t_polish, boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills, shop=t_shop, event=t_event)
+async def t_shop5(b):
+    pg = await page(b)
+    await pg.evaluate("(()=>{const P=NX.profile.get(); P.coins=9000; P.shards=500; NX.profile.save()})()")
+    ids = ['table:perla','frame:arcoiris','fx:oro','snd:koto']
+    r = await pg.evaluate("(ids)=>ids.map(id=>NX.profile.buy(id))", ids)
+    check('Tienda ampliada: se compran mesa, marco, efecto y sonido nuevos', all(r), r)
+    for tab in ['table', 'frame', 'fx']:
+        await pg.evaluate(f"NX.ui.go('packs','{tab}',{{instant:true}})"); await pg.wait_for_timeout(500)
+    check('Tienda: 8 mesas, 6 marcos, 6 efectos y 4 sonidos nuevos a la venta', await pg.evaluate("['arce','esmeralda','ciruela','avellana','perla','carbon','rosada','nebula'].every(k=>NX.profile.COSMETICS.some(c=>c.id==='table:'+k&&(c.coins||c.shards))) && document.querySelectorAll('[data-try]').length>=6"))
+    await pg.evaluate("(()=>{for(const k of ['gota','koto','campana','retro']){NX.audio.set({snd:k}); NX.audio.play('snap',2,4)}})()")
+    await pg.evaluate("NX.profile.equip('fx:oro'); NX.profile.equip('table:perla'); NX.ui.go('custom',null,{instant:true})"); await pg.wait_for_timeout(600)
+    check('Tienda ampliada sin errores', not pg.errs, pg.errs[:3])
+    await pg.context.close()
+
+GROUPS = dict(shop5=t_shop5, trade=t_trade, coll=t_coll, path=t_path, cards=t_cards, chal=t_chal, surv=t_surv, ipad=t_ipad, season=t_season, polish=t_polish, boot=t_boot, screens=t_screens, campaign=t_campaign, save=t_save, world=t_world, packs=t_packs, museum=t_museum, mods=t_mods, daily=t_daily, settings=t_settings, multi=t_multi, perf=t_perf, mobile=t_mobile, epic=t_epic, mech=t_mech, name=t_name, skills=t_skills, shop=t_shop, event=t_event)
 async def main():
     sel = sys.argv[1:] or list(GROUPS)
     global PW

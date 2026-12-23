@@ -155,7 +155,7 @@
     fxCanvases.add(cv); if (!fxRaf) fxRaf = requestAnimationFrame(fxFrame);
   };
   /* foto de perfil: el retrato pintado del aspecto que cada jugador ha elegido, con el color de su marco */
-  const FRAME_COL = (ui.FRAME_COL = { bronce: '#a0703a', plata: '#c8c8d0', oro: '#f2c45a', arcano: '#b88cff', fractura: '#63e2d4', rubi: '#e0425a', esmeralda: '#3fcf7a', zafiro: '#3f7cff', obsidiana: '#2b2233', cobre: '#c27a4a', platino: 'linear-gradient(135deg,#f4f7fb,#aab4c2,#f4f7fb)', maestro: 'conic-gradient(#f2c45a,#63e2d4,#f2c45a,#b88cff,#f2c45a)', aurora: 'conic-gradient(#63e2d4,#b88cff,#ff7fc8,#f2c45a,#63e2d4)' });
+  const FRAME_COL = (ui.FRAME_COL = { bronce: '#a0703a', plata: '#c8c8d0', oro: '#f2c45a', arcano: '#b88cff', fractura: '#63e2d4', rubi: '#e0425a', esmeralda: '#3fcf7a', zafiro: '#3f7cff', obsidiana: '#2b2233', cobre: '#c27a4a', cristal: 'linear-gradient(135deg,#e8fbff,#8fd8ff,#ffffff,#7fc8f0)', lava: 'linear-gradient(135deg,#3a0a04,#ff4a1a,#ffb347,#a01e08)', bosque: 'linear-gradient(135deg,#1e3a18,#5aa040,#c8e08a,#2e5a20)', medianoche: 'linear-gradient(135deg,#060a1e,#2a3a8a,#9ab0ff,#0e1430)', sakura: 'linear-gradient(135deg,#ffd6e6,#ff8fb8,#fff0f6,#e06a96)', arcoiris: 'conic-gradient(#ff5a7a,#ffd166,#7cff8a,#63e2d4,#7f9cff,#b88cff,#ff5a7a)', platino: 'linear-gradient(135deg,#f4f7fb,#aab4c2,#f4f7fb)', maestro: 'conic-gradient(#f2c45a,#63e2d4,#f2c45a,#b88cff,#f2c45a)', aurora: 'conic-gradient(#63e2d4,#b88cff,#ff7fc8,#f2c45a,#63e2d4)' });
   for (const th of NX.SEASON.THEMES) FRAME_COL['temp-' + th.id] = th.frame; // marcos del pase de temporada
   ui.avatar = function (o = {}, cls = '') {
     const img = (NX.brand.SKIN_IMG && NX.brand.SKIN_IMG[o.skin]) || 'assets/art/vesper-etapa4.webp';
