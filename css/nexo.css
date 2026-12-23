@@ -1725,3 +1725,24 @@ body[data-playing="done"] #hud .hl{visibility:hidden}
 #opening:has(#opDone) .gp-skip{display:none}
 .pill.off{opacity:.35;cursor:not-allowed;text-decoration:line-through}
 .cap-note{margin:8px 0 0;font-size:13px;color:var(--bone2);padding:8px 10px;border-left:3px solid var(--gold);background:rgba(242,196,90,.06)}
+/* ---------- Fase 1: respuesta y acabado ---------- */
+#progBar.glow{animation:pbGlow 1.2s ease-out}
+@keyframes pbGlow{0%{box-shadow:0 0 0 rgba(127,224,208,0);filter:brightness(1)}25%{box-shadow:0 0 18px rgba(127,224,208,.9);filter:brightness(1.6)}100%{box-shadow:0 0 0 rgba(127,224,208,0);filter:brightness(1)}}
+/* botones principales: brillo que cruza al pasar el ratón y relieve */
+.btn.pri{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.18)}
+.btn.pri::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.55) 48%,transparent 66%);transform:translateX(-120%);pointer-events:none}
+.btn.pri:hover:not(:disabled)::after{animation:btnSheen .7s ease}
+@keyframes btnSheen{to{transform:translateX(120%)}}
+.btn:not(.pri){box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.btn:disabled{filter:grayscale(.6);opacity:.55}
+/* fichas del menú y cartas: elevación con luz */
+.tile{transition:transform .18s cubic-bezier(.3,1.4,.5,1),box-shadow .2s,border-color .2s}
+.tile:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(0,0,0,.45),0 0 0 1px rgba(242,196,90,.35)}
+.card{transition:transform .18s cubic-bezier(.3,1.4,.5,1),filter .2s}
+.cards .card:hover,.picks .pickc:hover{transform:translateY(-4px) rotate(-.4deg);filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+.pickc{transition:transform .18s cubic-bezier(.3,1.4,.5,1),filter .2s,border-color .2s}
+/* indicador de novedad con latido */
+.dot,.ti-badge.new{animation:dotPulse 2.4s ease-in-out infinite}
+@keyframes dotPulse{0%,100%{box-shadow:0 0 0 0 rgba(127,224,208,.6)}50%{box-shadow:0 0 0 6px rgba(127,224,208,0)}}
+@media (prefers-reduced-motion:reduce){.btn.pri::after,.dot,.ti-badge.new,#progBar.glow{animation:none}.tile:hover,.cards .card:hover,.picks .pickc:hover{transform:none}}
+body.reduce-motion .btn.pri::after,body.reduce-motion .dot{animation:none}

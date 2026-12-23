@@ -443,6 +443,13 @@
           ctx.strokeStyle = '#ffd166'; ctx.globalAlpha = a * (1 - t * 0.6); ctx.lineWidth = s * 0.06;
           const g = this.groups.get(this.pieces[f.pid].g);
           if (g) { const [px, py] = this._pieceCenter(this.pieces[f.pid], true); ctx.beginPath(); ctx.arc(px, py, s * 0.75, 0, TAU); ctx.stroke(); }
+        } else if (f.type === 'txt') {
+          const e = 1 - Math.pow(1 - t, 3), sc = t < 0.15 ? 0.6 + t / 0.15 * 0.55 : 1.15 - Math.min(0.15, (t - 0.15));
+          ctx.save(); ctx.translate(f.x, f.y - s * (0.4 + e * 0.9)); ctx.scale(sc, sc);
+          ctx.globalAlpha = t > 0.7 ? (1 - t) / 0.3 : 1;
+          ctx.font = `700 ${s * 0.55}px Fraunces, Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.lineWidth = s * 0.08; ctx.strokeStyle = 'rgba(20,12,6,.85)'; ctx.strokeText(f.text, 0, 0);
+          ctx.fillStyle = f.color; ctx.fillText(f.text, 0, 0); ctx.restore();
         } else if (f.type === 'shine') {
           ctx.save(); ctx.beginPath(); ctx.rect(0, 0, this.W, this.H); ctx.clip();
           const x = -this.W * 0.3 + t * this.W * 1.6;
@@ -459,7 +466,10 @@
       if (useRender) { const c = Math.cos(g.ra), sn = Math.sin(g.ra); return [g.rx + c * lx - sn * ly, g.ry + sn * lx + c * ly]; }
       const [a, b] = rotV(g.rot, lx, ly); return [g.x + a, g.y + b];
     }
+    // texto que sube y se desvanece en el tablero (rachas, hitos)
+    floatText(text, color = '#ffd166', at) { const p = at || this.lastBurst; if (!p) return; this.effects.push({ type: 'txt', x: p[0], y: p[1], text, color, t0: performance.now(), dur: 1100 }); this.dirty = true; }
     _burst(x, y, strong) {
+      this.lastBurst = [x, y];
       if (this.reduced) { this.effects.push({ type: 'ring', x, y, t0: performance.now(), dur: 350, color: '#ffe3a3' }); return; }
       const now = performance.now(), fx = this.fx;
       const cols = { destello: ['#fff3c4', '#ffd166', '#ffb36b'], ondas: ['#9be7ff', '#d6f6ff'], petalos: ['#ffb7c9', '#ffd1dc', '#ff8fab'], luciernagas: ['#e6ff8a', '#c5ff5a'], nieve: ['#ffffff', '#e4f4ff'], burbujas: ['#bff7ff', '#7ff0e0'], chispas: ['#ffd27a', '#ff8a3c', '#ff5a1f'], estrellas: ['#fff1b8', '#ffd166'], confeti: ['#ff5a7a', '#ffd166', '#63e2d4', '#b88cff', '#7cff8a'] }[fx] || ['#fff3c4'];
@@ -481,6 +491,8 @@
     celebrate() {
       const now = performance.now();
       this.effects.push({ type: 'shine', t0: now + 200, dur: 1600 });
+      // ondas de luz desde el centro del cuadro
+      if (!this.reduced) for (let i = 0; i < 4; i++) this.effects.push({ type: 'ring', x: this.W / 2, y: this.H / 2, r: Math.hypot(this.W, this.H) * 0.7, t0: now + 120 + i * 220, dur: 1300, color: ['#fff3c4', '#ffd166', '#b88cff', '#7fe0d0'][i] });
       if (!this.reduced) for (let i = 0; i < 70; i++) {
         const x = Math.random() * this.W, y = -this.s;
         this.effects.push({ type: 'p', shape: this.fx === 'petalos' ? 'petal' : null, x, y, vx: (Math.random() - 0.5) * 1.5, vy: Math.random() * 2, grav: this.H / this.s * 0.9, t0: now + Math.random() * 900, dur: 2200, size: 0.05, color: ['#ffd166', '#ff8a5c', '#9be7ff', '#c5ff5a', '#ffb7c9'][i % 5] });

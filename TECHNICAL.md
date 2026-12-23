@@ -274,3 +274,8 @@ A la mecánica de las enredaderas se le suma una dificultad: cada cierto tiempo 
 
 - Las 130 ilustraciones de las Colecciones NEXO tienen una versión ×3 en `assets/hd/<id>-NN.jpg` (2304×1536, o 2304×1728 las de 1024×768), hecha con Real-ESRGAN (`realesr-general-x4v3`, ×4 y reducida con Lanczos). Da para 6000 piezas.
 - `C.cardCap(card)` usa la HD si existe; `G.make` cambia a `src: { t: 'hd' }` solo cuando el tamaño pedido supera lo que da la imagen normal. Si la copia del juego no trae la carpeta `hd` (el artefacto de Claude tiene un máximo de 512 archivos), se pide a la web del juego (`C.HD_REMOTE`); si tampoco se puede, el tope vuelve al de la imagen normal.
+
+## Fase 1 de pulido: respuesta al jugar
+- Racha de uniones (`G.st.streak`, menos de 8 s entre una y otra): el clic sube de tono con la racha y desde ×3 sale un texto flotante en el tablero (`eng.floatText`); cada 5, un campanilleo.
+- Hitos del 25, 50 y 75 % en puzles de más de 24 piezas: campanilleo, texto y brillo en la barra.
+- Final con ondas de luz desde el centro. Botones principales con relieve y brillo al pasar; fichas y cartas se elevan.

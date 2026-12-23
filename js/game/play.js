@@ -96,7 +96,12 @@
       onPick: () => NX.audio.play('pick'),
       onDrop: (groups, joined) => {
         G.st.moves++;
-        if (joined) { NX.audio.play('snap', joined); G.st.links += joined; NX.profile.links(joined); for (let i = 0; i < joined; i++) G.st.jt.push(Math.round(G.st.elapsed)); } else NX.audio.play('drop');
+        if (joined) {
+          // racha: uniones seguidas con menos de 8 s entre una y otra; el sonido sube de tono y se celebra a partir de 3
+          const now = performance.now(); G.st.streak = now - (G.st.lastJoin || 0) < 8000 ? (G.st.streak || 0) + 1 : 1; G.st.lastJoin = now; G.st.bestStreak = Math.max(G.st.bestStreak || 0, G.st.streak);
+          NX.audio.play('snap', joined, G.st.streak);
+          if (G.st.streak >= 3 && G.eng) { const k = G.st.streak; G.eng.floatText(NX.L({ es: 'Racha ×', en: 'Streak ×' }) + k, k >= 10 ? '#ff7fc8' : k >= 6 ? '#b88cff' : '#ffd166'); if (k % 5 === 0) NX.audio.play('chime'); }
+          G.st.links += joined; NX.profile.links(joined); for (let i = 0; i < joined; i++) G.st.jt.push(Math.round(G.st.elapsed)); } else NX.audio.play('drop');
         if (!G.room) saveSoon();
         tutStep('drop');
       },
@@ -333,6 +338,9 @@
     cv.width = w; cv.height = h; cv.getContext('2d').drawImage(img, 0, 0, w, h);
   }
   function onProgress(p) {
+    // hitos al 25, 50 y 75 %: un pequeño aviso y la barra brilla
+    const mk = [0.25, 0.5, 0.75].filter((m) => G.pct < m && p.pct >= m && p.total > 24).pop();
+    if (mk && G.st && G.st.elapsed > 1500) { const bar = $('#progBar'); if (bar) { bar.classList.remove('glow'); void bar.offsetWidth; bar.classList.add('glow'); } NX.audio.play('chime'); if (G.eng) G.eng.floatText(Math.round(mk * 100) + ' %', '#7fe0d0'); }
     G.pct = p.pct;
     $('#progTxt').textContent = t('game.links', { n: NX.fmtNum(p.links), m: NX.fmtNum(p.total - 1) });
     $('#progBar').style.width = (p.pct * 100).toFixed(1) + '%';

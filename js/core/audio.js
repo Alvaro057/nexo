@@ -57,12 +57,13 @@
     pick() { const t = ac.currentTime; noise(t, 0.05, 'bandpass', 2400 * jitter(), 1.2, 0.18); tone(t, 900 * jitter(), 0.04, 'sine', 0.05); },
     drop() { const t = ac.currentTime; noise(t, 0.09, 'lowpass', 600, 0.7, 0.32); tone(t, 140 * jitter(), 0.09, 'sine', 0.18); },
     rotate() { const t = ac.currentTime; noise(t, 0.12, 'bandpass', 1500, 2, 0.08); },
-    snap(n = 1) {
-      const t = ac.currentTime, j = jitter();
+    snap(n = 1, streak = 1) {
+      const t = ac.currentTime, j = jitter() * (1 + Math.min(10, Math.max(0, streak - 1)) * 0.045); // cada unión de la racha suena un poco más aguda
       if (st.snd === 'cristal') { tone(t, 1760 * j, 0.5, 'sine', 0.12); tone(t + 0.02, 2637 * j, 0.45, 'sine', 0.07); if (n > 1) tone(t + 0.06, 3520 * j, 0.4, 'sine', 0.05); }
       else if (st.snd === 'suave') { tone(t, 523 * j, 0.25, 'triangle', 0.16); tone(t + 0.05, 784 * j, 0.3, 'triangle', 0.1); }
       else { noise(t, 0.035, 'bandpass', 1900 * j, 3, 0.55); noise(t + 0.045, 0.05, 'bandpass', 1100 * j, 4, 0.4); tone(t + 0.04, 220 * j, 0.12, 'sine', 0.16); }
     },
+    chime() { const t = ac.currentTime; tone(t, 1046, 0.35, 'sine', 0.07); tone(t + 0.06, 1568, 0.4, 'sine', 0.05); tone(t + 0.12, 2093, 0.45, 'sine', 0.035); },
     place() { const t = ac.currentTime; tone(t, 392, 0.3, 'sine', 0.1); tone(t + 0.07, 587, 0.35, 'sine', 0.08); },
     complete() { const t = ac.currentTime; [523, 659, 784, 1047, 1319].forEach((f, i) => { tone(t + i * 0.11, f, 1.2, 'sine', 0.11); tone(t + i * 0.11, f * 2, 0.6, 'triangle', 0.025); }); },
     restore() { const t = ac.currentTime; [262, 330, 392, 523, 659, 784, 1047].forEach((f, i) => { tone(t + i * 0.16, f, 2.4, 'sine', 0.09); tone(t + i * 0.16, f * 1.5, 1.6, 'triangle', 0.02); }); noise(t, 2.5, 'highpass', 5000, 0.5, 0.05); },
@@ -310,7 +311,7 @@
   NX.audio = {
     THEMES, AMB,
     unlock: ensure,
-    play(name, arg) { if (st.muted || !SFX[name] || !ensure()) return; try { SFX[name](arg); } catch (e) {} },
+    play(name, arg, arg2) { if (st.muted || !SFX[name] || !ensure()) return; try { SFX[name](arg, arg2); } catch (e) {} },
     set(opts) { Object.assign(st, opts); apply(); },
     get: () => ({ ...st }),
     music(id) { if (!id || id === 'off') stopMusic(); else startMusic(id); },
