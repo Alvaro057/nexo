@@ -27,7 +27,7 @@
   const WISH = { restaurador: 1, artistico: 1, mundos: 1, historico: 1, nexo: 1, temporada: 1, misterioso: 2, epico: 3, legendario: 5 };
   const PRICE = { coins: 160, coins10: 1440, shards: 40 };
   const EPOCH = Date.UTC(2026, 11, 21), PERIOD = 14 * 864e5; // lunes 21 de diciembre de 2026
-  const FEATURED = ['agua', 'planetas', 'victoria', 'islas', 'pueblos', 'cosmos', 'civil', 'oceano', 'olvido']; // solo colecciones del universo NEXO
+  const FEATURED = ['agua', 'planetas', 'victoria', 'islas', 'objetos', 'pueblos', 'cosmos', 'civil', 'oceano', 'olvido']; // solo colecciones del universo NEXO
 
   const P = () => NX.profile.get();
   function state() {

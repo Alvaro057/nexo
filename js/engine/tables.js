@@ -254,7 +254,7 @@
   /* mesas exclusivas de cada portal destacado: colores de su colección */
   (function bannerTables() {
     const CP = NX.catalog && NX.catalog.COLL_PRIZE; if (!CP) return;
-    const KIND = { retro: 'velvet', agua: 'felt', moda: 'marble', europa: 'leather', pueblos: 'wood', sabores: 'terra', victoria: 'velvet', civil: 'marble', cosmos: 'astral', planetas: 'marble', islas: 'slate', ciudad: 'linen', olvido: 'slate', ochenta: 'slate', oceano: 'felt' };
+    const KIND = { retro: 'velvet', agua: 'felt', moda: 'marble', europa: 'leather', pueblos: 'wood', sabores: 'terra', victoria: 'velvet', civil: 'marble', cosmos: 'astral', planetas: 'marble', islas: 'slate', objetos: 'leather', ciudad: 'linen', olvido: 'slate', ochenta: 'slate', oceano: 'felt' };
     const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
     const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
     for (const [k, v] of Object.entries(CP)) {
